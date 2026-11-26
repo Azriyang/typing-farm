@@ -944,7 +944,7 @@ function drawHedge(c: Ctx, x: number, y: number, seed: number) {
 
   // ② 质感：三团带明暗的叶簇
   const draw = (dx: number, dy: number, r: number, s: number) => {
-    canopy(
+    pixelCanopy(
       c, x + TILE / 2 + dx, base - dy, r, s,
       pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
     );
@@ -979,7 +979,7 @@ function drawHedge(c: Ctx, x: number, y: number, seed: number) {
 function drawThicket(c: Ctx, cx: number, baseY: number, seed: number, scale: number) {
   const R = 23 * scale;
   const draw = (x: number, yOff: number, r: number, s: number) => {
-    canopy(
+    pixelCanopy(
       c, x, baseY - yOff * scale, r * scale, s,
       pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
     );
@@ -3145,308 +3145,269 @@ function poly(c: Ctx, pts: Array<[number, number]>) {
   c.fill();
 }
 
-/** 一片碎边叶团：9 个顶点的多边形，半径带抖动 */
-function woodBlob(c: Ctx, x: number, y: number, r: number, seed: number, squash = 0.84) {
-  const N = 9;
-  c.beginPath();
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2;
-    const j = 0.74 + hash(seed + i * 7, i * 13) * 0.52;   // 0.74 ~ 1.26
-    const px = x + Math.cos(a) * r * j;
-    const py = y + Math.sin(a) * r * j * squash;
-    if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+/* ============================================================
+   树木绘制：严格像素风
+   - 树冠用整数行色块拼出碎叶边缘 + 三层明暗，不用 arc/blob
+   - 阴影用硬边色块，不用 rgba 半透明
+   - 树干/根/树皮用硬边多边形 + 1px 纹，不用 stroke
+   ============================================================ */
+
+/** 1px 硬边像素椭圆（逐行 fillRect，整数坐标；用于阴影/断面） */
+function pxEllipse(c: Ctx, cx: number, cy: number, rx: number, ry: number, color: string): void {
+  c.fillStyle = color;
+  const y0 = Math.ceil(cy - ry), y1 = Math.floor(cy + ry);
+  for (let y = y0; y <= y1; y++) {
+    const dy = (y + 0.5 - cy) / ry;
+    if (Math.abs(dy) > 1) continue;
+    const half = Math.round(rx * Math.sqrt(1 - dy * dy));
+    if (half <= 0) continue;
+    c.fillRect(Math.round(cx - half), y, half * 2, 1);
   }
-  c.closePath();
-  c.fill();
 }
 
 /**
- * 树冠：十几团叶的并集，分三遍推移明暗。
- * R 是树冠半径，seed 用格子坐标保证每棵树形态稳定。
+ * 像素树冠：一行行的整数色块，宽度按椭圆收放，左右边缘用 hash 抖动出碎叶。
+ * 分三层：outline 底 → mid 主体 → light 顶部高光，最后点几片亮叶/暗叶。
+ * 全部整数坐标，硬边，无抗锯齿圆。
  */
-function canopy(
+/**
+ * 像素树冠：用 2x2/1x1 的像素方块簇堆出蓬松树冠，不是逐行横条。
+ * 每格是否填色由 hash 决定：中心密、边缘疏，形成碎叶轮廓；
+ * 三层明暗按到中心的距离分配，避免规则横纹。全部整数坐标、硬边。
+ */
+function pixelCanopy(
   c: Ctx, cx: number, cy: number, R: number, seed: number,
   outline: string, dark: string, mid: string, light: string
-) {
-  const N = 12;
-  const pass = (dx: number, dy: number, scale: number, color: string) => {
-    c.fillStyle = color;
-    // 中间一大团打底
-    woodBlob(c, cx + dx, cy + dy, R * 0.6 * scale, seed + 911);
-    // 外圈小团，位置抖开，形成碎边
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + hash(seed, i) * 0.6;
-      const dist = R * 0.5 * (0.62 + hash(seed + i * 3, i * 5) * 0.62);
-      const px = cx + Math.cos(a) * dist * scale + dx;
-      const py = cy + Math.sin(a) * dist * 0.72 * scale + dy;
-      const rr = R * (0.34 + hash(seed + i * 11, i * 7) * 0.3) * scale;
-      woodBlob(c, px, py, rr, seed + i * 17);
-    }
-  };
+): void {
+  const step = 2; // 2px 像素块（大写实的像素感）
+  const yRows = Math.ceil((R * 1.7) / step);
+  const xCols = Math.ceil((R * 2) / step);
+  const ox = Math.round(cx - xCols * step / 2);
+  const oy = Math.round(cy - yRows * step / 2);
 
-  pass(0, 0, 1.02, outline);   // 轮廓（最深）
-  pass(0, -1, 0.98, dark);     // 暗部
-  pass(-1, -3, 0.86, mid);     // 中调，整体上移
-  pass(-2, -6, 0.58, light);   // 顶部受光
-
-  // 树冠底部压一道暗边，让"伞盖"有厚度
+  // 先画一圈深色底（稍大的椭圆块），保证边缘不断裂
   c.fillStyle = outline;
-  woodBlob(c, cx, cy + R * 0.52, R * 0.5, seed + 33, 0.34);
-}
-
-/** 树干：梯形（上窄下宽）+ 左右明暗 + 树皮纹 + 根部外扩 */
-function trunk(
-  c: Ctx, cx: number, top: number, base: number,
-  wTop: number, wBase: number, flare = true
-) {
-  // 描边
-  c.fillStyle = pal.trunkLine;
-  poly(c, [
-    [cx - wTop - 1, top], [cx + wTop + 1, top],
-    [cx + wBase + 1, base], [cx - wBase - 1, base]
-  ]);
-  // 本体
-  c.fillStyle = pal.trunk;
-  poly(c, [
-    [cx - wTop, top], [cx + wTop, top],
-    [cx + wBase, base], [cx - wBase, base]
-  ]);
-  // 左侧受光
-  c.fillStyle = shift(pal.trunk, 26);
-  poly(c, [
-    [cx - wTop, top], [cx - wTop * 0.1, top],
-    [cx - wBase * 0.3, base], [cx - wBase, base]
-  ]);
-  // 右侧背光
-  c.fillStyle = shift(pal.trunk, -28);
-  poly(c, [
-    [cx + wTop * 0.5, top], [cx + wTop, top],
-    [cx + wBase, base], [cx + wBase * 0.55, base]
-  ]);
-  // 树皮横纹
-  c.fillStyle = 'rgba(52,34,18,.28)';
-  const rows = Math.max(2, Math.floor((base - top) / 8));
-  for (let i = 1; i <= rows; i++) {
-    const y = top + ((base - top) * i) / (rows + 1);
-    const wy = wTop + ((wBase - wTop) * (y - top)) / Math.max(1, base - top);
-    c.fillRect(cx - wy * 0.7, Math.round(y), Math.max(2, wy * 1.1), 1);
+  for (let iy = 0; iy < yRows; iy++) {
+    for (let ix = 0; ix < xCols; ix++) {
+      const nx = (ix + 0.5 - xCols / 2) / (xCols / 2);
+      const ny = (iy + 0.5 - yRows / 2) / (yRows / 2);
+      const d = nx * nx + ny * ny * 0.85;
+      if (d > 1.0) continue;
+      c.fillRect(ox + ix * step, oy + iy * step, step, step);
+    }
   }
-  // 根部外扩
-  if (flare) {
-    c.fillStyle = pal.trunk;
-    poly(c, [
-      [cx - wBase + 1, base - 7], [cx - wBase - 5, base],
-      [cx - wBase - 1, base], [cx - wBase + 3, base - 6]
-    ]);
-    poly(c, [
-      [cx + wBase - 1, base - 7], [cx + wBase + 5, base],
-      [cx + wBase + 1, base], [cx + wBase - 3, base - 6]
-    ]);
-    c.fillStyle = 'rgba(40,26,14,.22)';
-    c.fillRect(cx - wBase - 4, base - 1, wBase * 2 + 8, 2);
+
+  // 再画主体与高光：每个块按 hash 决定颜色，中心浅、边缘深，局部随机打散
+  for (let iy = 0; iy < yRows; iy++) {
+    for (let ix = 0; ix < xCols; ix++) {
+      const nx = (ix + 0.5 - xCols / 2) / (xCols / 2);
+      const ny = (iy + 0.5 - yRows / 2) / (yRows / 2);
+      const d = nx * nx + ny * ny * 0.85;
+      if (d > 0.92) continue;
+      const h = hash(seed + ix * 13, iy * 7);
+      // 边缘块按 hash 挖空，形成碎叶缺口
+      if (d > 0.62 && h < (d - 0.62) * 1.4) continue;
+      // 上方 + 中心偏左受光；其余按 hash 在 dark/mid 间散布
+      let color: string;
+      if (ny < -0.25 && h > 0.35) color = light;
+      else if (h > 0.62) color = mid;
+      else color = dark;
+      c.fillStyle = color;
+      c.fillRect(ox + ix * step, oy + iy * step, step, step);
+      // 顶部再点 1px 亮叶尖
+      if (ny < -0.45 && h > 0.82) {
+        c.fillStyle = light;
+        c.fillRect(ox + ix * step, oy + iy * step - 1, 1, 1);
+      }
+    }
   }
 }
 
-/** 砍痕 */
+/** 砍痕：硬边色块，不用 rgba */
 function chopMarks(c: Ctx, cx: number, top: number, base: number, halfW: number, dmg: number) {
   if (dmg <= 0.02) return;
   const n = dmg > 0.66 ? 3 : dmg > 0.33 ? 2 : 1;
   for (let i = 0; i < n; i++) {
-    const y = base - 7 - i * 8;
+    const y = Math.round(base - 7 - i * 8);
     if (y < top + 2) break;
-    const w = halfW * 1.6;
+    const w = Math.round(halfW * 1.6);
     c.fillStyle = '#c8a274';
     poly(c, [
-      [cx - w, y], [cx + w, y + 1], [cx + w * 0.7, y + 4], [cx - w * 0.8, y + 3]
+      [Math.round(cx - w), y], [Math.round(cx + w), y + 1],
+      [Math.round(cx + w * 0.7), y + 4], [Math.round(cx - w * 0.8), y + 3]
     ]);
-    c.fillStyle = 'rgba(52,34,18,.4)';
-    c.fillRect(cx - w * 0.8, y + 3, w * 1.5, 1);
+    c.fillStyle = '#8a6438';
+    c.fillRect(Math.round(cx - w * 0.8), y + 3, Math.round(w * 1.5), 1);
   }
 }
 
-/* ---------------- 灌木 ---------------- */
+/** 树干：硬边梯形 + 左右明暗 + 1px 树皮横纹 + 根部外扩 */
+function trunk(
+  c: Ctx, cx: number, top: number, base: number,
+  wTop: number, wBase: number, flare = true
+) {
+  const q = (n: number) => Math.round(n);
+  c.fillStyle = pal.trunkLine;
+  poly(c, [[q(cx - wTop - 1), q(top)], [q(cx + wTop + 1), q(top)], [q(cx + wBase + 1), q(base)], [q(cx - wBase - 1), q(base)]]);
+  c.fillStyle = pal.trunk;
+  poly(c, [[q(cx - wTop), q(top)], [q(cx + wTop), q(top)], [q(cx + wBase), q(base)], [q(cx - wBase), q(base)]]);
+  c.fillStyle = shift(pal.trunk, 26);
+  poly(c, [[q(cx - wTop), q(top)], [q(cx - wTop * 0.1), q(top)], [q(cx - wBase * 0.3), q(base)], [q(cx - wBase), q(base)]]);
+  c.fillStyle = shift(pal.trunk, -28);
+  poly(c, [[q(cx + wTop * 0.5), q(top)], [q(cx + wTop), q(top)], [q(cx + wBase), q(base)], [q(cx + wBase * 0.55), q(base)]]);
+  // 树皮横纹：1px 实心深色，不用 rgba
+  c.fillStyle = shift(pal.trunk, -46);
+  const rowsN = Math.max(2, Math.floor((base - top) / 8));
+  for (let i = 1; i <= rowsN; i++) {
+    const y = top + ((base - top) * i) / (rowsN + 1);
+    const wy = wTop + ((wBase - wTop) * (y - top)) / Math.max(1, base - top);
+    c.fillRect(q(cx - wy * 0.7), q(y), Math.max(2, q(wy * 1.1)), 1);
+  }
+  if (flare) {
+    c.fillStyle = pal.trunk;
+    poly(c, [[q(cx - wBase + 1), q(base - 7)], [q(cx - wBase - 5), q(base)], [q(cx - wBase - 1), q(base)], [q(cx - wBase + 3), q(base - 6)]]);
+    poly(c, [[q(cx + wBase - 1), q(base - 7)], [q(cx + wBase + 5), q(base)], [q(cx + wBase + 1), q(base)], [q(cx + wBase - 3), q(base - 6)]]);
+    c.fillStyle = shift(pal.trunk, -50);
+    c.fillRect(q(cx - wBase - 4), q(base - 1), q(wBase * 2 + 8), 2);
+  }
+}
 
+function groundShadow(c: Ctx, cx: number, baseY: number, rx: number): void {
+  pxEllipse(c, cx, baseY + 2, rx, 4, shift(pal.grassDark, -10));
+}
+
+/* ---------------- 灌木 ---------------- */
 function drawShrub(c: Ctx, cx: number, baseY: number, dmg: number, nowMs: number, tx: number, ty: number) {
-  const sway = Math.sin(nowMs / 1200 + tx) * 0.7;
+  const sway = Math.round(Math.sin(nowMs / 1200 + tx) * 1);
   const s = 1 - dmg * 0.3;
   const seed = tx * 31 + ty * 7;
+  groundShadow(c, cx, baseY, 12 * s);
 
-  c.fillStyle = 'rgba(56,38,20,.18)';
-  c.beginPath(); c.ellipse(cx, baseY + 2, 15 * s, 4, 0, 0, Math.PI * 2); c.fill();
+  // 贴地矮冠：三层像素叶簇，压得更低更宽
+  pixelCanopy(c, cx + sway, baseY - 8 * s, 11 * s, seed,
+    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]);
 
-  // 贴地的一丛：没有树干，冠底压得更低
-  canopy(
-    c, cx + sway, baseY - 9 * s, 12 * s, seed,
-    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
-  );
+  // 两根探出的硬边细枝（1px 阶梯，不用 stroke）
+  c.fillStyle = shift(pal.trunk, -6);
+  for (let i = 0; i < 8; i++) {
+    const x = Math.round(cx - 4 - i * 0.7 + sway);
+    const y = Math.round(baseY - 2 - i * 1.3);
+    c.fillRect(x, y, 1, 1);
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = Math.round(cx + 5 + i * 0.7 + sway);
+    const y = Math.round(baseY - 2 - i * 1.2);
+    c.fillRect(x, y, 1, 1);
+  }
 
-  // 两根探出来的细枝，避免看起来像一堆草
-  c.strokeStyle = shift(pal.trunk, -6);
-  c.lineWidth = 1.4;
-  c.beginPath();
-  c.moveTo(cx - 4 + sway, baseY - 2);
-  c.lineTo(cx - 9 + sway, baseY - 12 * s);
-  c.moveTo(cx + 5 + sway, baseY - 2);
-  c.lineTo(cx + 10 + sway, baseY - 10 * s);
-  c.stroke();
-
-  // 浆果
+  // 浆果：2x2 实心像素点，不用 arc
   if (dmg < 0.5) {
     c.fillStyle = '#b8495f';
-    c.beginPath(); c.arc(cx - 5 + sway, baseY - 8 * s, 1.6, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.arc(cx + 6 + sway, baseY - 6 * s, 1.4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,220,220,.55)';
-    c.fillRect(cx - 6 + sway, baseY - 9 * s, 1, 1);
+    c.fillRect(Math.round(cx - 6 + sway), Math.round(baseY - 9 * s), 2, 2);
+    c.fillRect(Math.round(cx + 5 + sway), Math.round(baseY - 7 * s), 2, 2);
+    c.fillStyle = '#f0b8b8';
+    c.fillRect(Math.round(cx - 6 + sway), Math.round(baseY - 9 * s), 1, 1);
   }
 }
 
 /* ---------------- 小树 ---------------- */
-
 function drawSapling(c: Ctx, cx: number, baseY: number, dmg: number, nowMs: number, tx: number, ty: number) {
-  const sway = Math.sin(nowMs / 1000 + tx) * (0.8 + dmg * 2);
+  const sway = Math.round(Math.sin(nowMs / 1000 + tx) * 1);
   const top = baseY - 19;
   const seed = tx * 17 + ty * 13;
+  groundShadow(c, cx, baseY, 10);
 
-  c.fillStyle = 'rgba(56,38,20,.18)';
-  c.beginPath(); c.ellipse(cx, baseY + 2, 12, 4, 0, 0, Math.PI * 2); c.fill();
-
-  trunk(c, cx + sway * 0.25, top, baseY, 1.8, 3.2);
+  trunk(c, cx + Math.round(sway * 0.3), top, baseY, 2, 3, false);
 
   const R = 10.5 * (1 - dmg * 0.22);
-  canopy(
-    c, cx + sway, baseY - 26, R, seed,
-    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
-  );
+  pixelCanopy(c, cx + sway, baseY - 26, R, seed,
+    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]);
 
   chopMarks(c, cx, top, baseY, 3.2, dmg);
 }
 
 /* ---------------- 大树 ---------------- */
-
 function drawBigTree(c: Ctx, cx: number, baseY: number, dmg: number, nowMs: number, tx: number, ty: number) {
-  const sway = Math.sin(nowMs / 1200 + tx) * (1 + dmg * 3.5);
+  const sway = Math.round(Math.sin(nowMs / 1200 + tx) * 1);
   const top = baseY - 32;
   const seed = tx * 23 + ty * 11;
+  groundShadow(c, cx, baseY, 20);
 
-  c.fillStyle = 'rgba(56,38,20,.22)';
-  c.beginPath(); c.ellipse(cx, baseY + 3, 23, 6, 0, 0, Math.PI * 2); c.fill();
+  trunk(c, cx + Math.round(sway * 0.2), top, baseY, 4, 7);
 
-  trunk(c, cx + sway * 0.2, top, baseY, 4.5, 7.5);
+  // 两根斜枝：1px 阶梯线，破掉棒棒糖轮廓，不用 stroke
+  c.fillStyle = pal.trunk;
+  for (let i = 0; i < 12; i++) {
+    c.fillRect(Math.round(cx - i * 1.1 + sway), Math.round(top + 6 - i), 2, 1);
+    c.fillRect(Math.round(cx + i * 1.2 + sway), Math.round(top + 2 - i), 2, 1);
+  }
 
-  // 两根斜出的枝条，破掉"棒棒糖"的轮廓
-  c.strokeStyle = pal.trunk;
-  c.lineWidth = 2.6;
-  c.beginPath();
-  c.moveTo(cx + sway * 0.2, top + 6);
-  c.lineTo(cx - 14 + sway * 0.6, top - 6);
-  c.moveTo(cx + sway * 0.2, top + 2);
-  c.lineTo(cx + 15 + sway * 0.6, top - 10);
-  c.stroke();
-
-  // 主冠（大）+ 侧冠（小、偏下），形成不对称
+  // 三团像素树冠：主冠大、侧冠小偏下，形成不对称
   const R = 17 * (1 - dmg * 0.26);
-  canopy(
-    c, cx - 11 + sway * 0.7, baseY - 44, R * 0.78, seed + 5,
-    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
-  );
-  canopy(
-    c, cx + 12 + sway * 0.7, baseY - 47, R * 0.7, seed + 9,
-    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
-  );
-  canopy(
-    c, cx + sway * 0.8, baseY - 54, R, seed,
-    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]
-  );
+  pixelCanopy(c, cx - 11 + sway, baseY - 44, R * 0.78, seed + 5,
+    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]);
+  pixelCanopy(c, cx + 12 + sway, baseY - 47, R * 0.7, seed + 9,
+    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]);
+  pixelCanopy(c, cx + sway, baseY - 54, R, seed,
+    pal.foliageLine, pal.foliage[0], pal.foliage[1], pal.foliage[2]);
 
   chopMarks(c, cx, top, baseY, 7.5, dmg);
 }
 
 /* ---------------- 老树桩 ---------------- */
-
 function drawStump(c: Ctx, cx: number, baseY: number, dmg: number, tx: number, ty: number) {
   const w = 10.5;
-  const R = 6.5;
   const top = baseY - 14;
   const seed = tx * 29 + ty * 5;
+  groundShadow(c, cx, baseY, 13);
 
-  c.fillStyle = 'rgba(56,38,20,.2)';
-  c.beginPath(); c.ellipse(cx, baseY + 2, 15, 4, 0, 0, Math.PI * 2); c.fill();
-
-  // 桩身：略呈梯形，底部外扩
+  // 桩身梯形 + 左右明暗（硬边，整数）
+  const q = (n: number) => Math.round(n);
   c.fillStyle = pal.trunkLine;
-  poly(c, [
-    [cx - w, top], [cx + w, top],
-    [cx + w + 3, baseY], [cx - w - 3, baseY]
-  ]);
+  poly(c, [[q(cx - w), q(top)], [q(cx + w), q(top)], [q(cx + w + 3), q(baseY)], [q(cx - w - 3), q(baseY)]]);
   c.fillStyle = pal.trunk;
-  poly(c, [
-    [cx - w + 1, top + 1], [cx + w - 1, top + 1],
-    [cx + w + 2, baseY - 1], [cx - w - 2, baseY - 1]
-  ]);
+  poly(c, [[q(cx - w + 1), q(top + 1)], [q(cx + w - 1), q(top + 1)], [q(cx + w + 2), q(baseY - 1)], [q(cx - w - 2), q(baseY - 1)]]);
   c.fillStyle = shift(pal.trunk, 26);
-  poly(c, [
-    [cx - w + 1, top + 1], [cx - w * 0.35, top + 1],
-    [cx - w * 0.45, baseY - 1], [cx - w - 2, baseY - 1]
-  ]);
+  poly(c, [[q(cx - w + 1), q(top + 1)], [q(cx - w * 0.35), q(top + 1)], [q(cx - w * 0.45), q(baseY - 1)], [q(cx - w - 2), q(baseY - 1)]]);
   c.fillStyle = shift(pal.trunk, -30);
-  poly(c, [
-    [cx + w * 0.45, top + 1], [cx + w - 1, top + 1],
-    [cx + w + 2, baseY - 1], [cx + w * 0.55, baseY - 1]
-  ]);
+  poly(c, [[q(cx + w * 0.45), q(top + 1)], [q(cx + w - 1), q(top + 1)], [q(cx + w + 2), q(baseY - 1)], [q(cx + w * 0.55), q(baseY - 1)]]);
 
-  // 树皮纵纹（不规则断口）
-  c.fillStyle = 'rgba(48,30,16,.3)';
+  // 树皮纵纹：1px 实心深色断口，不用 rgba
+  c.fillStyle = shift(pal.trunk, -46);
   for (let i = 0; i < 5; i++) {
     const px = cx - w + 2 + hash(seed + i, i * 3) * (w * 2 - 4);
     const h = 4 + hash(seed + i * 5, i) * 8;
-    c.fillRect(Math.round(px), Math.round(top + 3 + hash(seed, i) * 4), 1, Math.round(h));
+    c.fillRect(q(px), q(top + 3 + hash(seed, i) * 4), 1, q(h));
   }
 
-  // 根部
+  // 根部外扩
   c.fillStyle = pal.trunk;
-  poly(c, [
-    [cx - w - 2, baseY - 5], [cx - w - 7, baseY],
-    [cx - w - 1, baseY], [cx - w + 2, baseY - 4]
-  ]);
-  poly(c, [
-    [cx + w + 2, baseY - 5], [cx + w + 7, baseY],
-    [cx + w + 1, baseY], [cx + w - 2, baseY - 4]
-  ]);
+  poly(c, [[q(cx - w - 2), q(baseY - 5)], [q(cx - w - 7), q(baseY)], [q(cx - w - 1), q(baseY)], [q(cx - w + 2), q(baseY - 4)]]);
+  poly(c, [[q(cx + w + 2), q(baseY - 5)], [q(cx + w + 7), q(baseY)], [q(cx + w + 1), q(baseY)], [q(cx + w - 2), q(baseY - 4)]]);
 
-  // 断面：年轮 + 朽洞
-  c.fillStyle = '#b08256';
-  c.beginPath(); c.ellipse(cx, top + 1, w - 0.5, R * 0.62, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = '#8a6038';
-  c.lineWidth = 1;
-  for (const k of [0.72, 0.46, 0.24]) {
-    c.beginPath();
-    c.ellipse(cx, top + 1, (w - 1) * k, (R * 0.62 - 0.4) * k, 0, 0, Math.PI * 2);
-    c.stroke();
-  }
+  // 断面：像素椭圆 + 方形年轮 + 朽洞，不用 arc/ellipse/stroke
+  pxEllipse(c, cx, top + 1, w - 1, 4, '#b08256');
+  c.fillStyle = '#8a6038';
+  c.fillRect(q(cx - 5), q(top), 10, 1);
+  c.fillRect(q(cx - 5), q(top + 2), 10, 1);
+  c.fillRect(q(cx - 3), q(top - 1), 6, 1);
   c.fillStyle = '#3e2c18';
-  c.beginPath(); c.ellipse(cx + 2.5, top + 1.4, 2.6, 1.5, 0, 0, Math.PI * 2); c.fill();
+  c.fillRect(q(cx + 1), q(top), 3, 2);
 
-  // 青苔
-  c.fillStyle = 'rgba(92,136,68,.8)';
-  poly(c, [
-    [cx - w - 1, baseY - 6], [cx - w + 5, baseY - 7],
-    [cx - w + 6, baseY - 1], [cx - w - 2, baseY - 1]
-  ]);
-  c.fillStyle = 'rgba(118,164,86,.75)';
-  c.fillRect(cx - w + 1, baseY - 6, 3, 2);
+  // 青苔：硬边色块
+  c.fillStyle = '#5c8844';
+  poly(c, [[q(cx - w - 1), q(baseY - 6)], [q(cx - w + 5), q(baseY - 7)], [q(cx - w + 6), q(baseY - 1)], [q(cx - w - 2), q(baseY - 1)]]);
+  c.fillStyle = '#76a456';
+  c.fillRect(q(cx - w + 1), q(baseY - 6), 3, 2);
 
-  // 被挖开的裂痕
+  // 裂痕：1px 阶梯线，不用 stroke
   if (dmg > 0.3) {
-    c.strokeStyle = 'rgba(62,44,24,.65)';
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(cx - 5, top + 2); c.lineTo(cx - 2, baseY - 6);
-    c.stroke();
+    c.fillStyle = '#3e2c18';
+    for (let i = 0; i < 10; i++) c.fillRect(q(cx - 5 + i * 0.3), q(top + 2 + i * 0.9), 1, 1);
   }
   if (dmg > 0.66) {
-    c.beginPath();
-    c.moveTo(cx + 6, top + 2); c.lineTo(cx + 3, baseY - 7);
-    c.stroke();
+    c.fillStyle = '#3e2c18';
+    for (let i = 0; i < 10; i++) c.fillRect(q(cx + 6 - i * 0.3), q(top + 2 + i * 0.9), 1, 1);
   }
 }
 

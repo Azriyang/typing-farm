@@ -315,6 +315,8 @@ export interface GameState {
   spotUses?: Record<string, number>;
   /** B11：矿洞每层最近结算日（层 → 天数），防止同日反复刷矿 */
   mineLoot?: Record<number, number>;
+  /** B14：温室 24 个种植位（独立于农场 90 格） */
+  greenhousePlots?: Plot[];
   /** 当前可接的委托 */
   requests?: Request[];
   /** 已经看过的爷爷遗物 id */

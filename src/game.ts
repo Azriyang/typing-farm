@@ -22,7 +22,7 @@ import {
   seasonLabel, SEASON_ICON, festivalOfDay, festivalTomorrow, festivalEffects
 } from './seasons';
 import {
-  buildScene, facingTile, plotTileOf, canStand, setNodeBlock, TILE, PLOT_COUNT,
+  buildScene, facingTile, plotTileOf, canStand, setNodeBlock, TILE, PLOT_COUNT, GREENHOUSE_PLOT_COUNT, GREENHOUSE_SLOTS,
   ROCK_SPOTS, BIG_TREE_SPOTS, SAPLING_SPOTS, SHRUB_SPOTS, STUMP_SPOTS, isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
@@ -90,6 +90,9 @@ import type {
   GameState, Plot, CropId, Word, ToolId, ResNode, ItemStack, HotbarRef, NodeKind,
   Animal, AnimalKind, Villager, Dir, SceneId, Facility, CraftingJob
 } from './types';
+
+/** B14：总地块 = 农场 90 + 温室 24 */
+const TOTAL_PLOTS = PLOT_COUNT + GREENHOUSE_PLOT_COUNT;
 
 /* ---------------- 运行时 ---------------- */
 
@@ -483,10 +486,10 @@ function normalizeState(s: GameState): void {
 
   // 旧存档的 plots 只有第一块地，补齐到全部
   if (!Array.isArray(s.plots)) s.plots = [];
-  while (s.plots.length < PLOT_COUNT) {
+  while (s.plots.length < TOTAL_PLOTS) {
     s.plots.push({ tilled: false, crop: null, stage: 0, watered: false, quality: 1 });
   }
-  if (s.plots.length > PLOT_COUNT) s.plots.length = PLOT_COUNT;
+  if (s.plots.length > TOTAL_PLOTS) s.plots.length = TOTAL_PLOTS;
   // B3：耕地不再需要购买，farmUnlocked 保留但恒为 3（全部可用）
   s.farmUnlocked = 3;
   // 用户要求"存档无需迁移"：只接受已知场景，其余（含旧坐标档）一律回农场入口
@@ -510,7 +513,7 @@ function normalizeState(s: GameState): void {
 
 function newState(): GameState {
   const plots: Plot[] = [];
-  for (let i = 0; i < PLOT_COUNT; i++) {
+  for (let i = 0; i < TOTAL_PLOTS; i++) {
     plots.push({ tilled: false, crop: null, stage: 0, watered: false, quality: 1 });
   }
 
@@ -726,7 +729,13 @@ function checkComboHeal(): void {
 /* ---------------- 动作应用 ---------------- */
 
 function plotCenter(i: number): { x: number; y: number } {
-  const { tx, ty } = plotTileOf(i);
+  // B14：>=90 的是温室槽位
+  const { tx, ty } = i < PLOT_COUNT ? plotTileOf(i) : { tx: 0, ty: 0 };
+  if (i >= PLOT_COUNT) {
+    const gi = i - PLOT_COUNT;
+    const slots = GREENHOUSE_SLOTS[gi];
+    if (slots) return { x: slots.tx * TILE + TILE / 2, y: slots.ty * TILE + TILE / 2 };
+  }
   return { x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 };
 }
 
@@ -1239,6 +1248,8 @@ function useDoor(tx: number, ty: number): void {
     if (tx === FARM_DOORS.house.tx && ty === FARM_DOORS.house.ty) { enterScene('house'); return; }
     if (tx === FARM_DOORS.coop.tx && ty === FARM_DOORS.coop.ty) { enterScene('coop'); return; }
     if (tx === FARM_DOORS.barn.tx && ty === FARM_DOORS.barn.ty) { enterScene('barn'); return; }
+    // B14：温室门 (15,27)
+    if (tx === FARM_DOORS.green.tx && ty === FARM_DOORS.green.ty) { enterScene('greenhouse'); return; }
   } else if (s === 'mine') {
     exitMine();
     return;
@@ -1292,7 +1303,7 @@ function useLadder(tx: number, ty: number): void {
   }
 }
 
-function enterScene(id: 'house' | 'coop' | 'barn'): void {
+function enterScene(id: 'house' | 'coop' | 'barn' | 'greenhouse'): void {
   state.scene = id;
   buildScene(id);
   applySeason(seasonOfDay(state.day));
@@ -1306,11 +1317,11 @@ function enterScene(id: 'house' | 'coop' | 'barn'): void {
   Sound.play('click');
   UI.resetHotbarCache();
   save();
-  UI.toast(id === 'house' ? '回到了家' : id === 'coop' ? '走进鸡舍' : '走进牛棚', 'good');
+  UI.toast(id === 'house' ? '回到了家' : id === 'coop' ? '走进鸡舍' : id === 'barn' ? '走进牛棚' : '走进温室', 'good');
 }
 
 function exitToFarm(): void {
-  const from = state.scene as 'house' | 'coop' | 'barn';
+  const from = state.scene === 'greenhouse' ? 'green' : state.scene as 'house' | 'coop' | 'barn';
   state.scene = 'farm';
   buildScene('farm');
   // 恢复已解锁的耕地与动态阻挡（树/岩石）

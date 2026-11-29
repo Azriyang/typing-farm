@@ -481,7 +481,7 @@ export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'green' | 'mine', { 
   house: { tx: 19, ty: 7 },
   coop: { tx: 7, ty: 5 },
   barn: { tx: 31, ty: 5 },
-  green: { tx: 14, ty: 19 },
+  green: { tx: 15, ty: 27 },
   // 矿洞入口已迁到山林北口 (13,1)(14,1)，农场不设入口（R9/R10）
   mine: { tx: 13, ty: 1 }
 };
@@ -520,6 +520,20 @@ export const SCENE_EXITS: Record<string, SceneExit[]> = {
     { dir: 'down', to: 'town', spawn: { tx: 19, ty: 0, dir: 'down' } }
   ]
 };
+
+/** B14：温室 24 个种植位（3 条槽 × 8 格），布局在 25×15 室内 */
+export const GREENHOUSE_SLOTS: Array<{ tx: number; ty: number }> = (() => {
+  const slots: Array<{ tx: number; ty: number }> = [];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 8; col++) slots.push({ tx: 3 + col * 2, ty: 6 + row * 2 });
+  }
+  return slots;
+})();
+export const GREENHOUSE_PLOT_COUNT = GREENHOUSE_SLOTS.length; // 24
+/** B14：温室种植位索引（返回 -1 表示不在槽内） */
+export function greenhousePlotIndexOf(tx: number, ty: number): number {
+  return GREENHOUSE_SLOTS.findIndex((s) => s.tx === tx && s.ty === ty);
+}
 
 /** B12：固定钓位（站格 + 朝向目标水面 + 钓位 id） */
 export interface FishSpotDef {
@@ -989,6 +1003,13 @@ export function targetAt(tx: number, ty: number): Target | null {
     if (f.kind === 'anvil') return { kind: 'service', tx, ty, plotIndex: -1, service: 'smith' };
     if (f.kind === 'blackboard') return { kind: 'service', tx, ty, plotIndex: -1, service: 'school' };
   }
+  // B14：温室种植位（24 格，映射成 plotIndex = 90 + slot）
+  if (scene === 'greenhouse') {
+    const gi = greenhousePlotIndexOf(tx, ty);
+    if (gi >= 0) return { kind: 'plot', tx, ty, plotIndex: PLOT_COUNT + gi };
+    return null;
+  }
+
   // 农场专属：物件与耕地
   if (scene === 'farm') {
     for (const o of OBJECTS) {

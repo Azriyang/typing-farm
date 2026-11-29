@@ -4,7 +4,7 @@
 
 import { CROPS } from './config';
 import {
-  TILE, VIEW_W, VIEW_H, T, tileAt, OBJECTS,
+  TILE, VIEW_W, VIEW_H, T, tileAt, OBJECTS, GREENHOUSE_SLOTS,
   plotTileOf, facingTile, BUILDINGS, PENS, TOWN_BUILDINGS,
   areaUnlocked, plotAreaOf, getScene, sceneSize, isIndoor, FURNITURE, ROOMS, sceneOfAnimal, indoorAnimalPos,
   FARM_DOORS, TOWN_FOUNTAIN, TOWN_WELL
@@ -138,6 +138,10 @@ function drawBaseTerrain(c: Ctx) {
     for (let tx = 0; tx < w; tx++) {
       drawTile(c, tx, ty, tileAt(tx, ty));
     }
+  }
+  // B14：温室 24 个种植位画成泥土格（静态层）
+  if (scene === 'greenhouse') {
+    for (const slot of GREENHOUSE_SLOTS) drawTile(c, slot.tx, slot.ty, T.SOIL);
   }
   // B3：farm/town/forest 的地形（含建筑）已画进 ASCII tile，不再叠加旧坐标的建筑
   if (!isIndoor(scene)) return;

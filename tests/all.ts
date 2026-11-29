@@ -15,6 +15,7 @@ import './facilities.test';
 import './spots.test';
 import './minegen.test';
 import './fishing.test';
+import './greenhouse.test';
 import { report } from './harness';
 
 report();

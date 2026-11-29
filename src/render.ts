@@ -2460,6 +2460,88 @@ export function render(state: GameState, dt: number, nowMs: number) {
     drawIndoorWindowLight(ctx, sceneId, state.time, state.weather);
     ctx.restore();
   }
+
+  // 小地图（屏幕坐标，最后画，盖在所有效果之上）
+  if (!indoor) drawMinimap(ctx, state);
+}
+
+/* ---------------- 小地图 ---------------- */
+
+/** 小地图：整张地图的 2px 缩略图 + 玩家位置 + 当前视口框。像素风硬边。 */
+function drawMinimap(c: Ctx, state: GameState): void {
+  const CELL = 2;                       // 每格 2px
+  const mw = MAP_W * CELL;              // 140
+  const mh = MAP_H * CELL;              // 44
+  const pad = 4;
+  const bw = mw + pad * 2;              // 148
+  const bh = mh + pad * 2 + 10;         // 58（底部留标签）
+  const bx = VIEW_W - bw - 10;          // 右上角留 10px
+  const by = 10;
+
+  // 外框：硬边深色 + 浅色描边
+  c.fillStyle = '#2b2418';
+  c.fillRect(bx, by, bw, bh);
+  c.fillStyle = '#6b5a3c';
+  c.fillRect(bx, by, bw, 1);
+  c.fillRect(bx, by + bh - 1, bw, 1);
+  c.fillRect(bx, by, 1, bh);
+  c.fillRect(bx + bw - 1, by, 1, bh);
+
+  const mx = bx + pad, my = by + pad;
+
+  // 地形色：按 tile 分类，全部实心色块（不用半透明）
+  const tileColor = (t: number): string => {
+    switch (t) {
+      case T.WATER: return '#4a93b8';
+      case T.SAND: return '#e8d29c';
+      case T.ROCK: return '#9a8e78';
+      case T.SOIL: return '#8a6a44';
+      case T.PATH: return '#c9b48d';
+      case T.TREE:
+      case T.HEDGE: return '#3f6b36';
+      case T.FLOWER: return '#a8dd85';
+      case T.WALL:
+      case T.ROOF:
+      case T.DOOR: return '#8a6b52';
+      default: return pal.grassDark;
+    }
+  };
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      c.fillStyle = tileColor(tileAt(tx, ty));
+      c.fillRect(mx + tx * CELL, my + ty * CELL, CELL, CELL);
+    }
+  }
+
+  // 当前视口框：由 camX/camY 换算（两者是地图像素坐标）
+  const vx = mx + Math.floor(camX / TILE) * CELL;
+  const vy = my + Math.floor(camY / TILE) * CELL;
+  const vw = Math.ceil(VIEW_W / TILE) * CELL;
+  const vh = Math.ceil(VIEW_H / TILE) * CELL;
+  c.fillStyle = '#ffffff';
+  c.fillRect(vx, vy, vw, 1);
+  c.fillRect(vx, vy + vh - 1, vw, 1);
+  c.fillRect(vx, vy, 1, vh);
+  c.fillRect(vx + vw - 1, vy, 1, vh);
+
+  // 玩家：3x3 亮点（黄芯 + 深描边），位置按像素坐标换算
+  const px = mx + Math.floor(state.player.x / TILE) * CELL;
+  const py = my + Math.floor(state.player.y / TILE) * CELL;
+  c.fillStyle = '#2b2418';
+  c.fillRect(px - 1, py - 1, 5, 5);
+  c.fillStyle = '#ffe45c';
+  c.fillRect(px, py, 3, 3);
+  c.fillStyle = '#fffbe0';
+  c.fillRect(px, py, 1, 1);
+
+  // 底部标签：区域名（农场 / 小镇）
+  c.fillStyle = '#e8dcc0';
+  // 用小方块暗示文字（真正文字在 DOM HUD 里已有），这里画一个方位标识：
+  // 左端一个绿点代表农场，右端一个蓝点代表小镇
+  c.fillStyle = '#6ba84d';
+  c.fillRect(mx, my + mh + 3, 3, 3);
+  c.fillStyle = '#4a93b8';
+  c.fillRect(mx + mw - 3, my + mh + 3, 3, 3);
 }
 
 /* ---------------- 耕地 ---------------- */

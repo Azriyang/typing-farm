@@ -4,6 +4,7 @@
  */
 import './core.test';
 import './terrain.test';
+import './minimap.test';
 import { report } from './harness';
 
 report();

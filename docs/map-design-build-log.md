@@ -36,3 +36,13 @@
 | B15 | （本轮工作区） | `node scripts/test.mjs` + `tests/windmill.test.ts` + 浏览器实测 | 65/65；小麦 14天/160G/种子120/产量2 → G/天 22.9（显式例外）；面粉1.88x/面包1.55x/蛋糕1.58x；风车 25×15 由 ASCII 加载、3 功能位；浏览器实测 town(18,21)↓→mill(12,13) | 一致 | 风车入口放镇子 (18,22)（设计稿未指定室外入口，新增）；风力 晴3/雪2/雨1，时长=12÷风力；镇子可走 667→666（入口门格） |
 
 | B16 | （本轮工作区） | `node scripts/test.mjs` + `tests/systems.test.ts` + 浏览器实测 | 68/68；五系统齐备（料理8+菜谱/商店4货架+柜台/学校上课每日/教堂祈祷+婚礼8心/委托5天+集市day%28）；浏览器实测新档 day1、3 条委托、1 台工作台 | 一致 | 婚礼走 romanceLover + 8 心校验；集市与节日统一 day%28===0；学校课程每周二/四由 applySpot 判定 |
+
+## 最终验收（2026-11-30）
+
+- **类型检查**：`node ./node_modules/typescript/bin/tsc --noEmit` → 全绿
+- **单元测试**：`node scripts/test.mjs` → **68/68 通过**
+- **生产构建**：`node ./node_modules/vite/bin/vite.js build` → 40 模块，313.71 kB JS / 26.04 kB CSS，1.45s
+- **浏览器实测**（真实操作 IAB，`window.__farm.interact()`）：
+  - 场景切换：farm(19,27)↓→town(19,29)→forest(11,17)→mine(17,19)；farm↔pasture(11,16)；farm↔greenhouse(12,13)；town↔mill(12,13)；house 进出落点 (12,13)
+  - 系统：工作台 (21,12) 面朝打开加工面板；床功能位触发打字框；钓位 (7,22) 朝下判定；矿洞第1层生成 5 矿点
+- **仓库**：本轮 12 个提交（95f5781→4db7d3e），全部在 main，未推送、未部署

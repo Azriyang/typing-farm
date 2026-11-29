@@ -6,7 +6,10 @@
 | --- | --- | --- | --- | --- | --- |
 | B1 | 0a04c92 | `grep CFG.TOOLS src` + `tierInfo(3)` + `node scripts/test.mjs` | 无 CFG.TOOLS 引用；tierInfo(3)=1800/0.85/1.25；34/34 | 一致 | 删除 config.ts 中与 tools.ts 矛盾的死代码表；全项目走 tierInfo() |
 | B2 | 5cf2250 | `node scripts/test.mjs` + `tools.test.ts` | 39/39；multiTarget 四档 1/3/3/9；90格浇水 铜180/银162/金153/秘银144 | 一致（见备注） | 体力按格数保留1位小数，扩格不省体力；耐久按格扣。**银/金按 tier 倍率为 162/153，施工单只点了铜180与秘银144，两档为推算值** |
-| B3 | 3cc02b1 | `node scripts/test.mjs` + `farmland.test.ts` | 40/40；PLOT_COUNT=90、3块18/36/36、90格往返一致无重复、不压门、畜栏通道畅通 | 一致 | 删买地入口/locked 分支；farmUnlocked 恒3；areaUnlocked 恒true；测试从硬编码99改为0..89全量 |
+| B3（旧编号） | 3cc02b1 | `node scripts/test.mjs` + `farmland.test.ts` | 40/40；PLOT_COUNT=90、3块18/36/36、90格往返一致无重复、不压门、畜栏通道畅通 | 一致（坐标待复核） | 删买地入口/locked 分支；farmUnlocked 恒3；areaUnlocked 恒true；测试从硬编码99改为0..89全量。**施工单 v2 重排：此卡现为 B4，坐标按旧70×22图放置，须在 B3 拆图后于新 B4 重摆** |
+| — | — | 编号变更（施工单 v2 / §0.1） | 旧B2(工具扩格)→新B7；旧B3(耕地)→新B4；旧B4(室内)→新B5；旧B5(冬季)→新B8；旧B6(作物)→新B9；旧B7(拆图)→新B3 | — | 施工单 2026-11-30 重排为"地图优先"；Phase1=B2/B3，Phase2=B4/B5/B6 |
 
 
+
+| B2 | 113a060 | `node scripts/_compare_world.cjs`（逐格哈希对比） + `node scripts/test.mjs` | 9场景逐格哈希/可走数全部一致（ALL MATCH）；40/40 | 一致 | 纯重构：terrain 改每场景独立数组、idx/tileAt/isBlockedTile 读当前场景 w/h、dynamicBlocked 按场景隔离。当前 SCENE_SIZE 全为70×22，旧图行为不变 |
 

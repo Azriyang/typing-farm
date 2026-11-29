@@ -291,22 +291,60 @@ export const OBJECTS: WorldObject[] = [
   { kind: 'board', tx: 46, ty: 10, label: '委托板' }
 ];
 
-const terrain = new Uint8Array(MAP_W * MAP_H);
-/** 动态阻挡（树 / 岩石等节点） */
-const dynamicBlocked = new Set<number>();
+/**
+ * 每个场景的地形尺寸（B2 纯重构：当前全部沿用旧 70×22，逐格行为不变；
+ * B3 才会把 farm/town 改成 40×30、forest 改成 24×18）。
+ */
+export const SCENE_SIZE: Record<SceneId, { w: number; h: number }> = {
+  farm: { w: MAP_W, h: MAP_H },
+  house: { w: MAP_W, h: MAP_H },
+  coop: { w: MAP_W, h: MAP_H },
+  barn: { w: MAP_W, h: MAP_H },
+  mine: { w: MAP_W, h: MAP_H },
+  tavern: { w: MAP_W, h: MAP_H },
+  smith: { w: MAP_W, h: MAP_H },
+  clinic: { w: MAP_W, h: MAP_H },
+  school: { w: MAP_W, h: MAP_H }
+};
 
+/** 取当前（或指定）场景尺寸 */
+export function sceneSize(id: SceneId = scene): { w: number; h: number } {
+  return SCENE_SIZE[id];
+}
+
+/** 每场景独立地形数组（B2：为 B3 的多尺寸铺路；当前各场景仍是 70×22） */
+const terrains: Partial<Record<SceneId, Uint8Array>> = {};
+function terrainOf(id: SceneId = scene): Uint8Array {
+  let t = terrains[id];
+  if (!t) {
+    const { w, h } = SCENE_SIZE[id];
+    t = new Uint8Array(w * h);
+    terrains[id] = t;
+  }
+  return t;
+}
+
+/** 动态阻挡（树 / 岩石等节点）——按场景隔离，key 用全局唯一的 (场景序号,idx) */
+const dynamicBlocked = new Set<string>();
+const SCENE_ORDER: SceneId[] = Object.keys(SCENE_SIZE) as SceneId[];
+function blockKey(id: SceneId, x: number, y: number): string {
+  const { w } = SCENE_SIZE[id];
+  return `${SCENE_ORDER.indexOf(id)}:${y * w + x}`;
+}
 function idx(x: number, y: number): number {
-  return y * MAP_W + x;
+  return y * sceneSize().w + x;
 }
 
 export function tileAt(x: number, y: number): TileId {
-  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return T.TREE;
-  return terrain[idx(x, y)] as TileId;
+  const { w, h } = sceneSize();
+  if (x < 0 || y < 0 || x >= w || y >= h) return T.TREE;
+  return terrainOf()[idx(x, y)] as TileId;
 }
 
 function set(x: number, y: number, t: TileId): void {
-  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return;
-  terrain[idx(x, y)] = t;
+  const { w, h } = sceneSize();
+  if (x < 0 || y < 0 || x >= w || y >= h) return;
+  terrainOf()[idx(x, y)] = t;
 }
 
 function setRect(x0: number, y0: number, w: number, h: number, t: TileId): void {
@@ -451,7 +489,7 @@ export function buildScene(id: SceneId): void {
   if (id === 'mine') { buildMineTerrain(); return; }
 
   // 室内：整张图先填墙，再挖出房间地板
-  terrain.fill(T.WALL_IN);
+  terrainOf().fill(T.WALL_IN);
   const r = ROOMS[id as IndoorScene];
   setRect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1, r.floor);
   // 门
@@ -460,14 +498,14 @@ export function buildScene(id: SceneId): void {
 
 function buildMineTerrain(): void {
   const r = MINE_ROOM;
-  terrain.fill(T.MINE_WALL);
+  terrainOf().fill(T.MINE_WALL);
   setRect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1, T.MINE_FLOOR);
   set(r.up.tx, r.up.ty, T.LADDER);
   if (mineFloor < MINE_FLOORS) set(r.down.tx, r.down.ty, T.LADDER);
 }
 
 function buildFarmTerrain(): void {
-  terrain.fill(T.GRASS);
+  terrainOf().fill(T.GRASS);
 
   /** 确定性噪声：同一坐标永远同一值，保证底图可重绘 */
   const noise = (x: number, y: number): number => {
@@ -603,14 +641,16 @@ const BLOCKED: Record<number, boolean> = {
 };
 
 export function setNodeBlock(tx: number, ty: number, blocked: boolean): void {
-  if (blocked) dynamicBlocked.add(idx(tx, ty));
-  else dynamicBlocked.delete(idx(tx, ty));
+  const key = blockKey(scene, tx, ty);
+  if (blocked) dynamicBlocked.add(key);
+  else dynamicBlocked.delete(key);
 }
 
 export function isBlockedTile(x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return true;
+  const { w, h } = sceneSize();
+  if (x < 0 || y < 0 || x >= w || y >= h) return true;
   if (BLOCKED[tileAt(x, y)]) return true;
-  if (dynamicBlocked.has(idx(x, y))) return true;
+  if (dynamicBlocked.has(blockKey(scene, x, y))) return true;
   // 室内家具阻挡（地毯可走）
   const f = furnitureAt(scene, x, y);
   if (f && f.kind !== 'rug') return true;
@@ -786,6 +826,6 @@ export function isOpenGround(tx: number, ty: number): boolean {
   // 耕地（含尚未解锁的那块）不长杂草
   if (isFarmTile(tx, ty)) return false;
   for (const o of OBJECTS) if (o.tx === tx && o.ty === ty) return false;
-  if (dynamicBlocked.has(idx(tx, ty))) return false;
+  if (dynamicBlocked.has(blockKey(scene, tx, ty))) return false;
   return true;
 }

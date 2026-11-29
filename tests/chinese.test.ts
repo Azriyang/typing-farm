@@ -64,3 +64,73 @@ test('中文模式时限比英文长（IME 输入更慢）', () => {
   zh.s.start(words, 0, 1, 0, 'zh');
   ok(zh.s.remaining > en.s.remaining, '中文时限更长');
 });
+
+/* ---------------- 中文词库 ---------------- */
+
+import {
+  chineseDifficulty, chineseBandOf, chineseTierOf, chineseDistribution,
+  normalizeChineseSentences, pickChinese, getChineseSets, upsertChinese,
+  removeChinese, toggleChinese, CHINESE_CATS, CHINESE_CAT_LABEL
+} from '../src/chinese';
+
+test('中文难度评分：字数主导，易字减分', () => {
+  const short = chineseDifficulty('春天来了');
+  const long = chineseDifficulty('清晨的阳光照在刚翻好的泥土上');
+  ok(long > short, '长句难度高于短句');
+  const easy = chineseDifficulty('的一是在了');
+  const hard = chineseDifficulty('曦光乍现磅礴');
+  ok(hard > easy, '生僻字难度高于高频字');
+  eq(chineseBandOf('春天来了'), 0, '4 字落在短句档');
+  eq(chineseBandOf('清晨的阳光照在刚翻好的泥土上'), 2, '长句落在长句档');
+  eq(chineseTierOf('春天来了'), 1, 'tier 是 1');
+});
+
+test('中文档位分布统计', () => {
+  const dist = chineseDistribution(['春天来了', '我把菜地翻了一遍', '清晨的阳光照在刚翻好的泥土上']);
+  eq(dist.length, 3, '3 个档位');
+  ok(dist[0] > 0 && dist[1] > 0 && dist[2] > 0, '三档各有句子');
+});
+
+test('中文句子规范化：过滤标点、去重、自动分档', () => {
+  const out = normalizeChineseSentences([
+    '春天来了，该播种了！ 春天播种',   // 去标点
+    '春天来了该播种了',                 // 重复（去标点后相同）
+    'x',                                // 太短，过滤
+    { text: '爷爷留下遗物藏着小镇的秘密', hint: '主线', cat: 'story', tier: 3 as const }
+  ]);
+  eq(out.length, 2, '去重与过滤后剩 2 句');
+  ok(!/[，。！]/.test(out[0].text), '句子不含标点');
+  eq(out[1].cat, 'story', '保留分类');
+  eq(out[1].tier, 3, '保留档位');
+});
+
+test('中文分类扩展：8 类含 life/story', () => {
+  eq(CHINESE_CATS.length, 8, '共 8 类');
+  ok(CHINESE_CATS.includes('life') && CHINESE_CATS.includes('story'), '含生活/剧情');
+  for (const c of CHINESE_CATS) ok(!!CHINESE_CAT_LABEL[c], `${c} 有中文标签`);
+});
+
+test('中文自定义词库 CRUD 与取词', () => {
+  const before = getChineseSets().length;
+  const set = {
+    id: 'test-zh', name: '测试句库', bind: 'all' as const,
+    sentences: normalizeChineseSentences(['我家门前有一条小河 家门口的河']),
+    enabled: true
+  };
+  upsertChinese(set);
+  eq(getChineseSets().length, before + 1, '新增词库');
+  // 取词：自定义优先，应能取到这句
+  const picked = pickChinese('farm', 1);
+  ok(!!picked.text && picked.text.length >= 2, '取到有效句子');
+  toggleChinese('test-zh');
+  eq(getChineseSets().find((s) => s.id === 'test-zh')?.enabled, false, '可停用');
+  removeChinese('test-zh');
+  eq(getChineseSets().length, before, '删除后恢复');
+});
+
+test('洗牌袋一轮内不重复', () => {
+  const seen = new Set<string>();
+  // 内置 farm tier1 有 4 句，连续取 4 次应各不相同
+  for (let i = 0; i < 4; i++) seen.add(pickChinese('farm', 1).text);
+  eq(seen.size, 4, '一轮 4 次取到 4 句不同句子');
+});

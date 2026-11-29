@@ -645,6 +645,16 @@ html, body {
 
 /* ============================ 词库 ============================ */
 
+/* 词库界面的 英文/中文 tab */
+.wtabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid var(--paper-line); }
+.wtab {
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  padding: 6px 14px; border: 2px solid var(--paper-line); border-bottom: none;
+  border-radius: 8px 8px 0 0; cursor: pointer;
+  color: var(--ink-soft); background: #f3e6cc;
+}
+.wtab.on { color: var(--wood-dark); background: #fffdf7; box-shadow: inset 0 -2px 0 var(--wood-light); }
+
 .words-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
 
 .word-row {

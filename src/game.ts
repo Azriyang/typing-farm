@@ -7,8 +7,12 @@ import { isWoodKind } from './types';
 import { storage } from './platform';
 import { Sound } from './audio';
 import { TypingSession } from './typing';
-import { pickChineseFor } from './chinese';
-import type { ChineseCat, ChineseTier } from './chinese';
+import {
+  pickChinese, chineseBandStats, chineseDistribution,
+  CHINESE_CATS, CHINESE_CAT_LABEL, CHINESE_BANDS,
+  getChineseSets, upsertChinese, removeChinese, toggleChinese, normalizeChineseSentences
+} from './chinese';
+import type { ChineseCat, ChineseTier, ChineseSet } from './chinese';
 import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera } from './render';
 import * as UI from './ui';
 import {
@@ -135,7 +139,7 @@ function startTyping(
     // 用难度映射句子长度：轻松=短句(1)，标准=中句(2)，困难=长句(3)
     const tier = (Math.min(3, Math.max(1, diff().bandShift + 2)) as ChineseTier);
     const seed = Math.floor(now / 1000) + state.day * 31;
-    const s = pickChineseFor(cat, tier, seed);
+    const s = pickChinese(cat, tier, seed);
     const zhWords: Word[] = [{ text: s.text, zh: s.hint, diff: s.text.length }];
     session.start(zhWords, tolerance, timeMult, now, 'zh');
     currentLabel = s.hint;
@@ -3242,6 +3246,9 @@ function putSeedInHotbar(itemId: string): void {
 /* ---------------- 词库界面 ---------------- */
 
 let editingSet: CustomSet | null = null;
+let editingChinese: ChineseSet | null = null;
+/** 词库界面当前 tab：en=英文词库，zh=中文句子库 */
+let wordsTab: 'en' | 'zh' = 'en';
 
 function uid(): string {
   return 'ws' + Math.random().toString(36).slice(2, 8);
@@ -3255,12 +3262,33 @@ function catOptions(current: string): string {
   return opts.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${l}</option>`).join('');
 }
 
+function chineseCatOptions(current: string): string {
+  const opts: Array<[string, string]> = [
+    ['all', '全部场景'],
+    ...CHINESE_CATS.map((c) => [c, CHINESE_CAT_LABEL[c]] as [string, string])
+  ];
+  return opts.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${l}</option>`).join('');
+}
+
 function openWords(): void {
   editingSet = null;
   renderWords();
 }
 
 function renderWords(): void {
+  if (wordsTab === 'zh') { renderChineseWords(); return; }
+  renderEnglishWords();
+}
+
+/** 词库弹窗顶部的 英文 / 中文 tab */
+function wordsTabs(): string {
+  return `<div class="wtabs">
+    <button class="wtab ${wordsTab === 'en' ? 'on' : ''}" id="wtab-en">英文单词</button>
+    <button class="wtab ${wordsTab === 'zh' ? 'on' : ''}" id="wtab-zh">中文句子</button>
+  </div>`;
+}
+
+function renderEnglishWords(): void {
   const sets = getCustomSets();
   const cats = Object.keys(CATEGORY_LABEL) as WordCategory[];
   const stats = cats.map((c) => `${CATEGORY_LABEL[c]} ${totalWords(c)}`).join(' · ');
@@ -3334,7 +3362,8 @@ function renderWords(): void {
 
   UI.showModal(
     '词库',
-    `<p class="dim">
+    `${wordsTabs()}
+     <p class="dim">
        打什么词，与做什么事是分开的：每个动作只决定「要一个多难的词」。
        价值越高、词越难。难度不只看长度——重复字符、左右手交替都算在内。
      </p>
@@ -3492,6 +3521,170 @@ function renderWords(): void {
     } else {
       UI.toast('没能解析出词库', 'bad');
     }
+  });
+
+  bindWordTabs();
+}
+
+/** 中文句子库界面（与英文词库同构，但不接学习统计） */
+function renderChineseWords(): void {
+  const sets = getChineseSets();
+  const cats = CHINESE_CATS;
+
+  // 覆盖表：8 类 × 3 档
+  const covHead = CHINESE_BANDS.map((b) => `<th>${b.label}</th>`).join('');
+  const covRows = cats.map((c) => {
+    const counts = chineseBandStats(c);
+    const cells = counts.map((n) => {
+      const cls = n === 0 ? 'zero' : n <= 2 ? 'thin' : '';
+      return `<td class="${cls}" title="${n} 句">${n}</td>`;
+    }).join('');
+    return `<tr><td class="cat">${CHINESE_CAT_LABEL[c]}</td>${cells}</tr>`;
+  }).join('');
+  const coverage = `<table class="cov"><thead><tr><th></th>${covHead}</tr></thead><tbody>${covRows}</tbody></table>
+    <p class="dim cov-note">数字 = 该档可用句数。红色 0 会向邻近档借句。内置句子按场景分 8 类 × 3 档。</p>`;
+
+  const listHtml = sets.length === 0
+    ? '<p class="dim">还没有自定义中文词库。每行一句，可附提示，例如「春天来了该播种了 春天播种」。</p>'
+    : `<div class="words-list">${sets.map((s) => `
+        <div class="word-row">
+          <div class="wr-main">
+            <b>${s.name}</b>
+            <span class="wr-meta">${s.bind === 'all' ? '全部场景' : CHINESE_CAT_LABEL[s.bind as ChineseCat]} · ${s.sentences.length} 句 · ${s.enabled ? '启用中' : '已停用'}</span>
+          </div>
+          <div class="wr-btns">
+            <button class="btn tiny ${s.enabled ? '' : 'ghost'}" data-ctoggle="${s.id}">${s.enabled ? '停用' : '启用'}</button>
+            <button class="btn tiny ghost" data-cedit="${s.id}">编辑</button>
+            <button class="btn tiny ghost" data-cdel="${s.id}">删除</button>
+          </div>
+        </div>`).join('')}</div>`;
+
+  const form = editingChinese
+    ? `<div class="words-form">
+        <div class="wf-row">
+          <input id="cs-name" class="inp" maxlength="20" placeholder="词库名称" value="${editingChinese.name.replace(/"/g, '&quot;')}">
+          <select id="cs-bind" class="inp">${chineseCatOptions(editingChinese.bind)}</select>
+        </div>
+        <textarea id="cs-text" class="inp ta" rows="5" placeholder="每行一句：春天来了该播种了 春天播种&#10;也可以只写句子，提示会自动取句子本身">${editingChinese.sentences.map((s) => s.hint && s.hint !== s.text ? `${s.text} ${s.hint}` : s.text).join('\n')}</textarea>
+        <div id="cs-preview" class="ws-preview dim"></div>
+        <div class="wf-row right">
+          <button class="btn tiny ghost" id="cs-cancel">取消</button>
+          <button class="btn tiny green" id="cs-save">保存</button>
+        </div>
+      </div>`
+    : `<div class="wf-row"><button class="btn small" id="cs-new">＋ 新建中文词库</button></div>`;
+
+  UI.showModal(
+    '词库 · 中文句子',
+    `${wordsTabs()}
+     <p class="dim">中文模式：看汉字、用<b>中文输入法</b>打出整句。按字数分短/中/长 3 档，
+       价值越高句子越长。自定义句子优先级最高；不支持标点（IME 体验差）。</p>
+     ${coverage}
+     ${listHtml}
+     <h3>${editingChinese ? '编辑 / 新建' : '新建'}</h3>
+     ${form}
+     <h3>导入 / 导出</h3>
+     <textarea id="cs-io" class="inp ta" rows="3" placeholder="导出后这里会出现 JSON；也可粘贴 JSON 或直接粘贴句子。"></textarea>
+     <div class="wf-row right">
+       <button class="btn tiny ghost" id="cs-export">导出全部</button>
+       <button class="btn tiny ghost" id="cs-import">导入</button>
+     </div>`,
+    [{ label: '关闭', cls: 'ghost', onClick: () => UI.hideModal() }],
+    true
+  );
+
+  // 保存前预览档位分布
+  const previewEl = document.getElementById('cs-preview');
+  const textEl = document.getElementById('cs-text') as HTMLTextAreaElement | null;
+  const updatePreview = (): void => {
+    if (!previewEl || !textEl) return;
+    const sentences = normalizeChineseSentences(textEl.value.split('\n'));
+    if (!sentences.length) { previewEl.textContent = '输入句子后这里显示档位分布'; return; }
+    const dist = chineseDistribution(sentences);
+    previewEl.textContent = `识别 ${sentences.length} 句 · ${CHINESE_BANDS.map((b, i) => dist[i] ? `${b.label}×${dist[i]}` : null).filter(Boolean).join(' ')}`;
+  };
+  textEl?.addEventListener('input', updatePreview);
+  updatePreview();
+
+  document.getElementById('cs-new')?.addEventListener('click', () => {
+    editingChinese = { id: uid(), name: '', bind: 'all', sentences: [], enabled: true };
+    renderWords();
+  });
+  document.getElementById('cs-cancel')?.addEventListener('click', () => {
+    editingChinese = null; renderWords();
+  });
+  document.getElementById('cs-save')?.addEventListener('click', () => {
+    if (!editingChinese) return;
+    const name = (document.getElementById('cs-name') as HTMLInputElement | null)?.value.trim() || '未名词库';
+    const bind = (document.getElementById('cs-bind') as HTMLSelectElement | null)?.value ?? 'all';
+    const sentences = normalizeChineseSentences((textEl?.value ?? '').split('\n'));
+    if (!sentences.length) { UI.toast('没有识别到有效句子（至少 2 个汉字）', 'bad'); return; }
+    upsertChinese({
+      id: editingChinese.id, name, bind: bind as ChineseSet['bind'], sentences, enabled: true
+    });
+    editingChinese = null;
+    UI.toast(`保存 ${name}（${sentences.length} 句）`, 'good');
+    renderWords();
+  });
+  document.querySelectorAll<HTMLElement>('[data-cedit]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const s = getChineseSets().find((x) => x.id === el.dataset.cedit);
+      if (s) { editingChinese = { ...s, sentences: [...s.sentences] }; renderWords(); }
+    });
+  });
+  document.querySelectorAll<HTMLElement>('[data-cdel]').forEach((el) => {
+    el.addEventListener('click', () => {
+      removeChinese(el.dataset.cdel as string);
+      if (editingChinese?.id === el.dataset.cdel) editingChinese = null;
+      UI.toast('已删除'); renderWords();
+    });
+  });
+  document.querySelectorAll<HTMLElement>('[data-ctoggle]').forEach((el) => {
+    el.addEventListener('click', () => { toggleChinese(el.dataset.ctoggle as string); renderWords(); });
+  });
+  document.getElementById('cs-export')?.addEventListener('click', () => {
+    const io = document.getElementById('cs-io') as HTMLTextAreaElement | null;
+    if (io) { io.value = JSON.stringify(getChineseSets(), null, 2); UI.toast('已导出，选中复制即可'); }
+  });
+  document.getElementById('cs-import')?.addEventListener('click', () => {
+    const io = document.getElementById('cs-io') as HTMLTextAreaElement | null;
+    if (!io || !io.value.trim()) return;
+    const raw = io.value.trim();
+    let imported = 0;
+    try {
+      const data = JSON.parse(raw) as ChineseSet | ChineseSet[];
+      for (const s of (Array.isArray(data) ? data : [data])) {
+        const sentences = normalizeChineseSentences(s.sentences ?? []);
+        if (!sentences.length) continue;
+        upsertChinese({
+          id: uid(), name: s.name || '导入的中文词库',
+          bind: s.bind ?? 'all', sentences, enabled: true
+        });
+        imported++;
+      }
+    } catch {
+      const sentences = normalizeChineseSentences(raw.split('\n'));
+      if (sentences.length) {
+        upsertChinese({ id: uid(), name: '导入的中文词库', bind: 'all', sentences, enabled: true });
+        imported = 1;
+      }
+    }
+    if (imported) { UI.toast(`导入 ${imported} 个中文词库`, 'good'); renderWords(); }
+    else UI.toast('没能解析出中文词库', 'bad');
+  });
+
+  bindWordTabs();
+}
+
+/** 绑定词库 tab（两个渲染函数都会调用） */
+function bindWordTabs(): void {
+  document.getElementById('wtab-en')?.addEventListener('click', () => {
+    if (wordsTab === 'en') return;
+    wordsTab = 'en'; editingChinese = null; renderWords();
+  });
+  document.getElementById('wtab-zh')?.addEventListener('click', () => {
+    if (wordsTab === 'zh') return;
+    wordsTab = 'zh'; editingSet = null; renderWords();
   });
 }
 

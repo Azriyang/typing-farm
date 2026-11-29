@@ -209,13 +209,7 @@ export const CFG = {
   TIME_BASE: 1250,
   TIME_PER_CHAR: 430,
 
-  /** 工具：名称 / 升级价 / 体力倍率 / 时限倍率 / 容错次数 */
-  TOOLS: [
-    { name: '铜制工具', cost: 0, stamina: 1.0, time: 1.0, tolerance: 0, desc: '朴素但顺手' },
-    { name: '银制工具', cost: 600, stamina: 0.9, time: 1.0, tolerance: 1, desc: '打错一次不算失误' },
-    { name: '金制工具', cost: 1600, stamina: 0.8, time: 1.3, tolerance: 1, desc: '时限 +30%' },
-    { name: '秘银工具', cost: 3600, stamina: 0.7, time: 1.6, tolerance: 2, desc: '时限 +60%，容错 2 次' }
-  ],
+  // 工具升级数值已统一到 tools.ts 的 TIERS_RAW / tierInfo()（B1：删除此处重复且与 tools.ts 矛盾的表）
 
   /** 晕倒时的医药费比例 */
   FAINT_FEE_RATE: 0.2,

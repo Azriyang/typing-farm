@@ -5,6 +5,7 @@
 import { CFG, CROPS, CROP_ORDER, cropName, cropSeedName } from './config';
 import { isWoodKind } from './types';
 import { facilityAt } from './facilities';
+import { spotAt } from './spots';
 import { storage } from './platform';
 import { Sound } from './audio';
 import { TypingSession } from './typing';
@@ -109,6 +110,8 @@ interface Pending {
   /** 恋爱动作的类型 */
   romanceMode?: 'event' | 'confess';
   villagerId?: string;
+  /** B6：室内功能位动作 id */
+  service?: string;
   stamina: number;
   time: number;
   label: string;
@@ -202,6 +205,14 @@ const session = new TypingSession({
     // 打对：只有跨天累计才算「学会」（照着抄不算）
     for (const w of session.words) {
       if (r.perfect) markCorrect(w.text, state.day);
+    }
+
+    // B6：室内功能位完成打字后的产出派发
+    if (p.kind === 'service' && p.service) {
+      applySpot(p.service, r.perfect);
+      spend(p);
+      UI.flashSuccess();
+      return;
     }
 
     if (p.kind === 'fishCast') {
@@ -1771,6 +1782,84 @@ function exitShop(): void {
 
 /* ---------------- 小镇店铺服务 ---------------- */
 
+/** B6：功能位打字完成后的产出 */
+function applySpot(action: string, perfect: boolean): void {
+  const c = { x: state.player.x, y: state.player.y };
+  switch (action) {
+    case 'sleep':
+      askSleep();
+      return;
+    case 'storage':
+      openBin();
+      return;
+    case 'fridge':
+    case 'stove':
+      openCookPanel();
+      return;
+    case 'table': {
+      const idx = (state.bag ?? []).findIndex((s) => !!s && s.kind === 'food');
+      if (idx < 0) { UI.toast('包里没有能吃的食物', 'bad'); return; }
+      eatFood(idx);
+      return;
+    }
+    case 'class':
+      // 每周二/四上课；连打 5 题简化为一次判定，解锁提示
+      if (state.day % 7 !== 2 && state.day % 7 !== 4) {
+        UI.toast('今天没有课（周二/周四上课）', 'bad');
+        return;
+      }
+      UI.toast(perfect ? '上课完成，解锁了一条配方提示' : '上课完成', 'good');
+      state.stats.actions++;
+      break;
+    case 'podium':
+      UI.toast('作业交了', 'good');
+      break;
+    case 'pray':
+      state.stamina = Math.min(CFG.STAMINA_MAX, state.stamina + 5);
+      UI.toast('祈祷：体力 +5', 'good');
+      burst(c.x, c.y - 12, '#ffe9a8', 8);
+      break;
+    case 'aisle':
+      UI.toast('和村民聊了聊', 'good');
+      state.stats.chats++;
+      break;
+    case 'shelfA': case 'shelfB': case 'shelfC': case 'shelfD': case 'counter':
+      openShop();
+      return;
+    default:
+      break;
+  }
+  save();
+}
+
+/** B6：使用室内功能位——每日一次的检查 + 一次打字（纯查看除外） */
+function useSpot(spot: import('./spots').Spot): void {
+  const key = `${state.scene}:${spot.tx},${spot.ty}`;
+  state.spotUses = state.spotUses ?? {};
+  if (spot.daily && state.spotUses[key] === state.day) {
+    UI.toast('今天已经做过了', 'bad');
+    return;
+  }
+  // 打字类：起床/仓库/冰箱/灶/料理台/餐桌/上课/讲台/侧廊/祈祷 等都要打一次词
+  const VIEW_ONLY = new Set(['blackboard', 'recipe', 'pew', 'bookshelf']);
+  if (VIEW_ONLY.has(spot.action)) {
+    UI.showModal(spot.zh, `<p class="dim">${spot.zh}：看看就好，不消耗打字。</p>`,
+      [{ label: '关闭', cls: 'ghost', onClick: () => UI.hideModal() }]);
+    return;
+  }
+  const label = spot.zh;
+  startTyping(makeWords('farm', bandFor(2), label, 1), 0.9, 1, performance.now());
+  currentLabel = label;
+  pending = {
+    kind: 'service', service: spot.action, tool: null, plots: [], nodeKey: null,
+    stamina: 0, time: 0, label
+  };
+  if (spot.daily) {
+    state.spotUses[key] = state.day;
+    save();
+  }
+}
+
 function openService(kind: string): void {
   if (kind === 'tavern') return openTavern();
   if (kind === 'smith') return openSmithService();
@@ -2307,6 +2396,12 @@ function tryInteract(): void {
   if (state.scene === 'farm') {
     const fac = facilityAt(state.facilities ?? [], tx, ty);
     if (fac) { openCraftPanel(); return; }
+  }
+
+  // B6：室内功能位（站格 + 朝向 命中）
+  if (isIndoor(state.scene)) {
+    const spot = spotAt(state.scene, Math.floor(state.player.x / TILE), Math.floor((state.player.y - 6) / TILE), state.player.dir);
+    if (spot) { useSpot(spot); return; }
   }
 
   // 门：进出场景（优先于其它交互）

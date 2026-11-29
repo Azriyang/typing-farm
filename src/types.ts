@@ -311,6 +311,8 @@ export interface GameState {
   crafting?: CraftingJob | null;
   /** B13：可放置的 2×2 加工设施；旧档无此字段时赠送一台工作台 */
   facilities?: Facility[];
+  /** B6：功能位当日使用记录（scene:tx,ty → 最后使用天数） */
+  spotUses?: Record<string, number>;
   /** 当前可接的委托 */
   requests?: Request[];
   /** 已经看过的爷爷遗物 id */

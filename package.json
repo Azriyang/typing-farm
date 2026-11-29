@@ -16,6 +16,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
+    "wordbook": "node scripts/wordbook.mjs",
     "verify": "tsc --noEmit && node scripts/test.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

@@ -1,7 +1,7 @@
 import { test, ok, eq } from './harness';
 import { TypingSession, EN_ALLOWED } from '../src/typing';
 import type { TypingResult } from '../src/typing';
-import { normalizeEntries, difficulty } from '../src/words';
+import { normalizeEntries, difficulty, formatEntry } from '../src/words';
 
 function session() {
   let result: TypingResult | null = null;
@@ -77,4 +77,20 @@ test('词库解析：emoji 过滤，去重按小写', () => {
   eq(a[0].en, 'bad', 'emoji 被过滤');
   const b = normalizeEntries('RestController｜一\nrestcontroller｜二');
   eq(b.length, 1, '大小写重复只留一个');
+});
+
+test('词库存取往返：编辑回显后再保存，命令不被拆碎', () => {
+  // 词库界面的回显与 JSON 导入都走 formatEntry；用空格拼接会把
+  // chmod 755 file 拆成 chmod + file（755 直接丢失），这里锁死这个回归。
+  const first = normalizeEntries('chmod 755 file｜改权限');
+  eq(first.length, 1, '首次解析一条');
+
+  const back = normalizeEntries(first.map(formatEntry).join('\n'));
+  eq(back.length, 1, '往返后仍是一条');
+  eq(back[0].en, 'chmod 755 file', '命令含空格完整');
+  eq(back[0].zh, '改权限', '释义完整');
+
+  const angular = normalizeEntries('<select>｜查询语句');
+  const again = normalizeEntries(angular.map(formatEntry).join('\n'));
+  eq(again[0].en, '<select>', '尖括号词条往返不丢');
 });

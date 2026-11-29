@@ -1,0 +1,96 @@
+<mapper>｜映射文件根节点
+<select>｜查询语句
+<insert>｜插入语句
+<update>｜更新语句
+<delete>｜删除语句
+<resultMap>｜结果映射
+<result>｜字段映射
+<id>｜主键映射
+<association>｜一对一关联
+<collection>｜一对多关联
+<constructor>｜构造器映射
+<discriminator>｜鉴别器映射
+<sql>｜可复用片段
+<include>｜引入片段
+<selectKey>｜主键回填
+<cache>｜二级缓存
+<cache-ref>｜缓存引用
+<if>｜条件判断
+<choose>｜多路选择
+<when>｜分支条件
+<otherwise>｜默认分支
+<where>｜自动去掉 AND
+<set>｜自动去掉逗号
+<trim>｜裁剪拼接
+<foreach>｜循环拼接
+<bind>｜变量绑定
+namespace｜命名空间
+parameterType｜入参类型
+resultType｜返回类型
+resultMap｜结果映射引用
+jdbcType｜JDBC 类型
+useGeneratedKeys｜回填自增主键
+keyProperty｜主键属性名
+keyColumn｜主键列名
+flushCache｜刷新缓存
+useCache｜使用缓存
+timeout｜超时秒数
+fetchSize｜抓取行数
+statementType｜语句类型
+parameterMap｜参数映射
+#{id}｜预编译具名参数
+${orderBy}｜字符串拼接占位
+@Mapper｜标记映射接口
+@Select｜注解查询
+@Insert｜注解插入
+@Update｜注解更新
+@Delete｜注解删除
+@Results｜结果集映射
+@Result｜单字段映射
+@One｜注解一对一
+@Many｜注解一对多
+@Param｜参数命名
+@Options｜语句选项
+@SelectKey｜注解主键回填
+@CacheNamespace｜注解二级缓存
+SqlSession｜数据库会话
+SqlSessionFactory｜会话工厂
+SqlSessionFactoryBuilder｜工厂构建器
+TypeHandler｜类型处理器
+Interceptor｜插件拦截器
+StatementHandler｜语句处理器
+RowBounds｜内存分页参数
+MapperProxy｜映射代理
+MapperMethod｜映射方法
+mybatis-config.xml｜主配置文件
+mapUnderscoreToCamelCase｜下划线转驼峰
+lazyLoadingEnabled｜延迟加载
+logImpl｜日志实现
+defaultExecutorType｜执行器类型
+mapperLocations｜映射文件位置
+typeAliasesPackage｜别名包
+configuration｜配置根节点
+settings｜全局设置
+plugins｜插件注册
+typeHandlers｜类型处理器注册
+environments｜数据源环境
+transactionManager｜事务管理器
+dataSource｜数据源
+pooled｜连接池数据源
+sql｜结构化查询语言
+dao｜数据访问对象
+orm｜对象关系映射
+xml｜可扩展标记语言
+jdbc｜Java 数据库连接
+crud｜增删改查
+pojo｜简单 Java 对象
+dto｜数据传输对象
+alias｜类型别名
+param｜参数
+batch｜批处理
+pool｜连接池
+scan｜扫描包
+<foreach collection="ids" item="id" open="(" close=")">｜循环拼 IN 子句
+<if test="name != null">｜按条件拼接
+<select id="findById" resultType="User">｜按 ID 查询
+<resultMap id="userMap" type="User">｜声明结果映射

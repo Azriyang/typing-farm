@@ -1021,13 +1021,34 @@ springbootapplication｜超长标识符
 
 **自定义词库**（顶栏 📖 词库）：
 
-- 粘贴一串单词（空格、逗号、换行都行），只保留英文字母，长度 2~14，按难度分自动归档
+- 粘贴一串词条（空格、逗号、换行都行），只保留引擎白名单内的字符，长度 2~128，按难度分自动归档
 - 保存前有**难度分布预览**，输入时实时显示「识别 N 词 · 入门×2 中等×1 …」
 - 界面有一张**档位覆盖表**：每类 × 每档的词数，空档标红并提示「会向邻近档借词」
 - 可绑定到某个分类，或「全部动作」
 - **一旦启用某分类的自定义词库，该分类就只用你的词**，内置词不再掺进来
 - 支持启用/停用/编辑/删除，以及 JSON 或纯文本导入导出
 - 存在 `localStorage` 的 `typing-farm-wordsets-v1`，与游戏存档独立
+
+### 内置示例：开发者词库（661 词，6 个专题）
+
+`data/wordbook/` 下有一套面向后端开发的现成词库，每行就是游戏能直接吃的格式
+（`英文｜中文释义`），可整文件粘进「新建词库」，也可以一次导入
+`data/dev-wordbook.json` 得到 6 个独立词库：
+
+| 词库 | 词量 | 例 |
+| --- | ---: | --- |
+| Java 语言与并发 | 142 | `equals` / `synchronized` / `CompletableFuture` |
+| JVM 与构建工具 | 93 | `metaspace` / `jstack` / `java -Xmx512m -jar app.jar` |
+| Spring Boot 注解与配置 | 134 | `@RestController` / `@Transactional` / `spring.datasource.url` |
+| MyBatis | 96 | `<resultMap>` / `useGeneratedKeys` / `#{id}` |
+| MyBatis-Plus | 85 | `@TableLogic` / `lambdaQueryWrapper` / `orderByDesc` |
+| Linux 命令 | 111 | `chmod 755` / `tar -zcvf` / `netstat -tunlp` |
+
+难度分由代码现算，**七个难度档在每个词库里都非空**（否则低价值农活会去邻档借词，
+价值曲线会失真）。细节与实测分布见 `docs/wordbook-dev-design.md`。
+
+> 注意：`%` `&` `;` `,` `^` 和反引号不在按键白名单里，`date +%F`、`2>&1` 这类写法打不出来，
+> 词库里已按此裁剪。
 
 ---
 
@@ -1129,6 +1150,15 @@ src/
   platform.ts  运行环境接缝（浏览器 / 桌面存档适配）
   types.ts     类型定义
   config.ts    作物表、词库、数值
+```
+
+其他目录：
+
+```
+data/wordbook/   开发者词库源文件（每行 英文｜中文释义，可直接粘进游戏）
+data/dev-wordbook.json   由脚本生成的六库导入包
+scripts/wordbook.mjs     词库构建：算难度分、查重复与剥字、生成 JSON
+docs/wordbook-dev-design.md  词库设计、实测分档、已知限制
 ```
 
 调数值基本只改 `config.ts`、`tools.ts`、`animals.ts`、`seasons.ts`、`villagers.ts` 五个文件。

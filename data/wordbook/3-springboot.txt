@@ -1,0 +1,134 @@
+@Component｜通用组件
+@Service｜服务层组件
+@Repository｜数据层组件
+@Controller｜控制器
+@RestController｜REST 控制器
+@Configuration｜配置类
+@Bean｜注册 Bean
+@Autowired｜自动注入
+@Qualifier｜指定实现
+@Value｜注入配置值
+@Primary｜优先注入
+@Scope｜作用域
+@Lazy｜延迟初始化
+@Profile｜环境限定
+@Import｜导入配置
+@PropertySource｜外部配置源
+@ConfigurationProperties｜配置绑定
+@EnableAutoConfiguration｜开启自动配置
+@SpringBootApplication｜启动类注解
+@Conditional｜条件装配
+@ConditionalOnClass｜类存在才装配
+@ConditionalOnMissingBean｜缺 Bean 才装配
+@ConditionalOnProperty｜开关才装配
+@RequestMapping｜请求映射
+@GetMapping｜GET 映射
+@PostMapping｜POST 映射
+@PutMapping｜PUT 映射
+@DeleteMapping｜DELETE 映射
+@PatchMapping｜PATCH 映射
+@PathVariable｜路径变量
+@RequestParam｜查询参数
+@RequestBody｜请求体
+@RequestHeader｜请求头
+@ResponseBody｜响应体
+@ResponseStatus｜响应状态码
+@CookieValue｜Cookie 值
+@ModelAttribute｜模型绑定
+@CrossOrigin｜跨域放行
+@RestControllerAdvice｜全局响应增强
+@ControllerAdvice｜控制器增强
+@ExceptionHandler｜异常处理
+@Valid｜校验入参
+@Validated｜分组校验
+@NotNull｜非空
+@NotBlank｜非空白字符串
+@NotEmpty｜非空集合
+@Size｜长度限制
+@Min｜最小值
+@Max｜最大值
+@Pattern｜正则校验
+@Email｜邮箱格式
+@Transactional｜事务
+@Propagation｜传播行为
+@Isolation｜隔离级别
+@Rollback｜测试回滚
+@Cacheable｜查询缓存
+@CachePut｜写入缓存
+@CacheEvict｜清除缓存
+@EnableCaching｜开启缓存
+@Scheduled｜定时任务
+@EnableScheduling｜开启定时
+@Async｜异步执行
+@EnableAsync｜开启异步
+@Aspect｜切面
+@Pointcut｜切点
+@Before｜前置通知
+@After｜后置通知
+@Around｜环绕通知
+@Order｜执行顺序
+@SpringBootTest｜集成测试
+@WebMvcTest｜MVC 切片测试
+@MockBean｜模拟 Bean
+@FeignClient｜声明式调用
+@EnableFeignClients｜开启 Feign
+@LoadBalanced｜负载均衡
+@RefreshScope｜配置热刷新
+server.port｜服务端口
+server.servlet.context-path｜上下文路径
+spring.profiles.active｜激活配置
+spring.datasource.url｜数据源地址
+spring.datasource.username｜数据源账号
+spring.datasource.password｜数据源密码
+spring.datasource.driver-class-name｜驱动类名
+spring.jpa.hibernate.ddl-auto｜建表策略
+spring.jackson.date-format｜日期格式
+spring.servlet.multipart.max-file-size｜上传上限
+logging.level.root｜日志级别
+logging.file.name｜日志文件
+management.endpoints.web.exposure.include｜暴露端点
+application.yml｜YAML 配置
+application.properties｜属性配置
+bootstrap.yml｜引导配置
+spring.factories｜自动配置注册表
+AutoConfiguration.imports｜新版注册表
+java -jar app.jar｜启动应用
+mvn spring-boot:run｜Maven 启动
+--spring.profiles.active=prod｜切换生产环境
+/actuator/health｜健康检查
+/actuator/env｜环境变量端点
+/actuator/beans｜Bean 清单端点
+ioc｜控制反转
+di｜依赖注入
+aop｜面向切面
+mvc｜模型视图控制器
+api｜接口
+url｜统一资源定位
+yml｜YAML 简写
+http｜HTTP 协议
+https｜HTTPS 协议
+json｜JSON 格式
+jwt｜令牌认证
+rest｜REST 风格
+bean｜Bean 对象
+port｜端口
+cors｜跨域资源共享
+csrf｜跨站请求伪造
+cron｜定时表达式
+redis｜Redis 缓存
+mysql｜MySQL 数据库
+tomcat｜内嵌容器
+starter｜起步依赖
+servlet｜Servlet 规范
+session｜会话
+cookie｜会话凭证
+jpa｜JPA 规范
+logback｜日志框架
+slf4j｜日志门面
+swagger｜接口文档
+actuator｜运行监控
+HandlerInterceptor｜处理器拦截器
+devtools｜热部署
+hibernate｜ORM 框架
+spring.datasource.url=jdbc:mysql://localhost:3306/test｜数据源连接串
+@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)｜排除自动配置

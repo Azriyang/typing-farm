@@ -1,0 +1,111 @@
+ls｜列出目录
+cd｜切换目录
+pwd｜当前路径
+cp｜复制文件
+mv｜移动或改名
+rm｜删除文件
+touch｜创建空文件
+cat｜查看文件
+less｜分页查看
+more｜分页查看旧版
+head｜看开头几行
+tail｜看末尾几行
+wc｜统计行数字数
+ln｜创建链接
+df｜磁盘剩余
+du｜目录占用
+find｜按条件查找
+locate｜查文件索引
+which｜查命令路径
+whereis｜查命令位置
+ls -la｜列出全部含隐藏
+ls -lh｜按可读大小列出
+mkdir -p｜递归建目录
+rm -rf｜强制递归删除
+cp -r｜递归复制目录
+tail -f｜实时跟踪日志
+chmod｜修改权限
+chmod 755｜设为可执行
+chmod -R 755｜递归改权限
+chown｜改属主
+chown -R user:group｜递归改属主组
+chgrp｜改属组
+umask｜默认权限掩码
+sudo｜以管理员执行
+su｜切换用户
+useradd｜新增用户
+usermod｜修改用户
+passwd｜改密码
+userdel｜删除用户
+groupadd｜新增用户组
+whoami｜当前用户
+groups｜所属用户组
+id｜查看用户身份
+ps｜查看进程
+ps aux｜列出全部进程
+ps -ef｜全格式列进程
+top｜实时监控进程
+htop｜交互式监控
+kill｜结束进程
+kill -9｜强制结束
+pkill｜按名杀进程
+killall｜杀掉同名进程
+jobs｜后台任务列表
+bg｜任务转后台
+fg｜任务调前台
+nohup｜挂起不退出
+nice｜调整优先级
+lsof｜查看打开的文件
+strace｜跟踪系统调用
+grep｜按模式搜文本
+grep -rn｜递归带行号搜
+grep -v｜反向过滤
+grep -i｜忽略大小写搜
+awk｜按列处理文本
+sed｜流式替换文本
+sort｜排序文本
+uniq｜去重相邻行
+cut｜按列截取
+tr｜字符替换
+diff｜比较文件差异
+xargs｜把输入转参数
+tee｜同时写屏与文件
+ping｜测试连通
+curl｜发 HTTP 请求
+curl -I｜只看响应头
+curl -X POST｜发 POST 请求
+wget｜下载文件
+ssh｜远程登录
+scp｜远程复制
+rsync｜增量同步
+netstat｜网络连接状态
+netstat -tunlp｜看端口占用
+ss -tunlp｜新版看端口
+ip addr｜查看网卡地址
+ifconfig｜查看网卡旧版
+dig｜域名解析
+nslookup｜查询 DNS
+tcpdump｜抓网络包
+telnet｜测端口连通
+iptables｜防火墙规则
+firewall-cmd｜防火墙管理
+systemctl｜服务管理
+systemctl status nginx｜查看服务状态
+systemctl restart nginx｜重启服务
+journalctl｜查看系统日志
+journalctl -u nginx -f｜跟踪服务日志
+dmesg｜内核日志
+uname -a｜系统内核信息
+uptime｜运行时长与负载
+free -h｜内存使用
+du -sh｜目录总大小
+mount｜挂载分区
+lsblk｜列出块设备
+crontab -e｜编辑定时任务
+date｜查看当前时间
+tar -zcvf｜打包压缩
+tar -zxvf｜解包解压
+unzip｜解 zip 包
+gzip｜压缩为 gz
+docker ps -a｜列出全部容器
+docker logs -f｜跟踪容器日志

@@ -80,7 +80,7 @@ import type { FishDef } from './items';
 import {
   makeWord, makeWords, bandForValue, getCustomSets, upsertCustom, removeCustom,
   toggleCustom, normalizeEntries, totalWords, isCet4Enabled, setCet4Enabled, cet4Count, CATEGORY_LABEL, BANDS, bandStats, distribution, difficulty,
-  pickWord
+  pickWord, formatEntry
 } from './words';
 import type { WordCategory, CustomSet } from './words';
 import type {
@@ -3288,6 +3288,14 @@ function wordsTabs(): string {
   </div>`;
 }
 
+/**
+ * textarea 的内容走 innerHTML 注入：`<` `&` 必须转义，否则 MyBatis 的
+ * `<select>` 这类词条在回显时会被当成标签吞掉。浏览器读回 .value 时会自动还原。
+ */
+function escapeTextarea(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+}
+
 function renderEnglishWords(): void {
   const sets = getCustomSets();
   const cats = Object.keys(CATEGORY_LABEL) as WordCategory[];
@@ -3328,7 +3336,7 @@ function renderEnglishWords(): void {
           <input id="ws-name" class="inp" maxlength="20" placeholder="词库名称" value="${editingSet.name.replace(/"/g, '&quot;')}">
           <select id="ws-bind" class="inp">${catOptions(editingSet.bind)}</select>
         </div>
-        <textarea id="ws-text" class="inp ta" rows="5" placeholder="每行一个：abandon 放弃&#10;也支持纯单词列表：abandon absorb abstract">${editingSet.words.map((w) => (w.zh ? `${w.en} ${w.zh}` : w.en)).join('\n')}</textarea>
+        <textarea id="ws-text" class="inp ta" rows="5" placeholder="每行一个：abandon｜放弃&#10;含空格的命令必须用全角 ｜ 分隔：chmod 755 file｜改权限&#10;也支持纯单词列表：abandon absorb abstract">${editingSet.words.map((w) => escapeTextarea(formatEntry(w))).join('\n')}</textarea>
         <div id="ws-preview" class="ws-preview dim"></div>
         <div class="wf-row right">
           <button class="btn tiny ghost" id="ws-cancel">取消</button>
@@ -3375,7 +3383,7 @@ function renderEnglishWords(): void {
      <h3>${editingSet ? '编辑 / 新建' : '新建'}</h3>
      ${form}
      <h3>导入 / 导出</h3>
-     <textarea id="ws-io" class="inp ta" rows="3" placeholder="导出后这里会出现 JSON；也可以粘贴 JSON，或者直接粘贴一串单词再点导入。"></textarea>
+     <textarea id="ws-io" class="inp ta" rows="3" placeholder="导出后这里会出现 JSON；也可以粘贴 JSON，或者直接粘贴词条（含空格的命令用全角 ｜ 分隔）再点导入。"></textarea>
      <div class="wf-row right">
        <button class="btn tiny ghost" id="ws-export">导出全部</button>
        <button class="btn tiny ghost" id="ws-import">导入</button>
@@ -3490,7 +3498,8 @@ function renderEnglishWords(): void {
             if (typeof w === 'string') return w;
             if (w && typeof w === 'object') {
               const o = w as { en?: string; zh?: string };
-              return `${o.en ?? ''} ${o.zh ?? ''}`.trim();
+              // 用 ｜ 拼接：含空格的命令行如果是空格拼接，会被 normalizeEntries 拆碎
+              return formatEntry({ en: o.en ?? '', zh: o.zh ?? '' });
             }
             return '';
           })

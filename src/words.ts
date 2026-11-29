@@ -429,6 +429,17 @@ export function normalizeWords(text: string): string[] {
   return normalizeEntries(text).map((e) => e.en);
 }
 
+/**
+ * 把词条还原成「能被 normalizeEntries 再解析一次」的文本行。
+ *
+ * 必须用全角 ｜ 而不是空格分隔：含空格的命令（chmod 755 file）用空格拼接后，
+ * 再解析会被当成「词 + 释义」拆成 chmod / file 两个碎词，755 直接丢失。
+ * 词库回显与 JSON 导入都走这里，否则编辑一次就坏一次。
+ */
+export function formatEntry(e: WordEntry): string {
+  return e.zh ? `${e.en}｜${e.zh}` : e.en;
+}
+
 /* ---------------- 候选词 ---------------- */
 
 function inBand(word: string, band: Band): boolean {

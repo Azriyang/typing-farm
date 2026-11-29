@@ -307,9 +307,17 @@ html, body {
   letter-spacing: 5px;
   color: #c0ab8c;
   line-height: 1.15;
-  white-space: pre;
+  /* 引擎支持到 128 字符的命令行，不能再用 nowrap：卡片是 overflow:hidden，
+     长词会被直接裁掉、玩家看不到也打不出来。允许折行 + 按长度缩字号。 */
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-width: 100%;
+  text-align: center;
   user-select: none;
 }
+.t-en.long { font-size: 22px; letter-spacing: 2px; }
+.t-en.longer { font-size: 17px; letter-spacing: 1px; }
+.t-en.longest { font-size: 13px; letter-spacing: 0; line-height: 1.4; }
 .t-en .done { color: var(--green-dark); }
 .t-en .next { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--gold); }
 .t-en .bad { color: var(--red); }

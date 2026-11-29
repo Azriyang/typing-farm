@@ -1,0 +1,86 @@
+@TableName｜表名映射
+@TableId｜主键映射
+@TableField｜字段映射
+@TableLogic｜逻辑删除
+@Version｜乐观锁版本
+@EnumValue｜枚举值映射
+@KeySequence｜序列主键
+@OrderBy｜默认排序
+@FieldFill｜字段自动填充
+@InterceptorIgnore｜忽略插件
+BaseMapper｜基础 CRUD 接口
+IService｜服务接口
+ServiceImpl｜服务实现基类
+Mapper｜映射接口
+insert｜插入一条
+deleteById｜按 ID 删除
+deleteBatchIds｜批量删除
+deleteByMap｜按条件删除
+updateById｜按 ID 更新
+selectById｜按 ID 查询
+selectBatchIds｜批量查询
+selectList｜查列表
+selectOne｜查单条
+selectCount｜统计条数
+selectPage｜分页查询
+selectMaps｜查 Map 列表
+selectObjs｜查单列
+exists｜是否存在
+save｜保存
+saveBatch｜批量保存
+saveOrUpdate｜有则更新
+removeById｜按 ID 移除
+getById｜按 ID 获取
+getOne｜获取单条
+list｜查列表
+page｜分页
+count｜计数
+update｜条件更新
+QueryWrapper｜查询条件构造器
+UpdateWrapper｜更新条件构造器
+LambdaQueryWrapper｜Lambda 查询构造器
+LambdaUpdateWrapper｜Lambda 更新构造器
+LambdaQueryChainWrapper｜链式查询
+Wrappers｜构造器工厂
+eq｜等于
+ne｜不等于
+gt｜大于
+ge｜大于等于
+lt｜小于
+le｜小于等于
+like｜模糊匹配
+likeLeft｜左模糊
+likeRight｜右模糊
+notLike｜不匹配
+in｜在集合内
+notIn｜不在集合内
+between｜区间内
+notBetween｜区间外
+isNull｜为空
+isNotNull｜不为空
+and｜并且
+or｜或者
+nested｜括号嵌套
+orderByAsc｜升序排列
+orderByDesc｜降序排列
+groupBy｜分组
+having｜分组过滤
+last｜拼接末尾
+select｜指定查询列
+set｜设置更新字段
+Page｜分页对象
+IPage｜分页接口
+PaginationInnerInterceptor｜分页插件
+MybatisPlusInterceptor｜插件总管
+OptimisticLockerInnerInterceptor｜乐观锁插件
+BlockAttackInnerInterceptor｜防全表更新
+global-config｜全局配置
+db-config｜数据库配置
+logic-delete-field｜逻辑删除字段
+logic-delete-value｜已删除标记值
+logic-not-delete-value｜未删除标记值
+id-type｜主键策略
+table-prefix｜表名前缀
+wrappers.lambdaQuery(User.class)｜创建 Lambda 查询
+lambdaQuery().orderByAsc(User::getId)｜链式升序
+iPage.getRecords()｜取分页数据

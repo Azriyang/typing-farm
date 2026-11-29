@@ -1,0 +1,2694 @@
+[
+  {
+    "id": "1-java",
+    "name": "Java 语言与并发",
+    "bind": "all",
+    "enabled": true,
+    "words": [
+      {
+        "en": "int",
+        "zh": "整型"
+      },
+      {
+        "en": "long",
+        "zh": "长整型"
+      },
+      {
+        "en": "char",
+        "zh": "字符"
+      },
+      {
+        "en": "byte",
+        "zh": "字节"
+      },
+      {
+        "en": "short",
+        "zh": "短整型"
+      },
+      {
+        "en": "float",
+        "zh": "单精度浮点"
+      },
+      {
+        "en": "double",
+        "zh": "双精度浮点"
+      },
+      {
+        "en": "boolean",
+        "zh": "布尔"
+      },
+      {
+        "en": "void",
+        "zh": "无返回值"
+      },
+      {
+        "en": "null",
+        "zh": "空值"
+      },
+      {
+        "en": "this",
+        "zh": "当前对象"
+      },
+      {
+        "en": "super",
+        "zh": "父类引用"
+      },
+      {
+        "en": "new",
+        "zh": "创建对象"
+      },
+      {
+        "en": "static",
+        "zh": "静态"
+      },
+      {
+        "en": "final",
+        "zh": "最终不可改"
+      },
+      {
+        "en": "private",
+        "zh": "私有"
+      },
+      {
+        "en": "protected",
+        "zh": "受保护"
+      },
+      {
+        "en": "public",
+        "zh": "公开"
+      },
+      {
+        "en": "class",
+        "zh": "类"
+      },
+      {
+        "en": "interface",
+        "zh": "接口"
+      },
+      {
+        "en": "extends",
+        "zh": "继承"
+      },
+      {
+        "en": "implements",
+        "zh": "实现"
+      },
+      {
+        "en": "abstract",
+        "zh": "抽象"
+      },
+      {
+        "en": "package",
+        "zh": "包声明"
+      },
+      {
+        "en": "import",
+        "zh": "导入"
+      },
+      {
+        "en": "return",
+        "zh": "返回"
+      },
+      {
+        "en": "throw",
+        "zh": "抛出异常"
+      },
+      {
+        "en": "throws",
+        "zh": "声明异常"
+      },
+      {
+        "en": "try",
+        "zh": "尝试块"
+      },
+      {
+        "en": "catch",
+        "zh": "捕获异常"
+      },
+      {
+        "en": "finally",
+        "zh": "最终块"
+      },
+      {
+        "en": "enum",
+        "zh": "枚举"
+      },
+      {
+        "en": "record",
+        "zh": "记录类"
+      },
+      {
+        "en": "var",
+        "zh": "局部类型推断"
+      },
+      {
+        "en": "instanceof",
+        "zh": "类型判断"
+      },
+      {
+        "en": "synchronized",
+        "zh": "同步锁"
+      },
+      {
+        "en": "volatile",
+        "zh": "易变可见"
+      },
+      {
+        "en": "transient",
+        "zh": "不参与序列化"
+      },
+      {
+        "en": "native",
+        "zh": "本地方法"
+      },
+      {
+        "en": "assert",
+        "zh": "断言"
+      },
+      {
+        "en": "sealed",
+        "zh": "密封类"
+      },
+      {
+        "en": "permits",
+        "zh": "许可子类"
+      },
+      {
+        "en": "object",
+        "zh": "对象"
+      },
+      {
+        "en": "method",
+        "zh": "方法"
+      },
+      {
+        "en": "field",
+        "zh": "字段"
+      },
+      {
+        "en": "constructor",
+        "zh": "构造器"
+      },
+      {
+        "en": "overload",
+        "zh": "方法重载"
+      },
+      {
+        "en": "override",
+        "zh": "方法重写"
+      },
+      {
+        "en": "polymorphism",
+        "zh": "多态"
+      },
+      {
+        "en": "inheritance",
+        "zh": "继承"
+      },
+      {
+        "en": "encapsulation",
+        "zh": "封装"
+      },
+      {
+        "en": "abstraction",
+        "zh": "抽象"
+      },
+      {
+        "en": "generic",
+        "zh": "泛型"
+      },
+      {
+        "en": "wildcard",
+        "zh": "通配符"
+      },
+      {
+        "en": "boxing",
+        "zh": "装箱"
+      },
+      {
+        "en": "unboxing",
+        "zh": "拆箱"
+      },
+      {
+        "en": "ArrayList",
+        "zh": "动态数组"
+      },
+      {
+        "en": "LinkedList",
+        "zh": "双向链表"
+      },
+      {
+        "en": "HashMap",
+        "zh": "哈希表"
+      },
+      {
+        "en": "HashSet",
+        "zh": "哈希集合"
+      },
+      {
+        "en": "TreeMap",
+        "zh": "有序映射"
+      },
+      {
+        "en": "LinkedHashMap",
+        "zh": "保序映射"
+      },
+      {
+        "en": "ArrayDeque",
+        "zh": "双端队列"
+      },
+      {
+        "en": "Iterator",
+        "zh": "迭代器"
+      },
+      {
+        "en": "Iterable",
+        "zh": "可迭代"
+      },
+      {
+        "en": "Collection",
+        "zh": "集合接口"
+      },
+      {
+        "en": "Comparable",
+        "zh": "可比较"
+      },
+      {
+        "en": "Comparator",
+        "zh": "比较器"
+      },
+      {
+        "en": "Collections",
+        "zh": "集合工具"
+      },
+      {
+        "en": "Arrays",
+        "zh": "数组工具"
+      },
+      {
+        "en": "Exception",
+        "zh": "异常基类"
+      },
+      {
+        "en": "Error",
+        "zh": "错误"
+      },
+      {
+        "en": "Throwable",
+        "zh": "可抛基类"
+      },
+      {
+        "en": "RuntimeException",
+        "zh": "运行时异常"
+      },
+      {
+        "en": "NullPointerException",
+        "zh": "空指针"
+      },
+      {
+        "en": "IllegalArgumentException",
+        "zh": "非法参数"
+      },
+      {
+        "en": "IllegalStateException",
+        "zh": "非法状态"
+      },
+      {
+        "en": "ClassCastException",
+        "zh": "类型转换异常"
+      },
+      {
+        "en": "IndexOutOfBoundsException",
+        "zh": "下标越界"
+      },
+      {
+        "en": "ArithmeticException",
+        "zh": "算术异常"
+      },
+      {
+        "en": "NumberFormatException",
+        "zh": "数字格式异常"
+      },
+      {
+        "en": "stackTrace",
+        "zh": "调用栈"
+      },
+      {
+        "en": "checked",
+        "zh": "受检异常"
+      },
+      {
+        "en": "unchecked",
+        "zh": "非受检异常"
+      },
+      {
+        "en": "lambda",
+        "zh": "匿名函数"
+      },
+      {
+        "en": "Stream",
+        "zh": "流"
+      },
+      {
+        "en": "filter",
+        "zh": "过滤"
+      },
+      {
+        "en": "map",
+        "zh": "映射转换"
+      },
+      {
+        "en": "reduce",
+        "zh": "归约"
+      },
+      {
+        "en": "collect",
+        "zh": "收集"
+      },
+      {
+        "en": "Collectors",
+        "zh": "收集器"
+      },
+      {
+        "en": "Optional",
+        "zh": "可空容器"
+      },
+      {
+        "en": "Predicate",
+        "zh": "断言函数"
+      },
+      {
+        "en": "Consumer",
+        "zh": "消费函数"
+      },
+      {
+        "en": "Supplier",
+        "zh": "供给函数"
+      },
+      {
+        "en": "BiFunction",
+        "zh": "双参函数"
+      },
+      {
+        "en": "methodReference",
+        "zh": "方法引用"
+      },
+      {
+        "en": "forEach",
+        "zh": "逐个遍历"
+      },
+      {
+        "en": "parallelStream",
+        "zh": "并行流"
+      },
+      {
+        "en": "groupingBy",
+        "zh": "分组收集"
+      },
+      {
+        "en": "Thread",
+        "zh": "线程"
+      },
+      {
+        "en": "Runnable",
+        "zh": "可运行任务"
+      },
+      {
+        "en": "Callable",
+        "zh": "可调用任务"
+      },
+      {
+        "en": "Future",
+        "zh": "异步结果"
+      },
+      {
+        "en": "Executor",
+        "zh": "执行器"
+      },
+      {
+        "en": "Executors",
+        "zh": "执行器工厂"
+      },
+      {
+        "en": "ThreadPoolExecutor",
+        "zh": "线程池"
+      },
+      {
+        "en": "ScheduledExecutorService",
+        "zh": "定时线程池"
+      },
+      {
+        "en": "CountDownLatch",
+        "zh": "倒计数闩"
+      },
+      {
+        "en": "Semaphore",
+        "zh": "信号量"
+      },
+      {
+        "en": "CyclicBarrier",
+        "zh": "循环栅栏"
+      },
+      {
+        "en": "ReentrantLock",
+        "zh": "可重入锁"
+      },
+      {
+        "en": "ReadWriteLock",
+        "zh": "读写锁"
+      },
+      {
+        "en": "AtomicInteger",
+        "zh": "原子整数"
+      },
+      {
+        "en": "AtomicReference",
+        "zh": "原子引用"
+      },
+      {
+        "en": "ConcurrentHashMap",
+        "zh": "并发哈希表"
+      },
+      {
+        "en": "CopyOnWriteArrayList",
+        "zh": "写时复制列表"
+      },
+      {
+        "en": "BlockingQueue",
+        "zh": "阻塞队列"
+      },
+      {
+        "en": "CompletableFuture",
+        "zh": "链式异步"
+      },
+      {
+        "en": "deadlock",
+        "zh": "死锁"
+      },
+      {
+        "en": "raceCondition",
+        "zh": "竞态条件"
+      },
+      {
+        "en": "wait",
+        "zh": "等待通知"
+      },
+      {
+        "en": "notifyAll",
+        "zh": "唤醒全部"
+      },
+      {
+        "en": "join",
+        "zh": "等待线程结束"
+      },
+      {
+        "en": "sleep",
+        "zh": "休眠"
+      },
+      {
+        "en": "yield",
+        "zh": "让出 CPU"
+      },
+      {
+        "en": "ThreadLocal",
+        "zh": "线程局部变量"
+      },
+      {
+        "en": "File",
+        "zh": "文件"
+      },
+      {
+        "en": "InputStream",
+        "zh": "字节输入流"
+      },
+      {
+        "en": "OutputStream",
+        "zh": "字节输出流"
+      },
+      {
+        "en": "Reader",
+        "zh": "字符输入流"
+      },
+      {
+        "en": "Writer",
+        "zh": "字符输出流"
+      },
+      {
+        "en": "BufferedReader",
+        "zh": "缓冲读"
+      },
+      {
+        "en": "BufferedWriter",
+        "zh": "缓冲写"
+      },
+      {
+        "en": "FileInputStream",
+        "zh": "文件字节流"
+      },
+      {
+        "en": "FileReader",
+        "zh": "文件字符流"
+      },
+      {
+        "en": "Files",
+        "zh": "文件工具"
+      },
+      {
+        "en": "Paths",
+        "zh": "路径工具"
+      },
+      {
+        "en": "Path",
+        "zh": "路径"
+      },
+      {
+        "en": "Charset",
+        "zh": "字符集"
+      },
+      {
+        "en": "utf8",
+        "zh": "UTF-8 编码"
+      },
+      {
+        "en": "serializable",
+        "zh": "可序列化"
+      }
+    ]
+  },
+  {
+    "id": "2-jvm",
+    "name": "JVM 与构建工具",
+    "bind": "all",
+    "enabled": true,
+    "words": [
+      {
+        "en": "jvm",
+        "zh": "Java 虚拟机"
+      },
+      {
+        "en": "heap",
+        "zh": "堆内存"
+      },
+      {
+        "en": "stack",
+        "zh": "栈"
+      },
+      {
+        "en": "metaspace",
+        "zh": "元空间"
+      },
+      {
+        "en": "permgen",
+        "zh": "永久代"
+      },
+      {
+        "en": "eden",
+        "zh": "伊甸园区"
+      },
+      {
+        "en": "survivor",
+        "zh": "幸存者区"
+      },
+      {
+        "en": "younggc",
+        "zh": "新生代回收"
+      },
+      {
+        "en": "fullgc",
+        "zh": "全量回收"
+      },
+      {
+        "en": "minorgc",
+        "zh": "小回收"
+      },
+      {
+        "en": "majorgc",
+        "zh": "大回收"
+      },
+      {
+        "en": "gcroot",
+        "zh": "GC 根"
+      },
+      {
+        "en": "markSweep",
+        "zh": "标记清除"
+      },
+      {
+        "en": "copying",
+        "zh": "复制算法"
+      },
+      {
+        "en": "compaction",
+        "zh": "标记整理"
+      },
+      {
+        "en": "generational",
+        "zh": "分代收集"
+      },
+      {
+        "en": "safepoint",
+        "zh": "安全点"
+      },
+      {
+        "en": "bytecode",
+        "zh": "字节码"
+      },
+      {
+        "en": "classloader",
+        "zh": "类加载器"
+      },
+      {
+        "en": "bootstrap",
+        "zh": "引导加载器"
+      },
+      {
+        "en": "parentDelegation",
+        "zh": "双亲委派"
+      },
+      {
+        "en": "constantPool",
+        "zh": "常量池"
+      },
+      {
+        "en": "verifier",
+        "zh": "字节码校验"
+      },
+      {
+        "en": "jit",
+        "zh": "即时编译"
+      },
+      {
+        "en": "jitCompiler",
+        "zh": "JIT 编译器"
+      },
+      {
+        "en": "interpreter",
+        "zh": "解释器"
+      },
+      {
+        "en": "aot",
+        "zh": "提前编译"
+      },
+      {
+        "en": "escapeAnalysis",
+        "zh": "逃逸分析"
+      },
+      {
+        "en": "tlab",
+        "zh": "线程本地缓冲"
+      },
+      {
+        "en": "oom",
+        "zh": "内存溢出"
+      },
+      {
+        "en": "memoryLeak",
+        "zh": "内存泄漏"
+      },
+      {
+        "en": "offheap",
+        "zh": "堆外内存"
+      },
+      {
+        "en": "directBuffer",
+        "zh": "直接缓冲区"
+      },
+      {
+        "en": "g1",
+        "zh": "G1 收集器"
+      },
+      {
+        "en": "zgc",
+        "zh": "ZGC 收集器"
+      },
+      {
+        "en": "cms",
+        "zh": "CMS 收集器"
+      },
+      {
+        "en": "parallelgc",
+        "zh": "并行收集器"
+      },
+      {
+        "en": "serialgc",
+        "zh": "串行收集器"
+      },
+      {
+        "en": "stopTheWorld",
+        "zh": "全局停顿"
+      },
+      {
+        "en": "gcLog",
+        "zh": "GC 日志"
+      },
+      {
+        "en": "classFile",
+        "zh": "类文件"
+      },
+      {
+        "en": "instrumentation",
+        "zh": "字节码增强"
+      },
+      {
+        "en": "jps",
+        "zh": "查看 Java 进程"
+      },
+      {
+        "en": "jstack",
+        "zh": "线程栈快照"
+      },
+      {
+        "en": "jmap",
+        "zh": "堆快照"
+      },
+      {
+        "en": "jstat",
+        "zh": "GC 统计"
+      },
+      {
+        "en": "jinfo",
+        "zh": "查看虚拟机参数"
+      },
+      {
+        "en": "jcmd",
+        "zh": "诊断命令"
+      },
+      {
+        "en": "visualvm",
+        "zh": "可视化监控"
+      },
+      {
+        "en": "arthas",
+        "zh": "在线诊断工具"
+      },
+      {
+        "en": "mat",
+        "zh": "堆分析工具"
+      },
+      {
+        "en": "jprofiler",
+        "zh": "性能分析器"
+      },
+      {
+        "en": "-Xmx",
+        "zh": "最大堆大小"
+      },
+      {
+        "en": "-Xms",
+        "zh": "初始堆大小"
+      },
+      {
+        "en": "-Xmn",
+        "zh": "新生代大小"
+      },
+      {
+        "en": "-Xss",
+        "zh": "线程栈大小"
+      },
+      {
+        "en": "-XX:+UseG1GC",
+        "zh": "启用 G1"
+      },
+      {
+        "en": "-XX:+UseZGC",
+        "zh": "启用 ZGC"
+      },
+      {
+        "en": "-XX:MaxMetaspaceSize",
+        "zh": "元空间上限"
+      },
+      {
+        "en": "-XX:+HeapDumpOnOutOfMemoryError",
+        "zh": "溢出时转储"
+      },
+      {
+        "en": "-XX:+PrintGCDetails",
+        "zh": "打印 GC 详情"
+      },
+      {
+        "en": "-Dfile.encoding=UTF-8",
+        "zh": "默认编码"
+      },
+      {
+        "en": "java -Xmx512m -jar app.jar",
+        "zh": "限堆启动"
+      },
+      {
+        "en": "jmap -heap 1234",
+        "zh": "查看堆配置"
+      },
+      {
+        "en": "jstack 1234",
+        "zh": "导出线程栈"
+      },
+      {
+        "en": "jstat -gcutil 1234 1000",
+        "zh": "每秒看 GC"
+      },
+      {
+        "en": "maven",
+        "zh": "Maven 构建"
+      },
+      {
+        "en": "gradle",
+        "zh": "Gradle 构建"
+      },
+      {
+        "en": "pom.xml",
+        "zh": "Maven 配置"
+      },
+      {
+        "en": "build.gradle",
+        "zh": "Gradle 配置"
+      },
+      {
+        "en": "dependency",
+        "zh": "依赖"
+      },
+      {
+        "en": "dependencyManagement",
+        "zh": "依赖管理"
+      },
+      {
+        "en": "groupId",
+        "zh": "组织坐标"
+      },
+      {
+        "en": "artifactId",
+        "zh": "构件坐标"
+      },
+      {
+        "en": "scope",
+        "zh": "依赖范围"
+      },
+      {
+        "en": "provided",
+        "zh": "编译期依赖"
+      },
+      {
+        "en": "plugin",
+        "zh": "构建插件"
+      },
+      {
+        "en": "lifecycle",
+        "zh": "构建生命周期"
+      },
+      {
+        "en": "clean",
+        "zh": "清理产物"
+      },
+      {
+        "en": "compile",
+        "zh": "编译"
+      },
+      {
+        "en": "install",
+        "zh": "装入本地库"
+      },
+      {
+        "en": "deploy",
+        "zh": "发布到仓库"
+      },
+      {
+        "en": "snapshot",
+        "zh": "快照版本"
+      },
+      {
+        "en": "mvn clean package",
+        "zh": "清理并打包"
+      },
+      {
+        "en": "mvn -DskipTests package",
+        "zh": "跳过测试打包"
+      },
+      {
+        "en": "mvn dependency:tree",
+        "zh": "查看依赖树"
+      },
+      {
+        "en": "mvn -U clean install",
+        "zh": "强制更新依赖"
+      },
+      {
+        "en": "gradle build",
+        "zh": "Gradle 打包"
+      },
+      {
+        "en": "gradle bootRun",
+        "zh": "Gradle 启动"
+      },
+      {
+        "en": "jar",
+        "zh": "Java 归档包"
+      },
+      {
+        "en": "war",
+        "zh": "Web 归档包"
+      },
+      {
+        "en": "javac",
+        "zh": "Java 编译器"
+      },
+      {
+        "en": "javap",
+        "zh": "反汇编查看"
+      }
+    ]
+  },
+  {
+    "id": "3-springboot",
+    "name": "Spring Boot 注解与配置",
+    "bind": "all",
+    "enabled": true,
+    "words": [
+      {
+        "en": "@Component",
+        "zh": "通用组件"
+      },
+      {
+        "en": "@Service",
+        "zh": "服务层组件"
+      },
+      {
+        "en": "@Repository",
+        "zh": "数据层组件"
+      },
+      {
+        "en": "@Controller",
+        "zh": "控制器"
+      },
+      {
+        "en": "@RestController",
+        "zh": "REST 控制器"
+      },
+      {
+        "en": "@Configuration",
+        "zh": "配置类"
+      },
+      {
+        "en": "@Bean",
+        "zh": "注册 Bean"
+      },
+      {
+        "en": "@Autowired",
+        "zh": "自动注入"
+      },
+      {
+        "en": "@Qualifier",
+        "zh": "指定实现"
+      },
+      {
+        "en": "@Value",
+        "zh": "注入配置值"
+      },
+      {
+        "en": "@Primary",
+        "zh": "优先注入"
+      },
+      {
+        "en": "@Scope",
+        "zh": "作用域"
+      },
+      {
+        "en": "@Lazy",
+        "zh": "延迟初始化"
+      },
+      {
+        "en": "@Profile",
+        "zh": "环境限定"
+      },
+      {
+        "en": "@Import",
+        "zh": "导入配置"
+      },
+      {
+        "en": "@PropertySource",
+        "zh": "外部配置源"
+      },
+      {
+        "en": "@ConfigurationProperties",
+        "zh": "配置绑定"
+      },
+      {
+        "en": "@EnableAutoConfiguration",
+        "zh": "开启自动配置"
+      },
+      {
+        "en": "@SpringBootApplication",
+        "zh": "启动类注解"
+      },
+      {
+        "en": "@Conditional",
+        "zh": "条件装配"
+      },
+      {
+        "en": "@ConditionalOnClass",
+        "zh": "类存在才装配"
+      },
+      {
+        "en": "@ConditionalOnMissingBean",
+        "zh": "缺 Bean 才装配"
+      },
+      {
+        "en": "@ConditionalOnProperty",
+        "zh": "开关才装配"
+      },
+      {
+        "en": "@RequestMapping",
+        "zh": "请求映射"
+      },
+      {
+        "en": "@GetMapping",
+        "zh": "GET 映射"
+      },
+      {
+        "en": "@PostMapping",
+        "zh": "POST 映射"
+      },
+      {
+        "en": "@PutMapping",
+        "zh": "PUT 映射"
+      },
+      {
+        "en": "@DeleteMapping",
+        "zh": "DELETE 映射"
+      },
+      {
+        "en": "@PatchMapping",
+        "zh": "PATCH 映射"
+      },
+      {
+        "en": "@PathVariable",
+        "zh": "路径变量"
+      },
+      {
+        "en": "@RequestParam",
+        "zh": "查询参数"
+      },
+      {
+        "en": "@RequestBody",
+        "zh": "请求体"
+      },
+      {
+        "en": "@RequestHeader",
+        "zh": "请求头"
+      },
+      {
+        "en": "@ResponseBody",
+        "zh": "响应体"
+      },
+      {
+        "en": "@ResponseStatus",
+        "zh": "响应状态码"
+      },
+      {
+        "en": "@CookieValue",
+        "zh": "Cookie 值"
+      },
+      {
+        "en": "@ModelAttribute",
+        "zh": "模型绑定"
+      },
+      {
+        "en": "@CrossOrigin",
+        "zh": "跨域放行"
+      },
+      {
+        "en": "@RestControllerAdvice",
+        "zh": "全局响应增强"
+      },
+      {
+        "en": "@ControllerAdvice",
+        "zh": "控制器增强"
+      },
+      {
+        "en": "@ExceptionHandler",
+        "zh": "异常处理"
+      },
+      {
+        "en": "@Valid",
+        "zh": "校验入参"
+      },
+      {
+        "en": "@Validated",
+        "zh": "分组校验"
+      },
+      {
+        "en": "@NotNull",
+        "zh": "非空"
+      },
+      {
+        "en": "@NotBlank",
+        "zh": "非空白字符串"
+      },
+      {
+        "en": "@NotEmpty",
+        "zh": "非空集合"
+      },
+      {
+        "en": "@Size",
+        "zh": "长度限制"
+      },
+      {
+        "en": "@Min",
+        "zh": "最小值"
+      },
+      {
+        "en": "@Max",
+        "zh": "最大值"
+      },
+      {
+        "en": "@Pattern",
+        "zh": "正则校验"
+      },
+      {
+        "en": "@Email",
+        "zh": "邮箱格式"
+      },
+      {
+        "en": "@Transactional",
+        "zh": "事务"
+      },
+      {
+        "en": "@Propagation",
+        "zh": "传播行为"
+      },
+      {
+        "en": "@Isolation",
+        "zh": "隔离级别"
+      },
+      {
+        "en": "@Rollback",
+        "zh": "测试回滚"
+      },
+      {
+        "en": "@Cacheable",
+        "zh": "查询缓存"
+      },
+      {
+        "en": "@CachePut",
+        "zh": "写入缓存"
+      },
+      {
+        "en": "@CacheEvict",
+        "zh": "清除缓存"
+      },
+      {
+        "en": "@EnableCaching",
+        "zh": "开启缓存"
+      },
+      {
+        "en": "@Scheduled",
+        "zh": "定时任务"
+      },
+      {
+        "en": "@EnableScheduling",
+        "zh": "开启定时"
+      },
+      {
+        "en": "@Async",
+        "zh": "异步执行"
+      },
+      {
+        "en": "@EnableAsync",
+        "zh": "开启异步"
+      },
+      {
+        "en": "@Aspect",
+        "zh": "切面"
+      },
+      {
+        "en": "@Pointcut",
+        "zh": "切点"
+      },
+      {
+        "en": "@Before",
+        "zh": "前置通知"
+      },
+      {
+        "en": "@After",
+        "zh": "后置通知"
+      },
+      {
+        "en": "@Around",
+        "zh": "环绕通知"
+      },
+      {
+        "en": "@Order",
+        "zh": "执行顺序"
+      },
+      {
+        "en": "@SpringBootTest",
+        "zh": "集成测试"
+      },
+      {
+        "en": "@WebMvcTest",
+        "zh": "MVC 切片测试"
+      },
+      {
+        "en": "@MockBean",
+        "zh": "模拟 Bean"
+      },
+      {
+        "en": "@FeignClient",
+        "zh": "声明式调用"
+      },
+      {
+        "en": "@EnableFeignClients",
+        "zh": "开启 Feign"
+      },
+      {
+        "en": "@LoadBalanced",
+        "zh": "负载均衡"
+      },
+      {
+        "en": "@RefreshScope",
+        "zh": "配置热刷新"
+      },
+      {
+        "en": "server.port",
+        "zh": "服务端口"
+      },
+      {
+        "en": "server.servlet.context-path",
+        "zh": "上下文路径"
+      },
+      {
+        "en": "spring.profiles.active",
+        "zh": "激活配置"
+      },
+      {
+        "en": "spring.datasource.url",
+        "zh": "数据源地址"
+      },
+      {
+        "en": "spring.datasource.username",
+        "zh": "数据源账号"
+      },
+      {
+        "en": "spring.datasource.password",
+        "zh": "数据源密码"
+      },
+      {
+        "en": "spring.datasource.driver-class-name",
+        "zh": "驱动类名"
+      },
+      {
+        "en": "spring.jpa.hibernate.ddl-auto",
+        "zh": "建表策略"
+      },
+      {
+        "en": "spring.jackson.date-format",
+        "zh": "日期格式"
+      },
+      {
+        "en": "spring.servlet.multipart.max-file-size",
+        "zh": "上传上限"
+      },
+      {
+        "en": "logging.level.root",
+        "zh": "日志级别"
+      },
+      {
+        "en": "logging.file.name",
+        "zh": "日志文件"
+      },
+      {
+        "en": "management.endpoints.web.exposure.include",
+        "zh": "暴露端点"
+      },
+      {
+        "en": "application.yml",
+        "zh": "YAML 配置"
+      },
+      {
+        "en": "application.properties",
+        "zh": "属性配置"
+      },
+      {
+        "en": "bootstrap.yml",
+        "zh": "引导配置"
+      },
+      {
+        "en": "spring.factories",
+        "zh": "自动配置注册表"
+      },
+      {
+        "en": "AutoConfiguration.imports",
+        "zh": "新版注册表"
+      },
+      {
+        "en": "java -jar app.jar",
+        "zh": "启动应用"
+      },
+      {
+        "en": "mvn spring-boot:run",
+        "zh": "Maven 启动"
+      },
+      {
+        "en": "--spring.profiles.active=prod",
+        "zh": "切换生产环境"
+      },
+      {
+        "en": "/actuator/health",
+        "zh": "健康检查"
+      },
+      {
+        "en": "/actuator/env",
+        "zh": "环境变量端点"
+      },
+      {
+        "en": "/actuator/beans",
+        "zh": "Bean 清单端点"
+      },
+      {
+        "en": "ioc",
+        "zh": "控制反转"
+      },
+      {
+        "en": "di",
+        "zh": "依赖注入"
+      },
+      {
+        "en": "aop",
+        "zh": "面向切面"
+      },
+      {
+        "en": "mvc",
+        "zh": "模型视图控制器"
+      },
+      {
+        "en": "api",
+        "zh": "接口"
+      },
+      {
+        "en": "url",
+        "zh": "统一资源定位"
+      },
+      {
+        "en": "yml",
+        "zh": "YAML 简写"
+      },
+      {
+        "en": "http",
+        "zh": "HTTP 协议"
+      },
+      {
+        "en": "https",
+        "zh": "HTTPS 协议"
+      },
+      {
+        "en": "json",
+        "zh": "JSON 格式"
+      },
+      {
+        "en": "jwt",
+        "zh": "令牌认证"
+      },
+      {
+        "en": "rest",
+        "zh": "REST 风格"
+      },
+      {
+        "en": "bean",
+        "zh": "Bean 对象"
+      },
+      {
+        "en": "port",
+        "zh": "端口"
+      },
+      {
+        "en": "cors",
+        "zh": "跨域资源共享"
+      },
+      {
+        "en": "csrf",
+        "zh": "跨站请求伪造"
+      },
+      {
+        "en": "cron",
+        "zh": "定时表达式"
+      },
+      {
+        "en": "redis",
+        "zh": "Redis 缓存"
+      },
+      {
+        "en": "mysql",
+        "zh": "MySQL 数据库"
+      },
+      {
+        "en": "tomcat",
+        "zh": "内嵌容器"
+      },
+      {
+        "en": "starter",
+        "zh": "起步依赖"
+      },
+      {
+        "en": "servlet",
+        "zh": "Servlet 规范"
+      },
+      {
+        "en": "session",
+        "zh": "会话"
+      },
+      {
+        "en": "cookie",
+        "zh": "会话凭证"
+      },
+      {
+        "en": "jpa",
+        "zh": "JPA 规范"
+      },
+      {
+        "en": "logback",
+        "zh": "日志框架"
+      },
+      {
+        "en": "slf4j",
+        "zh": "日志门面"
+      },
+      {
+        "en": "swagger",
+        "zh": "接口文档"
+      },
+      {
+        "en": "actuator",
+        "zh": "运行监控"
+      },
+      {
+        "en": "HandlerInterceptor",
+        "zh": "处理器拦截器"
+      },
+      {
+        "en": "devtools",
+        "zh": "热部署"
+      },
+      {
+        "en": "hibernate",
+        "zh": "ORM 框架"
+      },
+      {
+        "en": "spring.datasource.url=jdbc:mysql://localhost:3306/test",
+        "zh": "数据源连接串"
+      },
+      {
+        "en": "@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)",
+        "zh": "排除自动配置"
+      }
+    ]
+  },
+  {
+    "id": "4-mybatis",
+    "name": "MyBatis",
+    "bind": "all",
+    "enabled": true,
+    "words": [
+      {
+        "en": "<mapper>",
+        "zh": "映射文件根节点"
+      },
+      {
+        "en": "<select>",
+        "zh": "查询语句"
+      },
+      {
+        "en": "<insert>",
+        "zh": "插入语句"
+      },
+      {
+        "en": "<update>",
+        "zh": "更新语句"
+      },
+      {
+        "en": "<delete>",
+        "zh": "删除语句"
+      },
+      {
+        "en": "<resultMap>",
+        "zh": "结果映射"
+      },
+      {
+        "en": "<result>",
+        "zh": "字段映射"
+      },
+      {
+        "en": "<id>",
+        "zh": "主键映射"
+      },
+      {
+        "en": "<association>",
+        "zh": "一对一关联"
+      },
+      {
+        "en": "<collection>",
+        "zh": "一对多关联"
+      },
+      {
+        "en": "<constructor>",
+        "zh": "构造器映射"
+      },
+      {
+        "en": "<discriminator>",
+        "zh": "鉴别器映射"
+      },
+      {
+        "en": "<sql>",
+        "zh": "可复用片段"
+      },
+      {
+        "en": "<include>",
+        "zh": "引入片段"
+      },
+      {
+        "en": "<selectKey>",
+        "zh": "主键回填"
+      },
+      {
+        "en": "<cache>",
+        "zh": "二级缓存"
+      },
+      {
+        "en": "<cache-ref>",
+        "zh": "缓存引用"
+      },
+      {
+        "en": "<if>",
+        "zh": "条件判断"
+      },
+      {
+        "en": "<choose>",
+        "zh": "多路选择"
+      },
+      {
+        "en": "<when>",
+        "zh": "分支条件"
+      },
+      {
+        "en": "<otherwise>",
+        "zh": "默认分支"
+      },
+      {
+        "en": "<where>",
+        "zh": "自动去掉 AND"
+      },
+      {
+        "en": "<set>",
+        "zh": "自动去掉逗号"
+      },
+      {
+        "en": "<trim>",
+        "zh": "裁剪拼接"
+      },
+      {
+        "en": "<foreach>",
+        "zh": "循环拼接"
+      },
+      {
+        "en": "<bind>",
+        "zh": "变量绑定"
+      },
+      {
+        "en": "namespace",
+        "zh": "命名空间"
+      },
+      {
+        "en": "parameterType",
+        "zh": "入参类型"
+      },
+      {
+        "en": "resultType",
+        "zh": "返回类型"
+      },
+      {
+        "en": "resultMap",
+        "zh": "结果映射引用"
+      },
+      {
+        "en": "jdbcType",
+        "zh": "JDBC 类型"
+      },
+      {
+        "en": "useGeneratedKeys",
+        "zh": "回填自增主键"
+      },
+      {
+        "en": "keyProperty",
+        "zh": "主键属性名"
+      },
+      {
+        "en": "keyColumn",
+        "zh": "主键列名"
+      },
+      {
+        "en": "flushCache",
+        "zh": "刷新缓存"
+      },
+      {
+        "en": "useCache",
+        "zh": "使用缓存"
+      },
+      {
+        "en": "timeout",
+        "zh": "超时秒数"
+      },
+      {
+        "en": "fetchSize",
+        "zh": "抓取行数"
+      },
+      {
+        "en": "statementType",
+        "zh": "语句类型"
+      },
+      {
+        "en": "parameterMap",
+        "zh": "参数映射"
+      },
+      {
+        "en": "#{id}",
+        "zh": "预编译具名参数"
+      },
+      {
+        "en": "${orderBy}",
+        "zh": "字符串拼接占位"
+      },
+      {
+        "en": "@Mapper",
+        "zh": "标记映射接口"
+      },
+      {
+        "en": "@Select",
+        "zh": "注解查询"
+      },
+      {
+        "en": "@Insert",
+        "zh": "注解插入"
+      },
+      {
+        "en": "@Update",
+        "zh": "注解更新"
+      },
+      {
+        "en": "@Delete",
+        "zh": "注解删除"
+      },
+      {
+        "en": "@Results",
+        "zh": "结果集映射"
+      },
+      {
+        "en": "@Result",
+        "zh": "单字段映射"
+      },
+      {
+        "en": "@One",
+        "zh": "注解一对一"
+      },
+      {
+        "en": "@Many",
+        "zh": "注解一对多"
+      },
+      {
+        "en": "@Param",
+        "zh": "参数命名"
+      },
+      {
+        "en": "@Options",
+        "zh": "语句选项"
+      },
+      {
+        "en": "@SelectKey",
+        "zh": "注解主键回填"
+      },
+      {
+        "en": "@CacheNamespace",
+        "zh": "注解二级缓存"
+      },
+      {
+        "en": "SqlSession",
+        "zh": "数据库会话"
+      },
+      {
+        "en": "SqlSessionFactory",
+        "zh": "会话工厂"
+      },
+      {
+        "en": "SqlSessionFactoryBuilder",
+        "zh": "工厂构建器"
+      },
+      {
+        "en": "TypeHandler",
+        "zh": "类型处理器"
+      },
+      {
+        "en": "Interceptor",
+        "zh": "插件拦截器"
+      },
+      {
+        "en": "StatementHandler",
+        "zh": "语句处理器"
+      },
+      {
+        "en": "RowBounds",
+        "zh": "内存分页参数"
+      },
+      {
+        "en": "MapperProxy",
+        "zh": "映射代理"
+      },
+      {
+        "en": "MapperMethod",
+        "zh": "映射方法"
+      },
+      {
+        "en": "mybatis-config.xml",
+        "zh": "主配置文件"
+      },
+      {
+        "en": "mapUnderscoreToCamelCase",
+        "zh": "下划线转驼峰"
+      },
+      {
+        "en": "lazyLoadingEnabled",
+        "zh": "延迟加载"
+      },
+      {
+        "en": "logImpl",
+        "zh": "日志实现"
+      },
+      {
+        "en": "defaultExecutorType",
+        "zh": "执行器类型"
+      },
+      {
+        "en": "mapperLocations",
+        "zh": "映射文件位置"
+      },
+      {
+        "en": "typeAliasesPackage",
+        "zh": "别名包"
+      },
+      {
+        "en": "configuration",
+        "zh": "配置根节点"
+      },
+      {
+        "en": "settings",
+        "zh": "全局设置"
+      },
+      {
+        "en": "plugins",
+        "zh": "插件注册"
+      },
+      {
+        "en": "typeHandlers",
+        "zh": "类型处理器注册"
+      },
+      {
+        "en": "environments",
+        "zh": "数据源环境"
+      },
+      {
+        "en": "transactionManager",
+        "zh": "事务管理器"
+      },
+      {
+        "en": "dataSource",
+        "zh": "数据源"
+      },
+      {
+        "en": "pooled",
+        "zh": "连接池数据源"
+      },
+      {
+        "en": "sql",
+        "zh": "结构化查询语言"
+      },
+      {
+        "en": "dao",
+        "zh": "数据访问对象"
+      },
+      {
+        "en": "orm",
+        "zh": "对象关系映射"
+      },
+      {
+        "en": "xml",
+        "zh": "可扩展标记语言"
+      },
+      {
+        "en": "jdbc",
+        "zh": "Java 数据库连接"
+      },
+      {
+        "en": "crud",
+        "zh": "增删改查"
+      },
+      {
+        "en": "pojo",
+        "zh": "简单 Java 对象"
+      },
+      {
+        "en": "dto",
+        "zh": "数据传输对象"
+      },
+      {
+        "en": "alias",
+        "zh": "类型别名"
+      },
+      {
+        "en": "param",
+        "zh": "参数"
+      },
+      {
+        "en": "batch",
+        "zh": "批处理"
+      },
+      {
+        "en": "pool",
+        "zh": "连接池"
+      },
+      {
+        "en": "scan",
+        "zh": "扫描包"
+      },
+      {
+        "en": "<foreach collection=\"ids\" item=\"id\" open=\"(\" close=\")\">",
+        "zh": "循环拼 IN 子句"
+      },
+      {
+        "en": "<if test=\"name != null\">",
+        "zh": "按条件拼接"
+      },
+      {
+        "en": "<select id=\"findById\" resultType=\"User\">",
+        "zh": "按 ID 查询"
+      },
+      {
+        "en": "<resultMap id=\"userMap\" type=\"User\">",
+        "zh": "声明结果映射"
+      }
+    ]
+  },
+  {
+    "id": "5-mybatisplus",
+    "name": "MyBatis-Plus",
+    "bind": "all",
+    "enabled": true,
+    "words": [
+      {
+        "en": "@TableName",
+        "zh": "表名映射"
+      },
+      {
+        "en": "@TableId",
+        "zh": "主键映射"
+      },
+      {
+        "en": "@TableField",
+        "zh": "字段映射"
+      },
+      {
+        "en": "@TableLogic",
+        "zh": "逻辑删除"
+      },
+      {
+        "en": "@Version",
+        "zh": "乐观锁版本"
+      },
+      {
+        "en": "@EnumValue",
+        "zh": "枚举值映射"
+      },
+      {
+        "en": "@KeySequence",
+        "zh": "序列主键"
+      },
+      {
+        "en": "@OrderBy",
+        "zh": "默认排序"
+      },
+      {
+        "en": "@FieldFill",
+        "zh": "字段自动填充"
+      },
+      {
+        "en": "@InterceptorIgnore",
+        "zh": "忽略插件"
+      },
+      {
+        "en": "BaseMapper",
+        "zh": "基础 CRUD 接口"
+      },
+      {
+        "en": "IService",
+        "zh": "服务接口"
+      },
+      {
+        "en": "ServiceImpl",
+        "zh": "服务实现基类"
+      },
+      {
+        "en": "Mapper",
+        "zh": "映射接口"
+      },
+      {
+        "en": "insert",
+        "zh": "插入一条"
+      },
+      {
+        "en": "deleteById",
+        "zh": "按 ID 删除"
+      },
+      {
+        "en": "deleteBatchIds",
+        "zh": "批量删除"
+      },
+      {
+        "en": "deleteByMap",
+        "zh": "按条件删除"
+      },
+      {
+        "en": "updateById",
+        "zh": "按 ID 更新"
+      },
+      {
+        "en": "selectById",
+        "zh": "按 ID 查询"
+      },
+      {
+        "en": "selectBatchIds",
+        "zh": "批量查询"
+      },
+      {
+        "en": "selectList",
+        "zh": "查列表"
+      },
+      {
+        "en": "selectOne",
+        "zh": "查单条"
+      },
+      {
+        "en": "selectCount",
+        "zh": "统计条数"
+      },
+      {
+        "en": "selectPage",
+        "zh": "分页查询"
+      },
+      {
+        "en": "selectMaps",
+        "zh": "查 Map 列表"
+      },
+      {
+        "en": "selectObjs",
+        "zh": "查单列"
+      },
+      {
+        "en": "exists",
+        "zh": "是否存在"
+      },
+      {
+        "en": "save",
+        "zh": "保存"
+      },
+      {
+        "en": "saveBatch",
+        "zh": "批量保存"
+      },
+      {
+        "en": "saveOrUpdate",
+        "zh": "有则更新"
+      },
+      {
+        "en": "removeById",
+        "zh": "按 ID 移除"
+      },
+      {
+        "en": "getById",
+        "zh": "按 ID 获取"
+      },
+      {
+        "en": "getOne",
+        "zh": "获取单条"
+      },
+      {
+        "en": "list",
+        "zh": "查列表"
+      },
+      {
+        "en": "page",
+        "zh": "分页"
+      },
+      {
+        "en": "count",
+        "zh": "计数"
+      },
+      {
+        "en": "update",
+        "zh": "条件更新"
+      },
+      {
+        "en": "QueryWrapper",
+        "zh": "查询条件构造器"
+      },
+      {
+        "en": "UpdateWrapper",
+        "zh": "更新条件构造器"
+      },
+      {
+        "en": "LambdaQueryWrapper",
+        "zh": "Lambda 查询构造器"
+      },
+      {
+        "en": "LambdaUpdateWrapper",
+        "zh": "Lambda 更新构造器"
+      },
+      {
+        "en": "LambdaQueryChainWrapper",
+        "zh": "链式查询"
+      },
+      {
+        "en": "Wrappers",
+        "zh": "构造器工厂"
+      },
+      {
+        "en": "eq",
+        "zh": "等于"
+      },
+      {
+        "en": "ne",
+        "zh": "不等于"
+      },
+      {
+        "en": "gt",
+        "zh": "大于"
+      },
+      {
+        "en": "ge",
+        "zh": "大于等于"
+      },
+      {
+        "en": "lt",
+        "zh": "小于"
+      },
+      {
+        "en": "le",
+        "zh": "小于等于"
+      },
+      {
+        "en": "like",
+        "zh": "模糊匹配"
+      },
+      {
+        "en": "likeLeft",
+        "zh": "左模糊"
+      },
+      {
+        "en": "likeRight",
+        "zh": "右模糊"
+      },
+      {
+        "en": "notLike",
+        "zh": "不匹配"
+      },
+      {
+        "en": "in",
+        "zh": "在集合内"
+      },
+      {
+        "en": "notIn",
+        "zh": "不在集合内"
+      },
+      {
+        "en": "between",
+        "zh": "区间内"
+      },
+      {
+        "en": "notBetween",
+        "zh": "区间外"
+      },
+      {
+        "en": "isNull",
+        "zh": "为空"
+      },
+      {
+        "en": "isNotNull",
+        "zh": "不为空"
+      },
+      {
+        "en": "and",
+        "zh": "并且"
+      },
+      {
+        "en": "or",
+        "zh": "或者"
+      },
+      {
+        "en": "nested",
+        "zh": "括号嵌套"
+      },
+      {
+        "en": "orderByAsc",
+        "zh": "升序排列"
+      },
+      {
+        "en": "orderByDesc",
+        "zh": "降序排列"
+      },
+      {
+        "en": "groupBy",
+        "zh": "分组"
+      },
+      {
+        "en": "having",
+        "zh": "分组过滤"
+      },
+      {
+        "en": "last",
+        "zh": "拼接末尾"
+      },
+      {
+        "en": "select",
+        "zh": "指定查询列"
+      },
+      {
+        "en": "set",
+        "zh": "设置更新字段"
+      },
+      {
+        "en": "IPage",
+        "zh": "分页接口"
+      },
+      {
+        "en": "PaginationInnerInterceptor",
+        "zh": "分页插件"
+      },
+      {
+        "en": "MybatisPlusInterceptor",
+        "zh": "插件总管"
+      },
+      {
+        "en": "OptimisticLockerInnerInterceptor",
+        "zh": "乐观锁插件"
+      },
+      {
+        "en": "BlockAttackInnerInterceptor",
+        "zh": "防全表更新"
+      },
+      {
+        "en": "global-config",
+        "zh": "全局配置"
+      },
+      {
+        "en": "db-config",
+        "zh": "数据库配置"
+      },
+      {
+        "en": "logic-delete-field",
+        "zh": "逻辑删除字段"
+      },
+      {
+        "en": "logic-delete-value",
+        "zh": "已删除标记值"
+      },
+      {
+        "en": "logic-not-delete-value",
+        "zh": "未删除标记值"
+      },
+      {
+        "en": "id-type",
+        "zh": "主键策略"
+      },
+      {
+        "en": "table-prefix",
+        "zh": "表名前缀"
+      },
+      {
+        "en": "wrappers.lambdaQuery(User.class)",
+        "zh": "创建 Lambda 查询"
+      },
+      {
+        "en": "lambdaQuery().orderByAsc(User::getId)",
+        "zh": "链式升序"
+      },
+      {
+        "en": "iPage.getRecords()",
+        "zh": "取分页数据"
+      }
+    ]
+  },
+  {
+    "id": "6-linux",
+    "name": "Linux 命令",
+    "bind": "all",
+    "enabled": true,
+    "words": [
+      {
+        "en": "ls",
+        "zh": "列出目录"
+      },
+      {
+        "en": "cd",
+        "zh": "切换目录"
+      },
+      {
+        "en": "pwd",
+        "zh": "当前路径"
+      },
+      {
+        "en": "cp",
+        "zh": "复制文件"
+      },
+      {
+        "en": "mv",
+        "zh": "移动或改名"
+      },
+      {
+        "en": "rm",
+        "zh": "删除文件"
+      },
+      {
+        "en": "touch",
+        "zh": "创建空文件"
+      },
+      {
+        "en": "cat",
+        "zh": "查看文件"
+      },
+      {
+        "en": "less",
+        "zh": "分页查看"
+      },
+      {
+        "en": "more",
+        "zh": "分页查看旧版"
+      },
+      {
+        "en": "head",
+        "zh": "看开头几行"
+      },
+      {
+        "en": "tail",
+        "zh": "看末尾几行"
+      },
+      {
+        "en": "wc",
+        "zh": "统计行数字数"
+      },
+      {
+        "en": "ln",
+        "zh": "创建链接"
+      },
+      {
+        "en": "df",
+        "zh": "磁盘剩余"
+      },
+      {
+        "en": "du",
+        "zh": "目录占用"
+      },
+      {
+        "en": "find",
+        "zh": "按条件查找"
+      },
+      {
+        "en": "locate",
+        "zh": "查文件索引"
+      },
+      {
+        "en": "which",
+        "zh": "查命令路径"
+      },
+      {
+        "en": "whereis",
+        "zh": "查命令位置"
+      },
+      {
+        "en": "ls -la",
+        "zh": "列出全部含隐藏"
+      },
+      {
+        "en": "ls -lh",
+        "zh": "按可读大小列出"
+      },
+      {
+        "en": "mkdir -p",
+        "zh": "递归建目录"
+      },
+      {
+        "en": "rm -rf",
+        "zh": "强制递归删除"
+      },
+      {
+        "en": "cp -r",
+        "zh": "递归复制目录"
+      },
+      {
+        "en": "tail -f",
+        "zh": "实时跟踪日志"
+      },
+      {
+        "en": "chmod",
+        "zh": "修改权限"
+      },
+      {
+        "en": "chmod 755",
+        "zh": "设为可执行"
+      },
+      {
+        "en": "chmod -R 755",
+        "zh": "递归改权限"
+      },
+      {
+        "en": "chown",
+        "zh": "改属主"
+      },
+      {
+        "en": "chown -R user:group",
+        "zh": "递归改属主组"
+      },
+      {
+        "en": "chgrp",
+        "zh": "改属组"
+      },
+      {
+        "en": "umask",
+        "zh": "默认权限掩码"
+      },
+      {
+        "en": "sudo",
+        "zh": "以管理员执行"
+      },
+      {
+        "en": "su",
+        "zh": "切换用户"
+      },
+      {
+        "en": "useradd",
+        "zh": "新增用户"
+      },
+      {
+        "en": "usermod",
+        "zh": "修改用户"
+      },
+      {
+        "en": "passwd",
+        "zh": "改密码"
+      },
+      {
+        "en": "userdel",
+        "zh": "删除用户"
+      },
+      {
+        "en": "groupadd",
+        "zh": "新增用户组"
+      },
+      {
+        "en": "whoami",
+        "zh": "当前用户"
+      },
+      {
+        "en": "groups",
+        "zh": "所属用户组"
+      },
+      {
+        "en": "id",
+        "zh": "查看用户身份"
+      },
+      {
+        "en": "ps",
+        "zh": "查看进程"
+      },
+      {
+        "en": "ps aux",
+        "zh": "列出全部进程"
+      },
+      {
+        "en": "ps -ef",
+        "zh": "全格式列进程"
+      },
+      {
+        "en": "top",
+        "zh": "实时监控进程"
+      },
+      {
+        "en": "htop",
+        "zh": "交互式监控"
+      },
+      {
+        "en": "kill",
+        "zh": "结束进程"
+      },
+      {
+        "en": "kill -9",
+        "zh": "强制结束"
+      },
+      {
+        "en": "pkill",
+        "zh": "按名杀进程"
+      },
+      {
+        "en": "killall",
+        "zh": "杀掉同名进程"
+      },
+      {
+        "en": "jobs",
+        "zh": "后台任务列表"
+      },
+      {
+        "en": "bg",
+        "zh": "任务转后台"
+      },
+      {
+        "en": "fg",
+        "zh": "任务调前台"
+      },
+      {
+        "en": "nohup",
+        "zh": "挂起不退出"
+      },
+      {
+        "en": "nice",
+        "zh": "调整优先级"
+      },
+      {
+        "en": "lsof",
+        "zh": "查看打开的文件"
+      },
+      {
+        "en": "strace",
+        "zh": "跟踪系统调用"
+      },
+      {
+        "en": "grep",
+        "zh": "按模式搜文本"
+      },
+      {
+        "en": "grep -rn",
+        "zh": "递归带行号搜"
+      },
+      {
+        "en": "grep -v",
+        "zh": "反向过滤"
+      },
+      {
+        "en": "grep -i",
+        "zh": "忽略大小写搜"
+      },
+      {
+        "en": "awk",
+        "zh": "按列处理文本"
+      },
+      {
+        "en": "sed",
+        "zh": "流式替换文本"
+      },
+      {
+        "en": "sort",
+        "zh": "排序文本"
+      },
+      {
+        "en": "uniq",
+        "zh": "去重相邻行"
+      },
+      {
+        "en": "cut",
+        "zh": "按列截取"
+      },
+      {
+        "en": "tr",
+        "zh": "字符替换"
+      },
+      {
+        "en": "diff",
+        "zh": "比较文件差异"
+      },
+      {
+        "en": "xargs",
+        "zh": "把输入转参数"
+      },
+      {
+        "en": "tee",
+        "zh": "同时写屏与文件"
+      },
+      {
+        "en": "ping",
+        "zh": "测试连通"
+      },
+      {
+        "en": "curl",
+        "zh": "发 HTTP 请求"
+      },
+      {
+        "en": "curl -I",
+        "zh": "只看响应头"
+      },
+      {
+        "en": "curl -X POST",
+        "zh": "发 POST 请求"
+      },
+      {
+        "en": "wget",
+        "zh": "下载文件"
+      },
+      {
+        "en": "ssh",
+        "zh": "远程登录"
+      },
+      {
+        "en": "scp",
+        "zh": "远程复制"
+      },
+      {
+        "en": "rsync",
+        "zh": "增量同步"
+      },
+      {
+        "en": "netstat",
+        "zh": "网络连接状态"
+      },
+      {
+        "en": "netstat -tunlp",
+        "zh": "看端口占用"
+      },
+      {
+        "en": "ss -tunlp",
+        "zh": "新版看端口"
+      },
+      {
+        "en": "ip addr",
+        "zh": "查看网卡地址"
+      },
+      {
+        "en": "ifconfig",
+        "zh": "查看网卡旧版"
+      },
+      {
+        "en": "dig",
+        "zh": "域名解析"
+      },
+      {
+        "en": "nslookup",
+        "zh": "查询 DNS"
+      },
+      {
+        "en": "tcpdump",
+        "zh": "抓网络包"
+      },
+      {
+        "en": "telnet",
+        "zh": "测端口连通"
+      },
+      {
+        "en": "iptables",
+        "zh": "防火墙规则"
+      },
+      {
+        "en": "firewall-cmd",
+        "zh": "防火墙管理"
+      },
+      {
+        "en": "systemctl",
+        "zh": "服务管理"
+      },
+      {
+        "en": "systemctl status nginx",
+        "zh": "查看服务状态"
+      },
+      {
+        "en": "systemctl restart nginx",
+        "zh": "重启服务"
+      },
+      {
+        "en": "journalctl",
+        "zh": "查看系统日志"
+      },
+      {
+        "en": "journalctl -u nginx -f",
+        "zh": "跟踪服务日志"
+      },
+      {
+        "en": "dmesg",
+        "zh": "内核日志"
+      },
+      {
+        "en": "uname -a",
+        "zh": "系统内核信息"
+      },
+      {
+        "en": "uptime",
+        "zh": "运行时长与负载"
+      },
+      {
+        "en": "free -h",
+        "zh": "内存使用"
+      },
+      {
+        "en": "du -sh",
+        "zh": "目录总大小"
+      },
+      {
+        "en": "mount",
+        "zh": "挂载分区"
+      },
+      {
+        "en": "lsblk",
+        "zh": "列出块设备"
+      },
+      {
+        "en": "crontab -e",
+        "zh": "编辑定时任务"
+      },
+      {
+        "en": "date",
+        "zh": "查看当前时间"
+      },
+      {
+        "en": "tar -zcvf",
+        "zh": "打包压缩"
+      },
+      {
+        "en": "tar -zxvf",
+        "zh": "解包解压"
+      },
+      {
+        "en": "unzip",
+        "zh": "解 zip 包"
+      },
+      {
+        "en": "gzip",
+        "zh": "压缩为 gz"
+      },
+      {
+        "en": "docker ps -a",
+        "zh": "列出全部容器"
+      },
+      {
+        "en": "docker logs -f",
+        "zh": "跟踪容器日志"
+      }
+    ]
+  }
+]

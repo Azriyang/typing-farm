@@ -263,6 +263,7 @@ export function syncTyping(session: TypingSession, actionLabel: string, combo: n
     $('t-action').textContent = actionLabel;
     $('t-zh').textContent = '\u3000';
     $('t-en').textContent = '—';
+    $('t-en').className = '';
     $('t-chain').innerHTML = '';
     $('t-bar').style.transform = 'scaleX(0)';
     $('t-combo').textContent = '';
@@ -274,7 +275,11 @@ export function syncTyping(session: TypingSession, actionLabel: string, combo: n
   // 中文模式显示词义，顺带记词；英文模式的中文词义没有意义，
   // 换成一句英文提示——对母语者是纯键盘练习，对中文玩家是学习辅助。
   $('t-zh').textContent = isEn() ? 'type it out' : nowWord.zh;
-  $('t-en').innerHTML = wordMarkup(nowWord.text, session.typed);
+  const enEl = $('t-en');
+  enEl.innerHTML = wordMarkup(nowWord.text, session.typed);
+  // 命令行最长可到 128 字符，按长度分档缩字号，否则内容会被卡片裁掉
+  const n = nowWord.text.length;
+  enEl.className = n <= 15 ? '' : n <= 29 ? 'long' : n <= 45 ? 'longer' : 'longest';
 
   let chain = '';
   for (let i = 0; i < session.words.length; i++) {
@@ -319,6 +324,7 @@ export function syncFishing(phase: 'wait' | 'bite', progress: number, label: str
     $('t-action').textContent = label;
     $('t-zh').textContent = phase === 'bite' ? t('咬钩了！按 空格', 'Bite! Press Space') : t('等待咬钩…', 'Waiting for a bite…');
     $('t-en').textContent = phase === 'bite' ? '!!!' : '· · ·';
+    $('t-en').className = '';
     $('t-chain').innerHTML = '';
     $('t-combo').textContent = '';
   }

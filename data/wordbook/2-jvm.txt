@@ -1,0 +1,93 @@
+jvm｜Java 虚拟机
+heap｜堆内存
+stack｜栈
+metaspace｜元空间
+permgen｜永久代
+eden｜伊甸园区
+survivor｜幸存者区
+younggc｜新生代回收
+fullgc｜全量回收
+minorgc｜小回收
+majorgc｜大回收
+gcroot｜GC 根
+markSweep｜标记清除
+copying｜复制算法
+compaction｜标记整理
+generational｜分代收集
+safepoint｜安全点
+bytecode｜字节码
+classloader｜类加载器
+bootstrap｜引导加载器
+parentDelegation｜双亲委派
+constantPool｜常量池
+verifier｜字节码校验
+jit｜即时编译
+jitCompiler｜JIT 编译器
+interpreter｜解释器
+aot｜提前编译
+escapeAnalysis｜逃逸分析
+tlab｜线程本地缓冲
+oom｜内存溢出
+memoryLeak｜内存泄漏
+offheap｜堆外内存
+directBuffer｜直接缓冲区
+g1｜G1 收集器
+zgc｜ZGC 收集器
+cms｜CMS 收集器
+parallelgc｜并行收集器
+serialgc｜串行收集器
+stopTheWorld｜全局停顿
+gcLog｜GC 日志
+classFile｜类文件
+instrumentation｜字节码增强
+jps｜查看 Java 进程
+jstack｜线程栈快照
+jmap｜堆快照
+jstat｜GC 统计
+jinfo｜查看虚拟机参数
+jcmd｜诊断命令
+visualvm｜可视化监控
+arthas｜在线诊断工具
+mat｜堆分析工具
+jprofiler｜性能分析器
+-Xmx｜最大堆大小
+-Xms｜初始堆大小
+-Xmn｜新生代大小
+-Xss｜线程栈大小
+-XX:+UseG1GC｜启用 G1
+-XX:+UseZGC｜启用 ZGC
+-XX:MaxMetaspaceSize｜元空间上限
+-XX:+HeapDumpOnOutOfMemoryError｜溢出时转储
+-XX:+PrintGCDetails｜打印 GC 详情
+-Dfile.encoding=UTF-8｜默认编码
+java -Xmx512m -jar app.jar｜限堆启动
+jmap -heap 1234｜查看堆配置
+jstack 1234｜导出线程栈
+jstat -gcutil 1234 1000｜每秒看 GC
+maven｜Maven 构建
+gradle｜Gradle 构建
+pom.xml｜Maven 配置
+build.gradle｜Gradle 配置
+dependency｜依赖
+dependencyManagement｜依赖管理
+groupId｜组织坐标
+artifactId｜构件坐标
+scope｜依赖范围
+provided｜编译期依赖
+plugin｜构建插件
+lifecycle｜构建生命周期
+clean｜清理产物
+compile｜编译
+install｜装入本地库
+deploy｜发布到仓库
+snapshot｜快照版本
+mvn clean package｜清理并打包
+mvn -DskipTests package｜跳过测试打包
+mvn dependency:tree｜查看依赖树
+mvn -U clean install｜强制更新依赖
+gradle build｜Gradle 打包
+gradle bootRun｜Gradle 启动
+jar｜Java 归档包
+war｜Web 归档包
+javac｜Java 编译器
+javap｜反汇编查看

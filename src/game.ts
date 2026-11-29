@@ -661,11 +661,12 @@ function toolTier(tool: ToolId | null): number {
   return tool ? state.tools[tool].tier : 1;
 }
 
-function actionCost(info: ActionInfo): { stamina: number; time: number } {
+function actionCost(info: ActionInfo, grids = 1): { stamina: number; time: number } {
   let base: { stamina: number; time: number };
   if (info.tool) {
     const def = TOOLS[info.tool];
-    base = { stamina: def.stamina * tierInfo(toolTier(info.tool)).stamina, time: def.time };
+    // B2：体力按实际格数线性累加，扩格不省体力；不提前取整（否则秘银 90×2×0.8 会被算成 180）
+    base = { stamina: def.stamina * tierInfo(toolTier(info.tool)).stamina * grids, time: def.time };
   } else if (info.kind === 'plant') {
     base = { stamina: CFG.COST.plant.stamina, time: CFG.COST.plant.time };
   } else {
@@ -673,7 +674,10 @@ function actionCost(info: ActionInfo): { stamina: number; time: number } {
   }
   const night = state.time >= CFG.NIGHT_FROM;
   const mult = (night ? 2 : 1) * festivalEffects(state.day).staminaMult;
-  return { stamina: Math.max(1, Math.round(base.stamina * mult)), time: base.time };
+  // B2：扩格时保留 1 位小数，让 90 格浇水总消耗 = 格数×单格×tier倍率
+  // （铜180/银162/金153/秘银144），不因每次取整而偏低。
+  const raw = base.stamina * mult;
+  return { stamina: Math.max(1, Math.round(raw * 10) / 10), time: base.time };
 }
 
 function checkComboHeal(): void {
@@ -830,8 +834,8 @@ function spend(p: Pending): void {
   state.stamina = Math.max(0, state.stamina - p.stamina);
   state.time += p.time;
   state.stats.actions++;
-  // 用工具干的活才会磨损（徒手的播种/收获不算）
-  if (p.tool) wearTool(p.tool);
+  // 用工具干的活才会磨损（徒手的播种/收获不算）；B2：按实际格数扣
+  if (p.tool) wearTool(p.tool, Math.max(1, p.plots.length));
   currentLabel = '走近田地，按空格开始劳作';
   UI.resetTypingCache();
   if (state.time >= 26 * 60) {
@@ -843,12 +847,12 @@ function spend(p: Pending): void {
   if (state.stamina <= 0) faint();
 }
 
-/** 消耗一次耐久；归零时提示坏了 */
-function wearTool(tool: ToolId): void {
+/** 消耗耐久；grids=实际格数，归零时提示坏了 */
+function wearTool(tool: ToolId, grids = 1): void {
   const t = state.tools[tool];
   if (!t) return;
   const before = t.durability;
-  t.durability = Math.max(0, t.durability - wearPerUse(t.tier));
+  t.durability = Math.max(0, t.durability - wearPerUse(t.tier, grids));
 
   if (before > 0 && t.durability <= 0) {
     UI.toast(`${TOOLS[tool].name}坏了！得修一修才能继续用`, 'bad');
@@ -1006,31 +1010,53 @@ function cancelFishing(): void {
 
 /* ---------------- 开始一次劳作 ---------------- */
 
-/** 多目标：锄头/水壶秘银级一次处理多格 */
+/**
+ * 多目标格（B2）：铜 1×1 / 银金 1×3（沿朝向竖排）/ 秘银 3×3（以目标格为中心）。
+ * 只对整地与浇水有效；无效格（越界/未开垦/非田/未解锁）不计入、不扣体力。
+ */
 function collectPlots(info: ActionInfo): number[] {
   if (info.plotIndex < 0) return [];
   const tool = info.tool;
   const max = tool ? multiTarget(tool, toolTier(tool)) : 1;
   if (max <= 1) return [info.plotIndex];
 
-  const out: number[] = [info.plotIndex];
-  const dir = state.player.dir;
+  const { tx, ty } = plotTileOf(info.plotIndex);
   const dv: Record<string, [number, number]> = {
     up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]
   };
-  const [dx, dy] = dv[dir];
-  const { tx, ty } = plotTileOf(info.plotIndex);
-  for (let step = 1; step < max; step++) {
-    const nx = tx + dx * step;
-    const ny = ty + dy * step;
-    const pi = plotIndexOf(nx, ny);
-    if (pi < 0) break;
-    // 不跨到未解锁的区域
-    if (!areaUnlocked(plotAreaOf(pi), state.farmUnlocked)) break;
-    if (!state.plots[pi].tilled && info.kind === 'till') out.push(pi);
-    else if (state.plots[pi].tilled && state.plots[pi].crop && !state.plots[pi].watered && info.kind === 'water') out.push(pi);
-    else break;
+  const [fx, fy] = dv[state.player.dir];
+
+  // 3×3：以目标格为中心，沿朝向与其垂直方向各 ±1
+  // 1×3：沿朝向从目标格起连续 3 格
+  const tiles: Array<[number, number]> = [];
+  if (max === 9) {
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        tiles.push([tx + fx * a - fy * b, ty + fy * a + fx * b]);
+      }
+    }
+  } else {
+    for (let step = 0; step < max; step++) tiles.push([tx + fx * step, ty + fy * step]);
   }
+
+  const out: number[] = [];
+  const seen = new Set<number>();
+  for (const [nx, ny] of tiles) {
+    const pi = plotIndexOf(nx, ny);
+    if (pi < 0) continue;                                   // 越界
+    if (!areaUnlocked(plotAreaOf(pi), state.farmUnlocked)) continue; // 未解锁
+    const plot = state.plots[pi];
+    if (info.kind === 'till') {
+      if (plot.tilled) continue;                            // 已开垦不是有效目标
+    } else if (info.kind === 'water') {
+      if (!plot.tilled || !plot.crop || plot.watered) continue; // 非田/无作物/已浇过
+    } else continue;                                         // 播种/收获不扩格
+    if (seen.has(pi)) continue;
+    seen.add(pi);
+    out.push(pi);
+  }
+  // 目标格自身即使不符合附加条件也要保留（它就是玩家瞄准的那格）
+  if (!seen.has(info.plotIndex)) out.unshift(info.plotIndex);
   return out;
 }
 
@@ -1076,7 +1102,10 @@ function startAction(info: ActionInfo): void {
     }
   }
 
-  const cost = actionCost(info);
+  // B2：先算出实际处理的格数，体力按格数计
+  const plots = collectPlots(info);
+  const grids = plots.length;
+  const cost = actionCost(info, grids);
   if (state.stamina < cost.stamina) {
     UI.toast('体力不够了，回屋睡觉吧', 'bad');
     return;
@@ -1094,7 +1123,6 @@ function startAction(info: ActionInfo): void {
     }
   }
 
-  const plots = collectPlots(info);
   const crop = info.kind === 'plant'
     ? cropIdFromSeed(heldSeedId(state))
     : info.plotIndex >= 0 ? state.plots[info.plotIndex].crop : null;

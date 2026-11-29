@@ -7,6 +7,7 @@ import './terrain.test';
 import './minimap.test';
 import './chinese.test';
 import './engine.test';
+import './tools.test';
 import { report } from './harness';
 
 report();

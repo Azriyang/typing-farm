@@ -125,9 +125,10 @@ export function toolMaxDurability(tier: number): number {
   return TIER_DURABILITY[Math.max(0, Math.min(TIER_DURABILITY.length - 1, tier - 1))];
 }
 
-/** 一次劳作消耗的耐久（秘银更省） */
-export function wearPerUse(tier: number): number {
-  return tier >= 4 ? 0.5 : 1;
+/** 一次劳作消耗的耐久（秘银更省）；grids=实际处理格数，按格扣 */
+export function wearPerUse(tier: number, grids = 1): number {
+  const per = tier >= 4 ? 0.5 : 1;
+  return per * Math.max(1, grids);
 }
 
 /**
@@ -170,12 +171,24 @@ export function upgradeMaterial(tool: ToolId, tier: number): UpgradeMat {
   return { ...base, wood: t.wood, stone: t.stone, copper: 6, iron: 4, gem: 2 };
 }
 
-/** 秘银专属：一次处理的最大目标数 */
+/**
+ * 一次整地/浇水覆盖的格数（B2 四档）：
+ * 铜 1×1=1 / 银 1×3=3 / 金 1×3=3 / 秘银 3×3=9。
+ * 只对锄头与水壶有效；播种、收获不扩格。
+ */
 export function multiTarget(tool: ToolId, tier: number): number {
-  if (tier < 4) return 1;
-  if (tool === 'hoe') return 3;
-  if (tool === 'can') return 2;
-  return 1;
+  if (tool !== 'hoe' && tool !== 'can') return 1;
+  if (tier <= 1) return 1;
+  if (tier <= 3) return 3;
+  return 9;
+}
+
+/** 一次覆盖的形状（相对于朝向）：竖直 1×3 或方形 3×3 */
+export function toolShape(tool: ToolId, tier: number): { w: number; h: number } {
+  const n = multiTarget(tool, tier);
+  if (n <= 1) return { w: 1, h: 1 };
+  if (n === 3) return { w: 1, h: 3 };
+  return { w: 3, h: 3 };
 }
 
 /** 一次操作造成的打击数 = 连打词数 */

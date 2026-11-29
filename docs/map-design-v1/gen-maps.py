@@ -337,25 +337,10 @@ ZONES_TOWN = [
     ("E", 18, 3, "民居二", "17..20, 2..5"),
     ("F", 6, 18, "诊所", "4..9, 16..20"),
     ("G", 24, 18, "酒馆", "22..27, 16..20"),
-    ("H", 29, 12, "东侧小公园", "28..30, 8..15"),
+    ("H", 29, 13, "东侧小公园", "28..30, 8..15"),
     ("I", 15, 23, "南门 → 农场", "15..16, 25"),
     ("J", 15, 2, "北门 → 山林/矿洞", "15..16, 0..1"),
 ]
-
-
-def badge_pos(grid, x, y):
-    """徽章别压在建筑/水面/门上：就近找一个空地面"""
-    banned = set('HBCMPGFKIRQ~+tADbcwpdlomsg')
-    W, H = len(grid[0]), len(grid)
-    if grid[y][x] not in banned:
-        return x, y
-    for r in range(1, 7):
-        for dy in range(-r, r + 1):
-            for dx in range(-r, r + 1):
-                nx, ny = x + dx, y + dy
-                if 0 <= nx < W and 0 <= ny < H and grid[ny][nx] not in banned:
-                    return nx, ny
-    return x, y
 
 
 # ---------------------------------------------------------------- 渲染
@@ -470,11 +455,10 @@ def render(grid, zones, title, subtitle, out, panel_w=396, route=None, badge_sca
         d.text((ox - 17, oy + y * TS + 6), str(y), font=font(9, False), fill=(150, 130, 106))
     d.text((ox - 22, oy + mh + 6), "y\\x", font=font(8, False), fill=(150, 130, 106))
 
-    # 分区徽章（避开建筑/水面/门）
+    # 分区徽章（本身是"标签"，压在屋顶/水面上是有意的，不遮挡门就行）
     for key, zx, zy, _, _ in zones:
-        bx, by = badge_pos(grid, zx, zy)
-        cx = ox + bx * TS + TS // 2
-        cy = oy + by * TS + TS // 2
+        cx = ox + zx * TS + TS // 2
+        cy = oy + zy * TS + TS // 2
         d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=PAPER, outline=INK, width=2)
         d.text((cx, cy), key, font=font(13), fill=INK, anchor="mm")
 

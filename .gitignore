@@ -15,3 +15,5 @@ _*.tmp.md
 char-check.png
 char-check-4dir.png
 preview/
+__pycache__/
+*.pyc

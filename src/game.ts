@@ -3,6 +3,7 @@
    ============================================================ */
 
 import { CFG, CROPS, CROP_ORDER, cropName, cropSeedName } from './config';
+import { marketOpen } from './seasons';
 import { isWoodKind } from './types';
 import { facilityAt } from './facilities';
 import { spotAt } from './spots';
@@ -558,6 +559,7 @@ function newState(): GameState {
     crafting: null,
     // B13：开局赠送一台工作台，放在 (21,12)（已验合法）
     facilities: [{ id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: null }],
+    mineLoot: {},
     requests: [],
     relics: [],
     autoSwitch: true,
@@ -1880,6 +1882,18 @@ function applySpot(action: string, perfect: boolean): void {
     case 'windGauge':
       UI.toast(`今日 ${windLevel(state.weather)} 级风 · 约 ${windHours(state.weather)} 小时磨好`, 'good');
       return;
+    case 'wedding': {
+      const lover = state.villagers.find((v) => v.romanceLover);
+      if (!lover || hearts(lover.friendship) < 8) { UI.toast('婚礼需要一位 8 心的伴侣', 'bad'); return; }
+      UI.toast(`与 ${VILLAGER_DEFS[lover.id]?.name ?? lover.id} 举行了婚礼`, 'good');
+      Sound.play('levelup');
+      return;
+    }
+    case 'market': {
+      if (!marketOpen(state.day)) { UI.toast('集市只在节日开（每 28 天）', 'bad'); return; }
+      openShop();
+      return;
+    }
     case 'shelfA': case 'shelfB': case 'shelfC': case 'shelfD': case 'counter':
       openShop();
       return;

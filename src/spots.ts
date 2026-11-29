@@ -50,6 +50,7 @@ export const ROOM_SPOTS: Record<string, Spot[]> = {
   ],
   church: [
     { tx: 12, ty: 4, dir: 'up', action: 'pray', zh: '祭坛·祈祷', daily: true },
+    { tx: 13, ty: 4, dir: 'up', action: 'wedding', zh: '祭坛·婚礼', daily: false },
     { tx: 5, ty: 7, dir: 'up', action: 'pew', zh: '长椅', daily: false },
     { tx: 19, ty: 7, dir: 'up', action: 'aisle', zh: '侧廊', daily: false }
   ]

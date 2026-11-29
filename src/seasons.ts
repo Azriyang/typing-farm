@@ -145,6 +145,9 @@ export function festivalOfDay(day: number): FestivalDef | null {
   return dayInSeason(day) === SEASON_LEN ? FESTIVALS[seasonOfDay(day)] : null;
 }
 
+/** B16：集市只在节日开（day % 28 === 0），与每季最后一天等价 */
+export function marketOpen(day: number): boolean { return day % SEASON_LEN === 0; }
+
 /** 明天是否节日（睡前提示用） */
 export function festivalTomorrow(day: number): FestivalDef | null {
   return festivalOfDay(day + 1);

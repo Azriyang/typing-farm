@@ -22,7 +22,7 @@ import {
 import {
   buildScene, facingTile, plotTileOf, canStand, setNodeBlock, TILE, PLOT_COUNT,
   ROCK_SPOTS, BIG_TREE_SPOTS, SAPLING_SPOTS, SHRUB_SPOTS, STUMP_SPOTS, isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
-  unlockArea, areaUnlocked, plotAreaOf, AREA_UNLOCK_COST, FARM_AREAS, isBlockedTile, VIEW_W, VIEW_H,
+  areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
   MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, TOWN_BUILDINGS
 } from './world';
@@ -409,7 +409,6 @@ function exitMine(): void {
   state.nodes = state.nodes.filter((n) => !n.key.startsWith('m'));
   setMineFloor(0);
   buildScene('farm');
-  for (let k = 1; k < state.farmUnlocked; k++) unlockArea(k);
   syncBlockers(state);
   applySeason(seasonOfDay(state.day));
   const spot = farmExitSpot('mine');
@@ -462,8 +461,8 @@ function normalizeState(s: GameState): void {
     s.plots.push({ tilled: false, crop: null, stage: 0, watered: false, quality: 1 });
   }
   if (s.plots.length > PLOT_COUNT) s.plots.length = PLOT_COUNT;
-  // 旧存档没有这个字段 → 只解锁第一块（与它的 plots 数量一致）
-  if (typeof s.farmUnlocked !== 'number') s.farmUnlocked = 1;
+  // B3：耕地不再需要购买，farmUnlocked 保留但恒为 3（全部可用）
+  s.farmUnlocked = 3;
   if (s.scene !== 'house' && s.scene !== 'coop' && s.scene !== 'barn') s.scene = 'farm';
   if (s.difficulty !== 'easy' && s.difficulty !== 'hard') s.difficulty = 'normal';
   // 旧档没有加工台字段
@@ -515,7 +514,7 @@ function newState(): GameState {
     nodes: makeNodes(),
     animals: [],
     villagers: VILLAGER_ORDER.map((id) => createVillager(id)),
-    farmUnlocked: 1,
+    farmUnlocked: 3,   // B3：90 格全部初始可用
     scene: 'farm',
     difficulty: 'normal',
     requests: [],
@@ -613,7 +612,6 @@ function loadSave(): boolean {
 
 /** 读档后把已解锁的耕地重新铺成泥土（地形是运行时生成的） */
 function restoreUnlockedAreas(): void {
-  for (let k = 1; k < state.farmUnlocked; k++) unlockArea(k);
 }
 
 interface LegacySave {
@@ -1223,7 +1221,6 @@ function exitToFarm(): void {
   state.scene = 'farm';
   buildScene('farm');
   // 恢复已解锁的耕地与动态阻挡（树/岩石）
-  for (let k = 1; k < state.farmUnlocked; k++) unlockArea(k);
   syncBlockers(state);
   applySeason(seasonOfDay(state.day));
   UI.fadeScene();
@@ -1667,7 +1664,6 @@ function exitShop(): void {
   const from = state.scene;
   state.scene = 'farm';
   buildScene('farm');
-  for (let k = 1; k < state.farmUnlocked; k++) unlockArea(k);
   syncBlockers(state);
   applySeason(seasonOfDay(state.day));
 
@@ -2246,10 +2242,6 @@ function tryInteract(): void {
   if (info.kind === 'bin') { openBin(); return; }
   if (info.kind === 'board') { openBoard(); return; }
   if (info.kind === 'order') { openShop(); return; }
-  if (info.kind === 'locked') {
-    UI.toast('这块地还没开垦，去订购箱买地', 'bad');
-    return;
-  }
 
   // 自动切换到正确工具
   if (info.tool && heldTool(state) !== info.tool) {
@@ -2934,22 +2926,8 @@ function openShop(): void {
       </div>`
     : '<p class="dim">背包已经是最大容量了。</p>';
 
-  // 土地扩建
-  const nextArea = state.farmUnlocked;
-  const area = FARM_AREAS[nextArea];
-  const landRow = area
-    ? (() => {
-        const cost = AREA_UNLOCK_COST[nextArea] ?? 2500;
-        const cells = area.cols * area.rows;
-        const enough = state.coins >= cost;
-        return `<div class="shop-row${enough ? '' : ' cant'}">
-          <div><div class="nm">🌾 开垦新耕地</div>
-          <div class="dt">+${cells} 块地（${state.plots.filter((_, i) => plotAreaOf(i) < state.farmUnlocked).length} → ${state.plots.filter((_, i) => plotAreaOf(i) < state.farmUnlocked).length + cells} 块）</div></div>
-          <div class="pr">${cost}G</div>
-          <div class="buy-group"><button class="btn small" id="btn-landup" ${enough ? '' : 'disabled'}>开垦</button></div>
-        </div>`;
-      })()
-    : '<p class="dim">农场的地都开垦完了。</p>';
+  // 土地扩建已取消（B3：90 格全部初始可用）
+  const landRow = '<p class="dim">农场 90 格耕地已全部开放，无需购买。</p>';
 
   UI.showModal(
     '订购箱',
@@ -2983,34 +2961,6 @@ function openShop(): void {
     el.addEventListener('click', () => buyAnimal(el.dataset.animal as AnimalKind));
   });
   document.getElementById('btn-bagup')?.addEventListener('click', () => upgradeBag());
-  document.getElementById('btn-landup')?.addEventListener('click', () => buyLand());
-}
-
-/** 开垦下一块耕地 */
-function buyLand(): void {
-  const k = state.farmUnlocked;
-  if (k >= FARM_AREAS.length) return;
-  const cost = AREA_UNLOCK_COST[k] ?? 2500;
-  if (state.coins < cost) { UI.toast('金币不够', 'bad'); return; }
-
-  state.coins -= cost;
-  state.farmUnlocked = k + 1;
-  unlockArea(k);
-
-  // 新地里若已有作物状态（理论上不会有），重置干净
-  const start = FARM_AREAS.slice(0, k).reduce((n, a) => n + a.cols * a.rows, 0);
-  const size = FARM_AREAS[k].cols * FARM_AREAS[k].rows;
-  for (let i = start; i < start + size && i < state.plots.length; i++) {
-    if (state.plots[i].crop) continue;
-    state.plots[i].tilled = false;
-    state.plots[i].watered = false;
-  }
-
-  Sound.play('levelup');
-  UI.toast(`开垦出 ${size} 块新耕地！`, 'good');
-  applySeason(seasonOfDay(state.day)); // 重绘底图，让新地变成泥土
-  save();
-  openShop();
 }
 
 function buySeed(id: CropId, n: number): void {
@@ -4270,7 +4220,6 @@ function startGame(fresh: boolean): void {
 function restoreScene(): void {
   buildScene(state.scene);
   if (state.scene === 'farm') {
-    for (let k = 1; k < state.farmUnlocked; k++) unlockArea(k);
     syncBlockers(state);
   }
   applySeason(seasonOfDay(state.day));

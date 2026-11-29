@@ -142,20 +142,18 @@ export function indoorAnimalPos(scene: 'coop' | 'barn', index: number): { x: num
   };
 }
 
-/** 耕地区域：第 0 块初始就有，第 1 块要花钱买 */
 /**
- * 农场耕地：四块，从中央向两侧扩。
- * 参考牧场物语——整片地一开始就看得见，但工具和体力只够开垦一小角。
+ * 农场耕地：3 块共 90 格（18/36/36），全部初始可用（B3）。
+ * 位置避开畜栏（y18-20）、门与进镇主路（y7-8）。
  */
 export const FARM_AREAS = [
-  { x: 5, y: 9, cols: 14, rows: 5 },    // 70 格（初始免费）
-  { x: 21, y: 9, cols: 11, rows: 5 },   // 55 格（2500G）
-  { x: 5, y: 15, cols: 14, rows: 2 },   // 28 格（8000G）
-  { x: 21, y: 15, cols: 11, rows: 2 }   // 22 格（16000G）
+  { x: 5, y: 9, cols: 6, rows: 3 },    // 18 格
+  { x: 5, y: 12, cols: 6, rows: 6 },   // 36 格
+  { x: 12, y: 9, cols: 6, rows: 6 }    // 36 格
 ] as const;
 
-/** 从第几块起需要购买解锁 */
-export const AREA_UNLOCK_COST = [0, 2500, 8000, 16000];
+/** 已废弃：耕地不再需要购买（保留导出避免旧代码报错） */
+export const AREA_UNLOCK_COST = [0, 0, 0];
 
 /** 兼容旧代码：第一块耕地 */
 export const FARM = FARM_AREAS[0];
@@ -541,8 +539,8 @@ function buildFarmTerrain(): void {
   set(5, 8, T.PATH);
   for (let x = 18; x < MAP_W; x++) { set(x, 7, T.PATH); set(x, 8, T.PATH); }
 
-  // 农田（只铺第一块；第二块买地后由 unlockArea 铺上）
-  setRect(FARM_AREAS[0].x, FARM_AREAS[0].y, FARM_AREAS[0].cols, FARM_AREAS[0].rows, T.SOIL);
+  // 农田：3 块 90 格全部初始铺好（B3 取消解锁）
+  for (const a of FARM_AREAS) setRect(a.x, a.y, a.cols, a.rows, T.SOIL);
 
   // 小镇南边的河：横贯全镇，小渔在这儿钓鱼
   for (let x = 33; x < MAP_W - 1; x++) {
@@ -665,9 +663,9 @@ export function plotAreaOf(index: number): number {
   return 0;
 }
 
-/** 该区域是否已解锁（farmUnlocked = 已解锁的区域数） */
-export function areaUnlocked(k: number, farmUnlocked: number): boolean {
-  return k < farmUnlocked;
+/** 该区域是否已解锁（B3：90 格全部初始可用，恒为 true；保留签名兼容旧调用） */
+export function areaUnlocked(_k: number, _farmUnlocked: number): boolean {
+  return true;
 }
 
 export function isFarmTile(tx: number, ty: number): boolean {

@@ -4,7 +4,7 @@
    ============================================================ */
 
 import { CROPS } from './config';
-import { targetAt, T, tileAt, plotAreaOf, areaUnlocked, isIndoor } from './world';
+import { targetAt, T, tileAt, isIndoor } from './world';
 import { TOOLS } from './tools';
 import type { GameState, ResNode, ToolId } from './types';
 import { isWoodKind } from './types';
@@ -101,10 +101,7 @@ export function resolveTarget(state: GameState, tx: number, ty: number): ActionI
 
   // 3) 地块
   if (t.kind !== 'plot' || t.plotIndex < 0) return null;
-  // 未解锁的耕地区域
-  if (!areaUnlocked(plotAreaOf(t.plotIndex), state.farmUnlocked)) {
-    return base('locked', '这块地还没开垦', null, { plotIndex: t.plotIndex });
-  }
+  // B3：耕地全部初始可用，不再有未解锁分支
   const plot = state.plots[t.plotIndex];
   if (!plot.tilled) {
     return base('till', TOOLS.hoe.actionLabel, 'hoe', { plotIndex: t.plotIndex });

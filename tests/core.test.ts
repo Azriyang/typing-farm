@@ -13,7 +13,7 @@ import { difficultyOf, shiftBand } from '../src/difficulty';
 import { BANDS } from '../src/words';
 import { getDef } from '../src/items';
 import { getLang, setLang, t, tr } from '../src/i18n';
-import { TILE, MAP_W, MAP_H, isBlockedTile, plotIndexOf, plotTileOf, buildScene } from '../src/world';
+import { TILE, MAP_W, MAP_H, PLOT_COUNT, isBlockedTile, plotIndexOf, plotTileOf, buildScene } from '../src/world';
 
 /* ---------------- 资源分档 ---------------- */
 
@@ -138,10 +138,15 @@ test('地图最外圈是灌木带，一定不可走', () => {
   }
 });
 
-test('耕地索引与格子坐标能互相换算', () => {
-  for (const i of [0, 1, 12, 40, 99]) {
+test('耕地索引与格子坐标能互相换算（B3：90 格全量往返）', () => {
+  eq(PLOT_COUNT, 90, '耕地总数 90');
+  const seen = new Set<string>();
+  for (let i = 0; i < PLOT_COUNT; i++) {
     const { tx, ty } = plotTileOf(i);
     eq(plotIndexOf(tx, ty), i, `第 ${i} 块地往返换算`);
+    const key = `${tx},${ty}`;
+    ok(!seen.has(key), `第 ${i} 块地坐标不重复`);
+    seen.add(key);
   }
 });
 

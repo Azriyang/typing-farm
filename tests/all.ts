@@ -8,6 +8,7 @@ import './minimap.test';
 import './chinese.test';
 import './engine.test';
 import './tools.test';
+import './farmland.test';
 import { report } from './harness';
 
 report();

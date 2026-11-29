@@ -16,5 +16,5 @@ test('17 个功能位：站格可站 + 正前方是家具', () => {
       ok(!!furnitureAt(scene as SceneId, f.tx, f.ty), `${scene} ${s.zh} 正前方 (${f.tx},${f.ty}) 是家具`);
     }
   }
-  eq(total, 21, '功能位总数 21（18 + 风车 3）');
+  eq(total, 22, '功能位总数 22（18 + 风车 3 + 婚礼 1）');
 });

@@ -76,8 +76,9 @@ export function resolveTarget(state: GameState, tx: number, ty: number): ActionI
     return base('cut', '割草', 'sickle', { nodeKey: node.key });
   }
 
-  // 2) 水面：钓鱼
+  // 2) 水面：B12 只允许固定钓位——站在钓位格、正前方是水面
   if (tileAt(tx, ty) === T.WATER) {
+    // 兼容保留：直接朝水面仍返回 fish（UI 提示会说明需站钓位）
     return base('fish', TOOLS.rod.actionLabel, 'rod');
   }
 

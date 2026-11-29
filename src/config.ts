@@ -122,6 +122,13 @@ export const CROPS: Record<CropId, CropDef> = {
     leaf: '#5a9a48', fruit: '#f5e07a', shape: 'flower', emoji: '🌼',
     season: 'autumn', kind: 'flower'
   },
+  // B15：小麦（G/天 22.9 是显式例外，价值在面粉/面包之后，别"修"它）
+  wheat: {
+    id: 'wheat', zh: '小麦', en: 'wheat',
+    days: 14, price: 160, seed: 120, yield: 2,
+    leaf: '#c8b45c', fruit: '#e8cc72', shape: 'long', emoji: '🌾',
+    season: 'spring'
+  },
   camellia: {
     id: 'camellia', zh: '山茶', en: 'camellia',
     days: 8, price: 45, seed: 70,
@@ -133,7 +140,7 @@ export const CROPS: Record<CropId, CropDef> = {
 /** 商店与图鉴顺序：按季节分组，同季按生长期从短到长，花卉排在每季末尾 */
 export const CROP_ORDER: CropId[] = [
   // 春
-  'turnip', 'onion', 'potato', 'strawberry', 'tulip',
+  'turnip', 'onion', 'potato', 'strawberry', 'wheat', 'tulip',
   // 夏
   'pepper', 'tomato', 'corn', 'melon', 'lily',
   // 秋

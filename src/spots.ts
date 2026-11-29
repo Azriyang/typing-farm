@@ -43,6 +43,11 @@ export const ROOM_SPOTS: Record<string, Spot[]> = {
     { tx: 16, ty: 4, dir: 'up', action: 'podium', zh: '讲台', daily: false },
     { tx: 22, ty: 11, dir: 'left', action: 'bookshelf', zh: '书架', daily: false }
   ],
+  mill: [
+    { tx: 12, ty: 3, dir: 'up', action: 'millLoad', zh: '上料·磨面粉', daily: false },
+    { tx: 12, ty: 8, dir: 'up', action: 'millTake', zh: '取粉', daily: false },
+    { tx: 10, ty: 12, dir: 'up', action: 'windGauge', zh: '风力牌', daily: false }
+  ],
   church: [
     { tx: 12, ty: 4, dir: 'up', action: 'pray', zh: '祭坛·祈祷', daily: true },
     { tx: 5, ty: 7, dir: 'up', action: 'pew', zh: '长椅', daily: false },

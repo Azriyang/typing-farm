@@ -22,8 +22,8 @@ test('新地图门与门前格可站', () => {
 
 // 附录 D 11：全场景连通性（可走 = 可达、孤立 0）
 test('场景连通：farm/town/forest/pasture 可走=可达、孤立 0', () => {
-  // B10：农场北山口打开后 farm 从 733 → 734；草场 229（岩石/野花为阻挡）
-  const expected: Record<string, number> = { farm: 734, town: 667, forest: 208, pasture: 229 };
+  // B10+B14：农场北山口 +1、温室外壳 -30 + 门 1 → 704；草场 229（岩石/野花为阻挡）
+  const expected: Record<string, number> = { farm: 704, town: 666, forest: 208, pasture: 229 };
   for (const id of ['farm', 'town', 'forest', 'pasture'] as const) {
     buildScene(id);
     const { w, h } = sceneSize(id);

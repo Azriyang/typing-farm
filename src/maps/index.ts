@@ -70,6 +70,7 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
       case 'R': case 'V': case 'X': return T.ROOF;
       case 'Q': return T.WATER;
       case 'd': return T.DOOR;
+      case 'M': return T.DOOR;   // 风车入口（镇子 (18,22)）
       case 'n': return T.HEDGE;   // 公告板：实体阻挡
     }
   }

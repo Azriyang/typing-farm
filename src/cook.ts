@@ -68,6 +68,16 @@ export const COOK_RECIPES: CookRecipe[] = [
     id: 'creamsoup', out: 'food.creamsoup',
     input: [{ id: 'craft.butter', qty: 1 }, { id: 'prod.milk', qty: 1 }, { id: 'crop.potato', qty: 1 }],
     stamina: 50, tier: 'deluxe'
+  },
+  {
+    id: 'bread', out: 'food.bread',
+    input: [{ id: 'craft.flour', qty: 1 }, { id: 'prod.egg', qty: 1 }],
+    stamina: 35, tier: 'nice'
+  },
+  {
+    id: 'cake', out: 'food.cake',
+    input: [{ id: 'craft.flour', qty: 1 }, { id: 'prod.egg', qty: 2 }, { id: 'prod.milk', qty: 1 }],
+    stamina: 55, tier: 'deluxe'
   }
 ];
 

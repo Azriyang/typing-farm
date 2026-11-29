@@ -794,7 +794,7 @@ function applyAction(p: Pending, perfect: boolean): void {
       // B9：复收作物首收按品质，再生收固定 1 星、单价 ×0.6（由 sellPrice 的 quality=1 体现）
       const isRegrow = !!def.regrow && (plot.harvests ?? 0) > 0;
       const q = isRegrow ? 1 : Math.min(5, plot.quality + (perfect ? 1 : 0) + fest.qualityBonus);
-      const harvestStack = Bag.makeStack(Bag.cropItemId(cropId), 1, q);
+      const harvestStack = Bag.makeStack(Bag.cropItemId(cropId), def.yield ?? 1, q);
       if (isRegrow) harvestStack.regrow = true;
       Bag.addToBag(state.bag, harvestStack);
       state.todayHarvest++;
@@ -1244,6 +1244,7 @@ function targetAtSafe(tx: number, ty: number) {
 /** 门：在农场走进建筑，在室内走回农场；在室外出口格按朝向切换场景 */
 function useDoor(tx: number, ty: number): void {
   const s = state.scene;
+  if (s === 'town' && tx === 18 && ty === 22) { enterScene('mill'); return; }
   if (s === 'farm') {
     if (tx === FARM_DOORS.house.tx && ty === FARM_DOORS.house.ty) { enterScene('house'); return; }
     if (tx === FARM_DOORS.coop.tx && ty === FARM_DOORS.coop.ty) { enterScene('coop'); return; }
@@ -1303,7 +1304,7 @@ function useLadder(tx: number, ty: number): void {
   }
 }
 
-function enterScene(id: 'house' | 'coop' | 'barn' | 'greenhouse'): void {
+function enterScene(id: 'house' | 'coop' | 'barn' | 'greenhouse' | 'mill'): void {
   state.scene = id;
   buildScene(id);
   applySeason(seasonOfDay(state.day));
@@ -1322,6 +1323,7 @@ function enterScene(id: 'house' | 'coop' | 'barn' | 'greenhouse'): void {
 
 function exitToFarm(): void {
   const from = state.scene === 'greenhouse' ? 'green' : state.scene as 'house' | 'coop' | 'barn';
+  if (state.scene === 'mill') { enterWorldScene('town', { tx: 18, ty: 23, dir: 'down' }); return; }
   state.scene = 'farm';
   buildScene('farm');
   // 恢复已解锁的耕地与动态阻挡（树/岩石）
@@ -1813,6 +1815,10 @@ function exitShop(): void {
 
 /* ---------------- 小镇店铺服务 ---------------- */
 
+/** B15：风力 = 晴3/雪2/雨1；时长 = 12 ÷ 风力 小时 */
+function windLevel(w: string): number { return w === 'sunny' ? 3 : w === 'snow' ? 2 : 1; }
+function windHours(w: string): number { return 12 / windLevel(w); }
+
 /** B6：功能位打字完成后的产出 */
 function applySpot(action: string, perfect: boolean): void {
   const c = { x: state.player.x, y: state.player.y };
@@ -1854,6 +1860,26 @@ function applySpot(action: string, perfect: boolean): void {
       UI.toast('和村民聊了聊', 'good');
       state.stats.chats++;
       break;
+    case 'millLoad': {
+      if (Bag.countInBag(state.bag, 'crop.wheat') < 3) { UI.toast('需要 3 份小麦才能磨面粉', 'bad'); return; }
+      const hours = windHours(state.weather);
+      Bag.removeFromBag(state.bag, 'crop.wheat', 3);
+      state.crafting = { recipeId: 'flour', quality: 1, doneAt: absoluteMinutes(state.day, state.time) + hours * 60, startDay: state.day };
+      UI.toast(`上料完成，${hours} 小时后有面粉`, 'good');
+      return;
+    }
+    case 'millTake': {
+      const job = state.crafting;
+      if (!job || job.recipeId !== 'flour' || absoluteMinutes(state.day, state.time) < job.doneAt) { UI.toast('面粉还没磨好', 'bad'); return; }
+      if (!Bag.canFit(state.bag, Bag.makeStack('craft.flour', 1))) { UI.toast('背包满了', 'bad'); return; }
+      Bag.addToBag(state.bag, Bag.makeStack('craft.flour', 1));
+      state.crafting = null;
+      UI.toast('取走了面粉', 'good');
+      return;
+    }
+    case 'windGauge':
+      UI.toast(`今日 ${windLevel(state.weather)} 级风 · 约 ${windHours(state.weather)} 小时磨好`, 'good');
+      return;
     case 'shelfA': case 'shelfB': case 'shelfC': case 'shelfD': case 'counter':
       openShop();
       return;

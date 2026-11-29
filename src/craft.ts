@@ -25,7 +25,7 @@ export interface CraftRecipe {
   /** 需要多少分钟游戏时间 */
   minutes: number;
   /** 分类，用于面板分组 */
-  group: 'dairy' | 'textile' | 'preserve';
+  group: 'dairy' | 'textile' | 'preserve' | 'mill';
 }
 
 export const CRAFT_RECIPES: CraftRecipe[] = [
@@ -63,13 +63,21 @@ export const CRAFT_RECIPES: CraftRecipe[] = [
     input: [{ id: 'crop.tomato', qty: 1 }],
     minutes: 180,
     group: 'preserve'
+  },
+  {
+    id: 'flour',
+    out: 'craft.flour',
+    input: [{ id: 'crop.wheat', qty: 3 }],
+    minutes: 240,
+    group: 'mill'
   }
 ];
 
 export const GROUP_LABEL: Record<CraftRecipe['group'], string> = {
   dairy: '🥛 乳制品',
   textile: '🧶 纺织品',
-  preserve: '🍯 保存食品'
+  preserve: '🍯 保存食品',
+  mill: '🌾 磨粉'
 };
 
 export function recipeById(id: string): CraftRecipe | null {

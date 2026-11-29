@@ -139,7 +139,8 @@ reg({ id: 'craft.cheese', kind: 'product', name: '奶酪', icon: '🧀', max: 99
 reg({ id: 'craft.butter', kind: 'product', name: '黄油', icon: '🧈', max: 99, desc: '2 份牛奶加工而成', price: 780 });
 reg({ id: 'craft.yarn', kind: 'product', name: '毛线', icon: '🪡', max: 99, desc: '羊毛纺成，将来可做衣服', price: 520 });
 reg({ id: 'craft.jam', kind: 'product', name: '草莓酱', icon: '🍓', max: 99, desc: '2 份草莓熬成', price: 1900 });
-reg({ id: 'craft.ketchup', kind: 'product', name: '番茄酱', icon: '🥫', max: 99, desc: '2 份番茄熬成', price: 880 });
+reg({ id: 'craft.ketchup', kind: 'product', name: '番茄酱', icon: '🥫', max: 99, desc: '1 份番茄熬成', price: 880 });
+reg({ id: 'craft.flour', kind: 'product', name: '面粉', icon: '🌾', max: 99, desc: '风车磨小麦成粉', price: 900 });
 
 /* ---------------- 料理（灶台产出，可吃可卖） ---------------- */
 
@@ -151,6 +152,8 @@ reg({ id: 'food.pasta', kind: 'food', name: '番茄意面', icon: '🍝', max: 9
 reg({ id: 'food.jamtoast', kind: 'food', name: '草莓酱吐司', icon: '🍞', max: 99, desc: '吃掉回 35 体力', price: 2950 });
 reg({ id: 'food.feast', kind: 'food', name: '丰收大餐', icon: '🍱', max: 99, desc: '吃掉回 60 体力', price: 3600 });
 reg({ id: 'food.creamsoup', kind: 'food', name: '奶油浓汤', icon: '🍜', max: 99, desc: '吃掉回 50 体力', price: 1630 });
+reg({ id: 'food.bread', kind: 'food', name: '面包', icon: '🍞', max: 99, desc: '吃掉回 35 体力', price: 1500 });
+reg({ id: 'food.cake', kind: 'food', name: '蛋糕', icon: '🎂', max: 99, desc: '吃掉回 55 体力', price: 1900 });
 
 /* ---------------- 查询 ---------------- */
 

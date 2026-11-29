@@ -23,7 +23,8 @@ export type CropId =
   | 'tulip'
   | 'lily'
   | 'daisy'
-  | 'camellia';
+  | 'camellia'
+  | 'wheat';   // B15：春播小麦，磨粉→面粉→面包/蛋糕
 
 export type ToolId = 'hoe' | 'can' | 'axe' | 'pick' | 'sickle' | 'rod';
 
@@ -58,6 +59,8 @@ export interface CropDef {
   greenhouseOnly?: boolean;
   /** B9：复收天数（收获后不清作物，只重置生长）；单次产量 1、单价 ×0.6 */
   regrow?: number;
+  /** B15：单次收获产量（默认 1；小麦为 2） */
+  yield?: number;
 }
 
 export interface Word {

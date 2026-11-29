@@ -30,9 +30,10 @@ export type ToolId = 'hoe' | 'can' | 'axe' | 'pick' | 'sickle' | 'rod';
 export type Dir = 'down' | 'up' | 'left' | 'right';
 export type Weather = 'sunny' | 'rain' | 'snow';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
-/** 场景：农场（室外）/ 住宅 / 鸡舍 / 牛棚 */
-export type SceneId = 'farm' | 'town' | 'forest'
-  | 'house' | 'coop' | 'barn' | 'mine' | 'tavern' | 'smith' | 'clinic' | 'school';
+/** 场景：室外（farm/town/forest/pasture）/ 矿洞 / 14 间室内 */
+export type SceneId = 'farm' | 'town' | 'forest' | 'pasture' | 'mill'
+  | 'house' | 'coop' | 'barn' | 'mine' | 'tavern' | 'smith' | 'clinic' | 'school'
+  | 'store' | 'church' | 'elder' | 'house2' | 'house3' | 'house4' | 'greenhouse';
 export type FruitShape = 'round' | 'long' | 'berry' | 'gourd' | 'root' | 'leafy' | 'flower';
 
 export interface CropDef {

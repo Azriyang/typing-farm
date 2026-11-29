@@ -64,53 +64,107 @@ export interface Furniture {
   scene: IndoorScene;
 }
 
-/** 家具按整个方块绘制（不是逐格拼），坐标是左上角 */
+/**
+ * B5：25×15 室内家具表。坐标按 R2 规则从 26 宽布局机械转换：
+ * 后墙 y=0..1 / 地板 y=2..13 / 前墙 y=14 / 侧墙 x=0..1 与 x=23..24，门 (12,14)。
+ * 家具全部贴墙摆放，不压 (12,13)/(12,14)，房间连通性由 tests/rooms.test.ts 保证。
+ */
 export const FURNITURE: Furniture[] = [
-  // 住宅
-  { kind: 'bed', tx: 18, ty: 7, w: 2, h: 3, scene: 'house' },
-  { kind: 'shelf', tx: 30, ty: 7, w: 2, h: 1, scene: 'house' },
-  { kind: 'table', tx: 21, ty: 10, w: 3, h: 2, scene: 'house' },
-  { kind: 'bench', tx: 27, ty: 12, w: 2, h: 1, scene: 'house' },
-  { kind: 'stove', tx: 30, ty: 13, w: 2, h: 1, scene: 'house' },
-  { kind: 'chest', tx: 18, ty: 14, w: 2, h: 1, scene: 'house' },
+  // 住宅·主角小屋（木）
+  { kind: 'bed', tx: 2, ty: 2, w: 4, h: 3, scene: 'house' },
+  { kind: 'shelf', tx: 2, ty: 11, w: 2, h: 1, scene: 'house' },
+  { kind: 'stove', tx: 19, ty: 2, w: 3, h: 2, scene: 'house' },
+  { kind: 'table', tx: 14, ty: 8, w: 3, h: 2, scene: 'house' },
+  { kind: 'chest', tx: 19, ty: 11, w: 2, h: 1, scene: 'house' },
+  { kind: 'bench', tx: 16, ty: 5, w: 2, h: 1, scene: 'house' },
+  { kind: 'rug', tx: 8, ty: 7, w: 4, h: 3, scene: 'house' },
 
-  // 酒馆：长吧台 + 酒桶 + 几张桌
-  { kind: 'counter', tx: 20, ty: 8, w: 6, h: 1, scene: 'tavern' },
-  { kind: 'barrel', tx: 18, ty: 7, w: 1, h: 1, scene: 'tavern' },
-  { kind: 'barrel', tx: 19, ty: 7, w: 1, h: 1, scene: 'tavern' },
-  { kind: 'table', tx: 22, ty: 12, w: 2, h: 1, scene: 'tavern' },
-  { kind: 'table', tx: 27, ty: 12, w: 2, h: 1, scene: 'tavern' },
-  { kind: 'stove', tx: 28, ty: 7, w: 2, h: 1, scene: 'tavern' },
+  // 酒馆（木）
+  { kind: 'counter', tx: 3, ty: 3, w: 10, h: 1, scene: 'tavern' },
+  { kind: 'barrel', tx: 17, ty: 2, w: 2, h: 2, scene: 'tavern' },
+  { kind: 'barrel', tx: 20, ty: 2, w: 2, h: 2, scene: 'tavern' },
+  { kind: 'table', tx: 4, ty: 7, w: 2, h: 2, scene: 'tavern' },
+  { kind: 'table', tx: 9, ty: 7, w: 2, h: 2, scene: 'tavern' },
+  { kind: 'table', tx: 15, ty: 7, w: 2, h: 2, scene: 'tavern' },
+  { kind: 'stove', tx: 20, ty: 7, w: 2, h: 1, scene: 'tavern' },
 
-  // 铁匠铺：炉子 + 铁砧 + 水桶
-  { kind: 'forge', tx: 19, ty: 8, w: 2, h: 1, scene: 'smith' },
-  { kind: 'anvil', tx: 24, ty: 8, w: 1, h: 1, scene: 'smith' },
-  { kind: 'barrel', tx: 28, ty: 12, w: 1, h: 1, scene: 'smith' },
-  { kind: 'table', tx: 20, ty: 12, w: 2, h: 1, scene: 'smith' },
+  // 铁匠铺（石）
+  { kind: 'forge', tx: 2, ty: 2, w: 3, h: 3, scene: 'smith' },
+  { kind: 'anvil', tx: 7, ty: 2, w: 3, h: 2, scene: 'smith' },
+  { kind: 'table', tx: 11, ty: 2, w: 4, h: 2, scene: 'smith' },
+  { kind: 'barrel', tx: 18, ty: 2, w: 2, h: 2, scene: 'smith' },
+  { kind: 'shelf', tx: 2, ty: 11, w: 3, h: 1, scene: 'smith' },
+  { kind: 'chest', tx: 19, ty: 11, w: 2, h: 1, scene: 'smith' },
 
-  // 诊所：两张病床 + 药柜
-  { kind: 'bed', tx: 18, ty: 8, w: 2, h: 2, scene: 'clinic' },
-  { kind: 'bed', tx: 27, ty: 8, w: 2, h: 2, scene: 'clinic' },
-  { kind: 'shelf', tx: 23, ty: 7, w: 2, h: 1, scene: 'clinic' },
-  { kind: 'table', tx: 22, ty: 12, w: 2, h: 1, scene: 'clinic' },
+  // 诊所（木）
+  { kind: 'bed', tx: 2, ty: 2, w: 4, h: 3, scene: 'clinic' },
+  { kind: 'bed', tx: 2, ty: 7, w: 4, h: 3, scene: 'clinic' },
+  { kind: 'shelf', tx: 19, ty: 2, w: 3, h: 1, scene: 'clinic' },
+  { kind: 'table', tx: 10, ty: 5, w: 4, h: 2, scene: 'clinic' },
+  { kind: 'bench', tx: 16, ty: 10, w: 1, h: 1, scene: 'clinic' },
+  { kind: 'bench', tx: 19, ty: 10, w: 1, h: 1, scene: 'clinic' },
 
-  // 学堂：黑板 + 课桌 + 书架
-  { kind: 'blackboard', tx: 19, ty: 7, w: 7, h: 1, scene: 'school' },
-  { kind: 'table', tx: 19, ty: 11, w: 2, h: 1, scene: 'school' },
-  { kind: 'table', tx: 23, ty: 11, w: 2, h: 1, scene: 'school' },
-  { kind: 'table', tx: 27, ty: 11, w: 2, h: 1, scene: 'school' },
-  { kind: 'shelf', tx: 29, ty: 7, w: 2, h: 1, scene: 'school' },
-  { kind: 'rug', tx: 21, ty: 10, w: 4, h: 3, scene: 'house' },
-  // 鸡舍
-  { kind: 'nest', tx: 19, ty: 7, w: 3, h: 1, scene: 'coop' },
-  { kind: 'trough', tx: 19, ty: 11, w: 4, h: 1, scene: 'coop' },
-  { kind: 'hay', tx: 28, ty: 12, w: 1, h: 2, scene: 'coop' },
-  // 牛棚
-  { kind: 'trough', tx: 17, ty: 7, w: 6, h: 1, scene: 'barn' },
-  { kind: 'trough', tx: 27, ty: 7, w: 6, h: 1, scene: 'barn' },
-  { kind: 'hay', tx: 16, ty: 13, w: 3, h: 2, scene: 'barn' },
-  { kind: 'hay', tx: 31, ty: 14, w: 2, h: 1, scene: 'barn' },
-  { kind: 'rug', tx: 22, ty: 10, w: 9, h: 4, scene: 'barn' }
+  // 学堂（木）
+  { kind: 'blackboard', tx: 3, ty: 2, w: 10, h: 1, scene: 'school' },
+  { kind: 'table', tx: 15, ty: 2, w: 4, h: 2, scene: 'school' },
+  { kind: 'table', tx: 3, ty: 6, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 6, ty: 6, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 9, ty: 6, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 12, ty: 6, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 15, ty: 6, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 3, ty: 9, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 6, ty: 9, w: 2, h: 1, scene: 'school' },
+  { kind: 'table', tx: 9, ty: 9, w: 2, h: 1, scene: 'school' },
+  { kind: 'shelf', tx: 20, ty: 11, w: 2, h: 1, scene: 'school' },
+
+  // 杂货店（木）：4 组货架 + 柜台 + 货箱
+  { kind: 'shelf', tx: 2, ty: 2, w: 6, h: 1, scene: 'store' },
+  { kind: 'shelf', tx: 10, ty: 2, w: 4, h: 1, scene: 'store' },
+  { kind: 'shelf', tx: 15, ty: 2, w: 4, h: 1, scene: 'store' },
+  { kind: 'shelf', tx: 20, ty: 2, w: 3, h: 1, scene: 'store' },
+  { kind: 'counter', tx: 4, ty: 8, w: 12, h: 1, scene: 'store' },
+  { kind: 'chest', tx: 2, ty: 11, w: 2, h: 2, scene: 'store' },
+  { kind: 'chest', tx: 19, ty: 11, w: 2, h: 2, scene: 'store' },
+
+  // 教堂（石）：祭坛 + 长椅 + 侧廊
+  { kind: 'table', tx: 10, ty: 2, w: 5, h: 2, scene: 'church' },
+  { kind: 'bench', tx: 3, ty: 6, w: 7, h: 1, scene: 'church' },
+  { kind: 'bench', tx: 15, ty: 6, w: 7, h: 1, scene: 'church' },
+  { kind: 'bench', tx: 3, ty: 9, w: 7, h: 1, scene: 'church' },
+  { kind: 'bench', tx: 15, ty: 9, w: 7, h: 1, scene: 'church' },
+  { kind: 'shelf', tx: 19, ty: 2, w: 3, h: 1, scene: 'church' },
+
+  // 鸡舍（夯土）
+  { kind: 'nest', tx: 2, ty: 2, w: 4, h: 2, scene: 'coop' },
+  { kind: 'trough', tx: 14, ty: 2, w: 7, h: 1, scene: 'coop' },
+  { kind: 'nest', tx: 2, ty: 9, w: 3, h: 1, scene: 'coop' },
+  { kind: 'nest', tx: 7, ty: 9, w: 3, h: 1, scene: 'coop' },
+  { kind: 'hay', tx: 2, ty: 12, w: 2, h: 1, scene: 'coop' },
+
+  // 牛棚（夯土）
+  { kind: 'trough', tx: 2, ty: 2, w: 8, h: 1, scene: 'barn' },
+  { kind: 'trough', tx: 14, ty: 2, w: 8, h: 1, scene: 'barn' },
+  { kind: 'hay', tx: 2, ty: 11, w: 3, h: 2, scene: 'barn' },
+  { kind: 'hay', tx: 19, ty: 11, w: 3, h: 2, scene: 'barn' },
+  { kind: 'rug', tx: 8, ty: 7, w: 6, h: 3, scene: 'barn' },
+
+  // 村长家（木）
+  { kind: 'bed', tx: 2, ty: 2, w: 4, h: 3, scene: 'elder' },
+  { kind: 'chest', tx: 8, ty: 2, w: 3, h: 1, scene: 'elder' },
+  { kind: 'table', tx: 12, ty: 2, w: 5, h: 2, scene: 'elder' },
+  { kind: 'shelf', tx: 19, ty: 2, w: 2, h: 3, scene: 'elder' },
+  { kind: 'stove', tx: 2, ty: 8, w: 3, h: 2, scene: 'elder' },
+  { kind: 'bench', tx: 16, ty: 8, w: 1, h: 1, scene: 'elder' },
+  { kind: 'table', tx: 16, ty: 11, w: 3, h: 2, scene: 'elder' },
+
+  // 民居 ×3（住宅简化版）
+  ...(['house2', 'house3', 'house4'] as const).flatMap((s) => [
+    { kind: 'bed' as const, tx: 2, ty: 2, w: 4, h: 3, scene: s },
+    { kind: 'shelf' as const, tx: 2, ty: 11, w: 2, h: 1, scene: s },
+    { kind: 'stove' as const, tx: 19, ty: 2, w: 3, h: 2, scene: s },
+    { kind: 'table' as const, tx: 14, ty: 8, w: 3, h: 2, scene: s },
+    { kind: 'chest' as const, tx: 19, ty: 11, w: 2, h: 1, scene: s }
+  ])
 ];
 
 export function furnitureAt(scene: SceneId, tx: number, ty: number): Furniture | null {
@@ -296,20 +350,30 @@ export const OBJECTS: WorldObject[] = [
  * 每个场景的地形尺寸（B2 纯重构：当前全部沿用旧 70×22，逐格行为不变；
  * B3 才会把 farm/town 改成 40×30、forest 改成 24×18）。
  */
+/** B5：室内 25×15（一屋一屏，相机锁定）；mine 仍是旧 70×22，等 B11 改程序化 */
+const INDOOR_SIZE = { w: 25, h: 15 };
 export const SCENE_SIZE: Record<SceneId, { w: number; h: number }> = {
   // B3：新地图尺寸（来自 docs/maps/*.txt）
   farm: { w: 40, h: 30 },
   town: { w: 40, h: 30 },
   forest: { w: 24, h: 18 },
-  // 室内仍用旧尺寸，等 B5 改 25×15
-  house: { w: MAP_W, h: MAP_H },
-  coop: { w: MAP_W, h: MAP_H },
-  barn: { w: MAP_W, h: MAP_H },
-  mine: { w: MAP_W, h: MAP_H },
-  tavern: { w: MAP_W, h: MAP_H },
-  smith: { w: MAP_W, h: MAP_H },
-  clinic: { w: MAP_W, h: MAP_H },
-  school: { w: MAP_W, h: MAP_H }
+  pasture: { w: 24, h: 18 },
+  mill: INDOOR_SIZE,
+  house: INDOOR_SIZE,
+  coop: INDOOR_SIZE,
+  barn: INDOOR_SIZE,
+  tavern: INDOOR_SIZE,
+  smith: INDOOR_SIZE,
+  clinic: INDOOR_SIZE,
+  school: INDOOR_SIZE,
+  store: INDOOR_SIZE,
+  church: INDOOR_SIZE,
+  elder: INDOOR_SIZE,
+  house2: INDOOR_SIZE,
+  house3: INDOOR_SIZE,
+  house4: INDOOR_SIZE,
+  greenhouse: INDOOR_SIZE,
+  mine: { w: MAP_W, h: MAP_H }
 };
 
 /** 取当前（或指定）场景尺寸 */
@@ -374,59 +438,41 @@ export interface Room {
 
 /* ---------------- 室内 ---------------- */
 
-/** 可进入的室内场景 */
-export type IndoorScene = 'house' | 'coop' | 'barn' | 'tavern' | 'smith' | 'clinic' | 'school';
+/** B5：可进入的室内场景（12 间）+ 温室/风车（B14/B15） */
+export type IndoorScene = 'house' | 'coop' | 'barn' | 'tavern' | 'smith' | 'clinic' | 'school'
+  | 'store' | 'church' | 'elder' | 'house2' | 'house3' | 'house4' | 'greenhouse' | 'mill';
 
 /** 小镇店铺场景（进店时店主会出现在柜台后） */
-export const SHOP_SCENES: IndoorScene[] = ['tavern', 'smith', 'clinic', 'school'];
+export const SHOP_SCENES: IndoorScene[] = ['tavern', 'smith', 'clinic', 'school', 'store'];
 
 export function isShopScene(id: string): boolean {
   return (SHOP_SCENES as string[]).includes(id);
 }
 
+/**
+ * B5：12 间室内 + 温室/风车，统一 25×15：
+ * 后墙 y=0..1 / 地板 y=2..13 / 前墙 y=14 / 侧墙 x=0..1、x=23..24；
+ * 门 (12,14)，进门落点 (12,13)，朝向 up。
+ */
+function room(floor: TileId): Room {
+  return { x0: 0, y0: 0, x1: 24, y1: 14, floor, door: { tx: 12, ty: 14 }, spawn: { tx: 12, ty: 13, dir: 'up' } };
+}
 export const ROOMS: Record<IndoorScene, Room> = {
-  house: {
-    x0: 17, y0: 6, x1: 32, y1: 15,
-    floor: T.FLOOR,
-    door: { tx: 24, ty: 16 },
-    spawn: { tx: 24, ty: 15, dir: 'up' }
-  },
-  coop: {
-    x0: 17, y0: 6, x1: 30, y1: 15,
-    floor: T.FLOOR_STONE,
-    door: { tx: 23, ty: 16 },
-    spawn: { tx: 23, ty: 15, dir: 'up' }
-  },
-  barn: {
-    x0: 15, y0: 5, x1: 34, y1: 16,
-    floor: T.FLOOR_STONE,
-    door: { tx: 24, ty: 17 },
-    spawn: { tx: 24, ty: 16, dir: 'up' }
-  },
-  tavern: {
-    x0: 16, y0: 6, x1: 31, y1: 15,
-    floor: T.FLOOR,
-    door: { tx: 23, ty: 16 },
-    spawn: { tx: 23, ty: 15, dir: 'up' }
-  },
-  smith: {
-    x0: 17, y0: 6, x1: 30, y1: 14,
-    floor: T.FLOOR_STONE,
-    door: { tx: 23, ty: 15 },
-    spawn: { tx: 23, ty: 14, dir: 'up' }
-  },
-  clinic: {
-    x0: 17, y0: 6, x1: 30, y1: 14,
-    floor: T.FLOOR_STONE,
-    door: { tx: 23, ty: 15 },
-    spawn: { tx: 23, ty: 14, dir: 'up' }
-  },
-  school: {
-    x0: 16, y0: 6, x1: 31, y1: 15,
-    floor: T.FLOOR,
-    door: { tx: 23, ty: 16 },
-    spawn: { tx: 23, ty: 15, dir: 'up' }
-  }
+  house: room(T.FLOOR),
+  coop: room(T.FLOOR_STONE),
+  barn: room(T.FLOOR_STONE),
+  tavern: room(T.FLOOR),
+  smith: room(T.FLOOR_STONE),
+  clinic: room(T.FLOOR),
+  school: room(T.FLOOR),
+  store: room(T.FLOOR),
+  church: room(T.FLOOR_STONE),
+  elder: room(T.FLOOR),
+  house2: room(T.FLOOR),
+  house3: room(T.FLOOR),
+  house4: room(T.FLOOR),
+  greenhouse: room(T.FLOOR),
+  mill: room(T.FLOOR_STONE)
 };
 
 /** 农场建筑门位置（B3：坐标来自 farm-40x30.txt；house/coop/barn 门内格，green 温室预留） */
@@ -531,7 +577,7 @@ export function getScene(): SceneId {
   return scene;
 }
 export function isIndoor(s: SceneId = scene): boolean {
-  return !['farm', 'town', 'forest'].includes(s);
+  return !['farm', 'town', 'forest', 'pasture'].includes(s);
 }
 
 /* ---------------- 地图生成 ---------------- */
@@ -541,24 +587,23 @@ export function buildScene(id: SceneId): void {
   scene = id;
   dynamicBlocked.clear();
 
-  // B3：farm/town/forest 从 ASCII 地图铺设（数据文件是唯一事实源）
-  if (id === 'farm' || id === 'town' || id === 'forest') {
-    const raw = SCENE_MAP_TEXT[id];
-    if (raw) {
-      const map = parseMap(raw);
-      const { w, h } = SCENE_SIZE[id];
-      if (map.w !== w || map.h !== h) {
-        throw new Error(`地图尺寸不符：${id} 数据 ${map.w}×${map.h}，声明 ${w}×${h}`);
-      }
-      const t = terrainOf();
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          t[idx(x, y)] = charToTile(map.rows[y][x], id);
-        }
-      }
-      // 旧地形生成函数保留但不再调用（施工单回滚要求，下个提交可删）
-      return;
+  // B3/B15：从 ASCII 地图铺设（数据文件是唯一事实源）
+  const mapId = id === 'mill' ? 'windmill' : id;
+  if (SCENE_MAP_TEXT[mapId]) {
+    const raw = SCENE_MAP_TEXT[mapId];
+    const map = parseMap(raw);
+    const { w, h } = SCENE_SIZE[id];
+    if (map.w !== w || map.h !== h) {
+      throw new Error(`地图尺寸不符：${id} 数据 ${map.w}×${map.h}，声明 ${w}×${h}`);
     }
+    const t = terrainOf();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        t[idx(x, y)] = charToTile(map.rows[y][x], mapId);
+      }
+    }
+    // 旧地形生成函数保留但不再调用（施工单回滚要求，下个提交可删）
+    return;
   }
 
   if (id === 'farm') { buildFarmTerrain(); return; }

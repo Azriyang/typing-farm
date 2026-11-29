@@ -9,6 +9,7 @@ import './chinese.test';
 import './engine.test';
 import './tools.test';
 import './farmland.test';
+import './rooms.test';
 import { report } from './harness';
 
 report();

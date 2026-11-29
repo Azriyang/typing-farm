@@ -467,7 +467,7 @@ function normalizeState(s: GameState): void {
   // B3：耕地不再需要购买，farmUnlocked 保留但恒为 3（全部可用）
   s.farmUnlocked = 3;
   // 用户要求"存档无需迁移"：只接受已知场景，其余（含旧坐标档）一律回农场入口
-  const VALID_SCENES: SceneId[] = ['farm', 'town', 'forest', 'house', 'coop', 'barn', 'mine', 'tavern', 'smith', 'clinic', 'school'];
+  const VALID_SCENES: SceneId[] = ['farm', 'town', 'forest', 'pasture', 'mill', 'house', 'coop', 'barn', 'mine', 'tavern', 'smith', 'clinic', 'school', 'store', 'church', 'elder', 'house2', 'house3', 'house4', 'greenhouse'];
   if (!VALID_SCENES.includes(s.scene)) s.scene = 'farm';
   if (s.difficulty !== 'easy' && s.difficulty !== 'hard') s.difficulty = 'normal';
   // 旧档没有加工台字段

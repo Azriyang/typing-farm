@@ -1,0 +1,20 @@
+    0    0    1    1    2   
+    0    5    0    5    0   
+ 0  tttttttttttt%%%%tttttttt
+ 1  tttttttttttt%uu%tttttttt
+ 2  tt,,,,,,ttt,,..,,,,ttttt
+ 3  tt,,t,,,,,,,,..,,,tttttt
+ 4  tt,t,,,t,,,,,..,,ttttttt
+ 5  tt,t,,,,t,t,C..C,,tttttt
+ 6  tt,,t,tt,,,,,..,,,,tt,tt
+ 7  tt,,tttt,t,,,..,,,,t,,tt
+ 8  tt,t,,t,,,,....,,,,,,,tt
+ 9  tt,tt,,,,,,....,,,tt,,tt
+10  tt,,tt,,,,,..,,,,,ttt,tt
+11  tt,,,tt,t,,..U,t,,ttt,tt
+12  tt,t,tt,,,,..,,,,,tt,,tt
+13  tt,t,,t,,,B..,,,,t,ttttt
+14  tt,,,,,,,,,..,,tt,,,,ttt
+15  tt,t,t,,t,,..,,,,,t,,,tt
+16  ttttttttttt..ttttttttttt
+17  ttttttttttt>>ttttttttttt

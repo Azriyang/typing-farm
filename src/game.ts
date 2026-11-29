@@ -3838,12 +3838,40 @@ function frame(ts: number): void {
   requestAnimationFrame(frame);
 }
 
+/** 设置面板：打开时把收纳的按钮移进弹窗，关闭时移回隐藏容器（保留事件监听） */
+function openSettingsPanel(): void {
+  UI.showModal(
+    '⚙️ 设置',
+    `<p class="dim"><b>打字模式</b>：英文打单词 / 中文打句子（需用中文输入法），点下面绿色按钮切换。</p>
+     <p class="dim">词库、存档、AI、玩法、语言、音效也都在下面。</p>
+     <div class="settings-grid" id="settings-grid"></div>`,
+    [{ label: '关闭', cls: 'ghost', onClick: () => { restoreSettingsTools(); UI.hideModal(); } }]
+  );
+  const grid = document.getElementById('settings-grid');
+  const tools = document.getElementById('settings-tools');
+  if (grid && tools) {
+    // 把按钮节点搬进弹窗（事件监听跟着节点走，不会丢）
+    while (tools.firstChild) grid.appendChild(tools.firstChild);
+  }
+}
+
+/** 把设置工具按钮搬回隐藏容器（每次打开设置或点其中按钮前调用） */
+function restoreSettingsTools(): void {
+  const tools = document.getElementById('settings-tools');
+  const grid = document.getElementById('settings-grid');
+  if (!tools || !grid) return;
+  while (grid.firstChild) tools.appendChild(grid.firstChild);
+  tools.classList.add('hidden');
+}
+
 /** 更新模式切换按钮的显示文字 */
 function updateModeButton(): void {
   const btn = document.getElementById('btn-mode');
   if (!btn) return;
   const zh = state.typingMode === 'zh';
-  btn.textContent = zh ? '🀄 中文' : '🔤 英文';
+  btn.textContent = zh
+    ? t('🀄 中文 · 点切英文', '🀄 Chinese · click for EN')
+    : t('🔤 英文 · 点切中文', '🔤 English · click for 中文');
   btn.title = zh ? t('当前：中文打字（点切英文）', 'Chinese typing (click for English)')
                  : t('当前：英文打字（点切中文）', 'English typing (click for Chinese)');
 }
@@ -3867,7 +3895,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (!running) return;
 
   if (UI.isModalOpen()) {
-    if (e.code === 'Escape') UI.hideModal();
+    if (e.code === 'Escape') { restoreSettingsTools(); UI.hideModal(); }
     return;
   }
 
@@ -4211,6 +4239,15 @@ export function boot(): void {
       ime.value = '';
     });
   }
+
+  // 设置按钮：展开收纳的顶栏功能
+  document.getElementById('btn-settings')?.addEventListener('click', () => openSettingsPanel());
+  // 点设置面板里的工具按钮后，延迟把节点搬回容器：
+  // 用 setTimeout 是为了让按钮自己的 click handler 先跑完（同步移除目标会中断事件传播）
+  document.addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest('#settings-grid')) setTimeout(restoreSettingsTools, 0);
+  });
 
   // 模式切换按钮：英文单词 ↔ 中文句子
   document.getElementById('btn-mode')?.addEventListener('click', () => {

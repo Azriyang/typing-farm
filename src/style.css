@@ -549,6 +549,16 @@ html, body {
   color: #8a5a2b;
 }
 .m-body .dim { color: var(--ink-soft); font-size: 12.5px; }
+
+/* 设置面板里的功能按钮网格 */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 12px 0 6px;
+}
+.settings-grid .btn { width: 100%; }
+#settings-tools.hidden { display: none; }
 .m-body h3 { font-size: 14px; margin: 14px 0 8px; color: var(--wood-dark); }
 .m-body ul { padding-left: 20px; }
 .m-body li { margin-bottom: 4px; }

@@ -201,31 +201,32 @@ def build_farm():
     fill(13, 8, 26, 9, '=')
 
     fill(15, 2, 24, 7, 'H'); put(19, 7, 'D')
-    fill(4, 2, 10, 6, 'B'); put(7, 6, 'b')
-    fill(28, 2, 34, 6, 'C'); put(31, 6, 'c')
+    fill(4, 2, 10, 5, 'B'); put(7, 5, 'b')
+    fill(28, 2, 34, 5, 'C'); put(31, 5, 'c')
 
+    # 畜舍围栏：上下各留一个开口，门 → 院子 → 主路三级连通
     for x in range(3, 12):
-        put(x, 7, '+'); put(x, 9, '+')
-    for y in range(7, 10):
+        put(x, 6, '+'); put(x, 9, '+')
+    for y in range(6, 10):
         put(3, y, '+'); put(11, y, '+')
     for x in range(4, 11):
-        put(x, 8, ',')
-    put(7, 7, ','); put(7, 9, ',')
+        put(x, 7, ','); put(x, 8, ',')
+    put(7, 6, ','); put(7, 9, ',')
 
     for x in range(27, 36):
-        put(x, 7, '+'); put(x, 9, '+')
-    for y in range(7, 10):
+        put(x, 6, '+'); put(x, 9, '+')
+    for y in range(6, 10):
         put(27, y, '+'); put(35, y, '+')
     for x in range(28, 35):
-        put(x, 8, ',')
-    put(31, 7, ','); put(31, 9, ',')
+        put(x, 7, ','); put(x, 8, ',')
+    put(31, 6, ','); put(31, 9, ',')
 
     fill(13, 12, 18, 14, 'f')    # A 新手田 6x3 = 18
     fill(5, 13, 10, 18, 'f')     # B 主田   6x6 = 36
     fill(25, 13, 30, 18, 'f')    # C 东田   6x6 = 36
 
     fill(33, 13, 36, 17, 'M'); put(34, 17, 'w')
-    fill(13, 23, 16, 25, 'P'); put(14, 25, 'p')
+    fill(13, 17, 16, 19, 'P'); put(14, 19, 'p')
 
     fill(4, 23, 11, 27, '~')
     for cx, cy in ((4, 23), (11, 23), (4, 27), (11, 27)):
@@ -277,21 +278,20 @@ def build_town():
     for y in range(2, TH - 1):
         put(0, y, 't'); put(1, y, 't'); put(TW - 2, y, 't'); put(TW - 1, y, 't')
 
+    # 三条路：纵轴 + 北街 + 南街；所有门一律开在南墙
     fill(15, 2, 16, 24, '.')
     fill(2, 11, 29, 12, '.')
+    fill(2, 21, 29, 22, '.')
     fill(9, 8, 22, 15, '=')
 
     fill(4, 4, 9, 7, 'G'); put(6, 7, 'd')
     fill(22, 4, 27, 7, 'F'); put(24, 7, 'd')
-    fill(4, 16, 9, 20, 'K'); put(6, 16, 'd')
-    fill(22, 16, 27, 20, 'I'); put(24, 16, 'd')
+    fill(4, 16, 9, 20, 'K'); put(6, 20, 'd')
+    fill(22, 16, 27, 20, 'I'); put(24, 20, 'd')
     fill(11, 2, 14, 5, 'R'); put(12, 5, 'd')
     fill(17, 2, 20, 5, 'R'); put(18, 5, 'd')
 
     for y in (8, 9, 10):
-        put(6, y, '.')
-        put(24, y, '.')
-    for y in (13, 14, 15):
         put(6, y, '.')
         put(24, y, '.')
     put(12, 6, '.'); put(12, 7, '.')
@@ -299,15 +299,10 @@ def build_town():
 
     fill(12, 9, 13, 10, 'Q')
 
-    fill(26, 9, 29, 13, '~')
-    for y in range(8, 15):
-        for x in range(25, 31):
-            if g[y][x] != '~':
-                continue
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = x + dx, y + dy
-                if 0 <= nx < TW and 0 <= ny < TH and g[ny][nx] == ',':
-                    g[ny][nx] = '_'
+    # 东侧小公园：树 + 花坛，避开十字路（水的代价太高，镇子只保留广场喷泉）
+    for tx, ty in ((28, 8), (30, 8), (29, 9), (28, 14), (30, 13), (29, 15)):
+        put(tx, ty, 't')
+    put(28, 13, 'g'); put(28, 15, 'g')
 
     put(20, 14, 'n')
     put(10, 14, 'g'); put(11, 14, 'g')
@@ -322,15 +317,15 @@ def build_town():
 
 # ---------------------------------------------------------------- 分区索引
 ZONES_FARM = [
-    ("A", 19, 4, "住宅 + 信箱/出货/水井", "13..26, 8..9"),
-    ("B", 7, 4, "畜舍 + 围栏", "4..10, 2..6"),
-    ("C", 31, 4, "鸡舍 + 围栏", "28..34, 2..6"),
+    ("A", 19, 4, "住宅 + 信箱/出货/水井", "15..24, 2..7"),
+    ("B", 7, 3, "畜舍 + 围栏院子", "4..10, 2..9"),
+    ("C", 31, 3, "鸡舍 + 围栏院子", "28..34, 2..9"),
     ("D", 15, 13, "新手田 18 格", "13..18, 12..14"),
     ("E", 7, 15, "主田 36 格", "5..10, 13..18"),
     ("F", 27, 15, "东田 36 格", "25..30, 13..18"),
     ("G", 34, 14, "风车", "33..36, 13..17"),
     ("H", 7, 25, "池塘（钓鱼）", "4..11, 23..27"),
-    ("I", 14, 24, "加工棚", "13..16, 23..25"),
+    ("I", 14, 18, "加工棚", "13..16, 17..19"),
     ("J", 28, 24, "果园", "24..32, 23..27"),
     ("K", 19, 27, "南门 → 镇子", "19..20, 28"),
 ]
@@ -342,7 +337,7 @@ ZONES_TOWN = [
     ("E", 18, 3, "民居二", "17..20, 2..5"),
     ("F", 6, 18, "诊所", "4..9, 16..20"),
     ("G", 24, 18, "酒馆", "22..27, 16..20"),
-    ("H", 27, 11, "池塘 + 长椅", "26..29, 9..13"),
+    ("H", 29, 12, "东侧小公园", "28..30, 8..15"),
     ("I", 15, 23, "南门 → 农场", "15..16, 25"),
     ("J", 15, 2, "北门 → 山林/矿洞", "15..16, 0..1"),
 ]
@@ -563,6 +558,59 @@ ROUTE_FARM = [
 ROUTE_TOWN = []
 
 
+WALK = set(',.=_' + 'Dbcdwp>^')
+
+
+def walkable(ch):
+    return ch in WALK
+
+
+def validate(grid, name, start):
+    W, H = len(grid[0]), len(grid)
+    assert walkable(grid[start[1]][start[0]]), f"{name}: 起点不可站立 {start}"
+    seen = {start}
+    q = [start]
+    while q:
+        x, y = q.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in seen \
+                    and walkable(grid[ny][nx]):
+                seen.add((nx, ny))
+                q.append((nx, ny))
+
+    allw = {(x, y) for y in range(H) for x in range(W) if walkable(grid[y][x])}
+    unreachable = sorted(allw - seen)
+
+    print(f"\n=== 校验 {name} {W}x{H} ===")
+    print(f"可站立格 {len(allw)}，从 {start} 可达 {len(seen)}，不可达 {len(unreachable)}")
+    if unreachable:
+        print("  不可达：", unreachable[:20], "..." if len(unreachable) > 20 else "")
+
+    # 门 → 门前格
+    bad = []
+    for y in range(H):
+        for x in range(W):
+            if grid[y][x] not in DOOR_CHARS:
+                continue
+            fronts = [(x + dx, y + dy) for dx, dy in ((0, 1), (1, 0), (-1, 0), (0, -1))
+                      if 0 <= x + dx < W and 0 <= y + dy < H
+                      and walkable(grid[y + dy][x + dx]) and (x + dx, y + dy) in seen]
+            tag = "OK " if fronts else "死门"
+            if not fronts:
+                bad.append((x, y))
+            print(f"  {tag} 门({x},{y}) '{grid[y][x]}' → 门前 {fronts[0] if fronts else '无'}")
+    print(f"死门数量：{len(bad)}")
+
+    cnt = {}
+    for y in range(H):
+        for x in range(W):
+            cnt[grid[y][x]] = cnt.get(grid[y][x], 0) + 1
+    print("格子统计：", {k: v for k, v in sorted(cnt.items()) if k != ','})
+    print("草地格：", cnt.get(',', 0))
+    return seen, unreachable, bad
+
+
 # ---------------------------------------------------------------- ASCII
 def ascii_dump(grid, name):
     W, H = len(grid[0]), len(grid)
@@ -582,6 +630,8 @@ if __name__ == "__main__":
     town = build_town()
     ascii_dump(farm, "farm-ascii.txt")
     ascii_dump(town, "town-ascii.txt")
+    validate(farm, "农场", (19, 9))
+    validate(town, "镇子", (15, 12))
 
     render(farm, ZONES_FARM,
            "农场 · 40 × 30 格", "示意图：非游戏内渲染；格坐标 = 列 x, 行 y（左上角为 0,0）",

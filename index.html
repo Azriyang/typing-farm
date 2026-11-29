@@ -21,14 +21,21 @@
     <div class="stat"><span class="ico" id="hud-weather-ico">☀️</span><b id="hud-weather">晴</b></div>
     <div class="stat coin"><span class="ico">🪙</span><b id="hud-coins">0</b></div>
     <div class="spacer"></div>
-    <button class="btn ghost" id="btn-words" data-en="📖 Words">📖 词库</button>
+    <!-- 高频操作留顶栏，其余收进设置面板，避免按钮挤出屏幕 -->
     <button class="btn ghost" id="btn-bag">🎒 <span data-en="Bag">背包</span> <span class="kbd">Tab</span></button>
+    <button class="btn ghost" id="btn-settings" title="设置 / Settings">⚙️ <span data-en="Settings">设置</span></button>
+  </header>
+
+  <!-- 设置面板收纳的按钮：平时藏在 DOM 里，打开设置时移进弹窗（保留事件监听） -->
+  <div id="settings-tools" class="hidden">
+    <button class="btn ghost" id="btn-words" data-en="📖 Words">📖 词库</button>
     <button class="btn ghost" id="btn-save" data-en="💾 Save">💾 存档</button>
     <button class="btn ghost" id="btn-ai">🤖 AI</button>
-      <button class="btn ghost" id="btn-help" data-en="❓ How to play">❓ 玩法</button>
-    <button class="btn ghost" id="btn-mode" title="切换打字模式">🔤 英文</button>
-    <button class="btn ghost" id="btn-lang" title="Language / 语言">EN</button>`n    <button class="btn icon" id="btn-sound" title="音效开关" data-en-title="Sound on/off">🔊</button>
-  </header>
+    <button class="btn ghost" id="btn-help" data-en="❓ How to play">❓ 玩法</button>
+    <button class="btn green" id="btn-mode" title="切换打字模式：英文单词 / 中文句子">🔤 英文 → 点此切中文</button>
+    <button class="btn ghost" id="btn-lang" title="Language / 语言">EN</button>
+    <button class="btn icon" id="btn-sound" title="音效开关" data-en-title="Sound on/off">🔊</button>
+  </div>
 
   <!-- ===== 画面 ===== -->
   <div class="stage">

@@ -1,0 +1,32 @@
+    0    0    1    1    2    2    3    3    
+    0    5    0    5    0    5    0    5    
+ 0  ########################################
+ 1  ########################################
+ 2  tt,,BBBBBBB,,,,HHHHHHHHHH,,,CCCCCCC,,,tt
+ 3  tt,,BBBBBBB,,,,HHHHHHHHHH,,,CCCCCCC,,,tt
+ 4  tt,,BBBBBBB,,,,HHHHHHHHHH,,,CCCCCCC,,,tt
+ 5  tt,,BBBbBBB,,,,HHHHHHHHHH,,,CCCcCCC,,,tt
+ 6  tt,++++,++++,g,HHHHHHHHHH,g++++,++++,,tt
+ 7  tt,+,,,,,,,+,,,HHHHDHHHHH,,+,,,,,,,+,,tt
+ 8  tt,+,,,,,,,+,=o==========m=+,,,,,,,+,,tt
+ 9  tt,++++,++++,==========W===++++,++++,,tt
+10  tt,..............l....l..............,tt
+11  tt,..................................,tt
+12  tt,,,,,,,,,,,ffffff..,,,,,,,,,,,,,,,,,tt
+13  tt,,,ffffff,,ffffff..,,,,ffffff,,MMMM,tt
+14  tt,,,ffffff,,ffffff..,,,,ffffff,,MMMM,tt
+15  tt,,,ffffff,,,,,,,,..,,,,ffffff,,MMMM,tt
+16  tt,,,ffffff,,,,,,,,..,,,,ffffff,,MMMM,tt
+17  tt,,,ffffff,,PPPP,,..,,,,ffffff,,MwMM,tt
+18  tt,,,ffffff,,PPPP,,..,,,,ffffff,,,,,,,tt
+19  tt,,,,,,,,,,sPpPP,,..,,,,,,,,,,,,,s,,,tt
+20  tt,..................................,tt
+21  tt,..................................,tt
+22  tt,,,______,,,,,,,l..l,,,,,,,,,,,,,,,,tt
+23  tt,,_~~~~~~_,,,,,,,..,,,,A,,A,,A,,,,,,tt
+24  tt,_~~~~~~~~_,,,,,,..,,,,,,,,,,,,,,,,,tt
+25  tt,_~~~~~~~~_,,,,,,..,,,,,A,,A,,A,,,,,tt
+26  tt,_~~~~~~~~_,,,,,,..,,,,,,,,,,,,,,,,,tt
+27  tt,,_~~~~~~_,,,,,,,..,,,,,,,,,,,,,,,,,tt
+28  tt,,,______,,,,,,,,>>,,,,,,,,,,,,,,,,,tt
+29  ttttttttttttttttttt..ttttttttttttttttttt

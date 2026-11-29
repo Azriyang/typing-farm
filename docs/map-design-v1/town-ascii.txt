@@ -1,0 +1,28 @@
+    0    0    1    1    2    2    3 
+    0    5    0    5    0    5    0 
+ 0  tttttttttttttttttttttttttttttttt
+ 1  ttttttttttttttt^^ttttttttttttttt
+ 2  tt,,,,,,,,,RRRR..RRRR,,,,,,,,,tt
+ 3  tt,,,,,,,,,RRRR..RRRR,,,,,,,,,tt
+ 4  tt,,GGGGGG,RRRR..RRRR,FFFFFF,,tt
+ 5  tt,,GGGGGG,RdRR..RdRR,FFFFFF,,tt
+ 6  tt,,GGGGGG,,.,,..,.,,,FFFFFF,,tt
+ 7  tt,,GGdGGG,,.,l..l.,,,FFdFFF,,tt
+ 8  tt,,,,.,,==============,.,,,t,tt
+ 9  tt,,,,.,,===QQ=========,.,,,,ttt
+10  tt,,,,.,,===QQ=========,.,,,,,tt
+11  tt.......==============.......tt
+12  tt.......==============l......tt
+13  tt,,,,,,l==============,,,,,g,tt
+14  tt,,,,,,,=ggs=======n==,,,,,t,tt
+15  tt,,,,,,,==============,,,,,gttt
+16  tt,,KKKKKK,,,,,..,,,,,IIIIII,,tt
+17  tt,,KKKKKK,,,,,..,,,,,IIIIII,,tt
+18  tt,,KKKKKK,,,,,..,,,,,IIIIII,,tt
+19  tt,,KKKKKK,,,,,..,,,,,IIIIII,,tt
+20  tt,,KKdKKK,,,,,..,,,,,IIdIII,,tt
+21  tt............................tt
+22  tt............................tt
+23  tt,,,,,,,,,,,,,..,,,,,,,,,,,,,tt
+24  tt,,,,,,,,,,,,,..,,,,,,,,,,,,,tt
+25  ttttttttttttttt>>ttttttttttttttt

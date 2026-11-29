@@ -1238,7 +1238,7 @@ function useDoor(tx: number, ty: number): void {
 }
 
 /** B3：切到另一个室外场景并落到指定格（farm/town/forest 通用） */
-function enterWorldScene(id: 'farm' | 'town' | 'forest', spot: { tx: number; ty: number; dir: Dir }): void {
+function enterWorldScene(id: 'farm' | 'town' | 'forest' | 'pasture', spot: { tx: number; ty: number; dir: Dir }): void {
   state.scene = id;
   buildScene(id);
   if (id === 'farm') syncBlockers(state);

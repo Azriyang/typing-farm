@@ -489,7 +489,7 @@ export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'green' | 'mine', { 
 export interface SceneExit {
   /** 站在出口格（可走）上朝向该方向交互即切换 */
   dir: Dir;
-  to: 'farm' | 'town' | 'forest';
+  to: 'farm' | 'town' | 'forest' | 'pasture';
   /** 切换后在目标场景的落点 */
   spawn: { tx: number; ty: number; dir: Dir };
 }
@@ -503,7 +503,13 @@ export interface SceneExit {
  */
 export const SCENE_EXITS: Record<string, SceneExit[]> = {
   farm: [
-    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 29, dir: 'up' } }
+    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 29, dir: 'up' } },
+    // B10：北面山口 (12,1) 通往草场，站 (12,2) 朝上触发
+    { dir: 'up', to: 'pasture', spawn: { tx: 11, ty: 16, dir: 'down' } }
+  ],
+  pasture: [
+    // 草场南口 (11,17)(12,17) 回农场 (12,2)
+    { dir: 'down', to: 'farm', spawn: { tx: 12, ty: 2, dir: 'down' } }
   ],
   town: [
     { dir: 'down', to: 'farm', spawn: { tx: 19, ty: 28, dir: 'down' } },
@@ -516,7 +522,11 @@ export const SCENE_EXITS: Record<string, SceneExit[]> = {
 
 /** 出口格坐标（用于 tile 高亮/交互判定） */
 export const EXIT_TILES: Record<string, Array<{ tx: number; ty: number; dir: Dir }>> = {
-  farm: [{ tx: 19, ty: 28, dir: 'down' }, { tx: 20, ty: 28, dir: 'down' }],
+  farm: [
+    { tx: 19, ty: 28, dir: 'down' }, { tx: 20, ty: 28, dir: 'down' },
+    { tx: 12, ty: 1, dir: 'up' }   // B10：北山口（站 (12,2) 朝上触发）
+  ],
+  pasture: [{ tx: 11, ty: 17, dir: 'down' }, { tx: 12, ty: 17, dir: 'down' }],
   town: [{ tx: 19, ty: 0, dir: 'up' }, { tx: 20, ty: 0, dir: 'up' }, { tx: 19, ty: 29, dir: 'down' }, { tx: 20, ty: 29, dir: 'down' }],
   forest: [{ tx: 11, ty: 17, dir: 'down' }, { tx: 12, ty: 17, dir: 'down' }]
 };
@@ -587,7 +597,7 @@ export function buildScene(id: SceneId): void {
   scene = id;
   dynamicBlocked.clear();
 
-  // B3/B15：从 ASCII 地图铺设（数据文件是唯一事实源）
+  // B3/B10/B15：从 ASCII 地图铺设（数据文件是唯一事实源）
   const mapId = id === 'mill' ? 'windmill' : id;
   if (SCENE_MAP_TEXT[mapId]) {
     const raw = SCENE_MAP_TEXT[mapId];

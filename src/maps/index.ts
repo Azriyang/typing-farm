@@ -83,9 +83,9 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
       case 'S': return T.ROOF;
       case 'd': return T.DOOR;
       case 'h': return T.HEDGE;
-      case 'F': return T.FLOWER;
+      case 'F': return T.HEDGE;  // 野花丛：装饰阻挡（D5）
       case 'G': return T.TREE;
-      case 'R': return T.ROCK;
+      case 'R': return T.TREE;   // 岩石：纯装饰，阻挡（D5）
     }
   }
   if (scene === 'windmill') {

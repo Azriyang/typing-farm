@@ -2433,6 +2433,14 @@ export function render(state: GameState, dt: number, nowMs: number) {
       });
     }
 
+    // B13：可放置设施（2×2）
+    for (const f of state.facilities ?? []) {
+      ents.push({
+        y: (f.ty + 2) * TILE,
+        draw: () => drawFacility(ctx, f.kind, f.tx * TILE, f.ty * TILE)
+      });
+    }
+
     for (const a of state.animals) {
       ents.push({ y: a.y + 2, draw: () => drawAnimal(ctx, a, nowMs) });
     }
@@ -2823,6 +2831,41 @@ function drawWaterShimmer(c: Ctx, nowMs: number) {
 }
 
 /* ---------------- 物体 ---------------- */
+
+/** B13：2×2 加工设施（整数坐标、硬边、暖褐轮廓、base/hi/lo 三档） */
+function drawFacility(c: Ctx, kind: string, x: number, y: number): void {
+  const S = TILE * 2;
+  const OUT = '#42301f';
+  // 投影
+  c.fillStyle = 'rgba(60,40,20,.22)';
+  c.fillRect(x + 4, y + S - 8, S - 8, 6);
+  // 外轮廓（一遍硬边）
+  c.fillStyle = OUT;
+  c.fillRect(x + 2, y + 10, S - 4, S - 14);
+  c.fillRect(x + 6, y + 6, S - 12, S - 6);
+  // 主体
+  const base = kind === 'furnace' ? '#7a5040' : kind === 'spinningWheel' ? '#9a7448' : kind === 'cheeseVat' ? '#c8b48a' : '#a8783f';
+  const hi = kind === 'furnace' ? '#a8765a' : '#d6b078';
+  const lo = kind === 'cheeseVat' ? '#8a7856' : '#6b4a2a';
+  c.fillStyle = base;
+  c.fillRect(x + 4, y + 12, S - 8, S - 18);
+  c.fillRect(x + 8, y + 8, S - 16, S - 14);
+  // 顶面亮色
+  c.fillStyle = hi;
+  c.fillRect(x + 8, y + 12, S - 16, 6);
+  // 侧面暗部
+  c.fillStyle = lo;
+  c.fillRect(x + 4, y + S - 16, S - 8, 8);
+  // 1px 纹理：铆钉/木纹
+  c.fillStyle = OUT;
+  for (let i = 0; i < 4; i++) {
+    c.fillRect(x + 10 + i * 14, y + 22, 2, 2);
+    c.fillRect(x + 10 + i * 14, y + S - 22, 2, 2);
+  }
+  // 标识色块（工作台锯 / 锅奶白 / 纺车轮 / 炉火）
+  c.fillStyle = kind === 'furnace' ? '#e07a30' : kind === 'cheeseVat' ? '#fff2c0' : kind === 'spinningWheel' ? '#e8d8b0' : '#e8c86a';
+  c.fillRect(x + S / 2 - 6, y + S / 2 - 6, 12, 12);
+}
 
 function drawObject(c: Ctx, kind: 'bin' | 'order' | 'store' | 'board', x: number, y: number, nowMs: number) {
   c.fillStyle = 'rgba(60,40,20,.22)';

@@ -4,6 +4,7 @@
 
 import { CFG, CROPS, CROP_ORDER, cropName, cropSeedName } from './config';
 import { isWoodKind } from './types';
+import { facilityAt } from './facilities';
 import { storage } from './platform';
 import { Sound } from './audio';
 import { TypingSession } from './typing';
@@ -86,7 +87,7 @@ import {
 import type { WordCategory, CustomSet } from './words';
 import type {
   GameState, Plot, CropId, Word, ToolId, ResNode, ItemStack, HotbarRef, NodeKind,
-  Animal, AnimalKind, Villager, Dir, SceneId
+  Animal, AnimalKind, Villager, Dir, SceneId, Facility, CraftingJob
 } from './types';
 
 /* ---------------- 运行时 ---------------- */
@@ -472,6 +473,11 @@ function normalizeState(s: GameState): void {
   if (s.difficulty !== 'easy' && s.difficulty !== 'hard') s.difficulty = 'normal';
   // 旧档没有加工台字段
   if (s.crafting === undefined) s.crafting = null;
+  // B13：设施字段不存在时赠送一台工作台（用户要求存档无需迁移，旧 task 保留在 crafting）
+  if (!Array.isArray(s.facilities)) {
+    const starter: Facility = { id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: s.crafting ?? null };
+    s.facilities = [starter];
+  }
   // 旧档没有委托
   if (!Array.isArray(s.requests)) s.requests = [];
   // 旧档没有遗物记录
@@ -522,6 +528,9 @@ function newState(): GameState {
     farmUnlocked: 3,   // B3：90 格全部初始可用
     scene: 'farm',
     difficulty: 'normal',
+    crafting: null,
+    // B13：开局赠送一台工作台，放在 (21,12)（已验合法）
+    facilities: [{ id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: null }],
     requests: [],
     relics: [],
     autoSwitch: true,
@@ -1310,8 +1319,23 @@ function bagCount(id: string): number {
   return n;
 }
 
+/** B13：第一台工作台的加工槽（旧档兼容 crafting 字段） */
+function workbench(): Facility | null {
+  const fs = state.facilities ?? [];
+  return fs.find((f) => f.kind === 'workbench') ?? fs[0] ?? null;
+}
+function currentJob() {
+  const f = workbench();
+  return f?.job ?? state.crafting ?? null;
+}
+function setCurrentJob(job: CraftingJob | null): void {
+  const f = workbench();
+  if (f) f.job = job;
+  state.crafting = job;
+}
+
 function openCraftPanel(): void {
-  const job = state.crafting ?? null;
+  const job = currentJob();
   const nowAbs = absoluteMinutes(state.day, state.time);
 
   // 顶部：当前任务状态
@@ -1365,7 +1389,7 @@ function openCraftPanel(): void {
 }
 
 function startCraft(recipeId: string): void {
-  if (state.crafting) { UI.toast('加工台还在忙', 'bad'); return; }
+  if (currentJob()) { UI.toast('加工台还在忙', 'bad'); return; }
   const r = recipeById(recipeId);
   if (!r) return;
 
@@ -1393,12 +1417,12 @@ function startCraft(recipeId: string): void {
 
   for (const i of r.input) Bag.removeFromBag(state.bag, i.id, i.qty);
 
-  state.crafting = {
+  setCurrentJob({
     recipeId,
     quality,
     doneAt: absoluteMinutes(state.day, state.time) + r.minutes,
     startDay: state.day
-  };
+  });
   Sound.play('click');
   UI.toast(`${outName(r)} 开始加工，${Math.round(r.minutes / 60 * 10) / 10} 小时后完成`, 'good');
   save();
@@ -1406,14 +1430,14 @@ function startCraft(recipeId: string): void {
 }
 
 function collectCraft(): void {
-  const job = state.crafting;
+  const job = currentJob();
   if (!job) return;
   if (absoluteMinutes(state.day, state.time) < job.doneAt) {
     UI.toast('还没做好', 'bad');
     return;
   }
   const r = recipeById(job.recipeId);
-  if (!r) { state.crafting = null; return; }
+  if (!r) { setCurrentJob(null); return; }
 
   const stack = Bag.makeStack(r.out, 1, job.quality);
   if (!Bag.canFit(state.bag, stack)) {
@@ -1421,7 +1445,7 @@ function collectCraft(): void {
     return;
   }
   Bag.addToBag(state.bag, stack);
-  state.crafting = null;
+  setCurrentJob(null);
   Sound.play('levelup');
   UI.toast(`取走了 ${outName(r)}（${'★'.repeat(job.quality)}）`, 'good');
   UI.resetHotbarCache();
@@ -2278,6 +2302,12 @@ function tryInteract(): void {
   if (fishing.phase !== 'idle') return;
 
   const { tx, ty } = facingTile(state.player);
+
+  // B13：面朝自家设施 → 加工面板（独立于室内 bench）
+  if (state.scene === 'farm') {
+    const fac = facilityAt(state.facilities ?? [], tx, ty);
+    if (fac) { openCraftPanel(); return; }
+  }
 
   // 门：进出场景（优先于其它交互）
   const tgt = targetAtSafe(tx, ty);

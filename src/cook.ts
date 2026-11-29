@@ -37,7 +37,7 @@ export const COOK_RECIPES: CookRecipe[] = [
   },
   {
     id: 'mash', out: 'food.mash',
-    input: [{ id: 'crop.potato', qty: 2 }],
+    input: [{ id: 'crop.potato', qty: 1 }],
     stamina: 25, tier: 'basic'
   },
 

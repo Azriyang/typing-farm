@@ -11,6 +11,7 @@ import './tools.test';
 import './farmland.test';
 import './rooms.test';
 import './crops.test';
+import './facilities.test';
 import { report } from './harness';
 
 report();

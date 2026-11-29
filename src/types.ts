@@ -95,6 +95,20 @@ export interface ItemStack {
   regrow?: boolean;
 }
 
+/* ---------------- B13：可放置加工设施 ---------------- */
+
+export type FacilityKind = 'workbench' | 'cheeseVat' | 'spinningWheel' | 'furnace';
+
+/** 一台 2×2 加工设施，槽位独立 */
+export interface Facility {
+  id: string;
+  kind: FacilityKind;
+  tx: number;
+  ty: number;
+  /** 当前加工任务（兼容旧 crafting 字段） */
+  job?: CraftingJob | null;
+}
+
 /* ---------------- 工具栏 ---------------- */
 
 export type HotbarRef =
@@ -293,8 +307,10 @@ export interface GameState {
   scene: SceneId;
   /** 全局难度 */
   difficulty: 'easy' | 'normal' | 'hard';
-  /** 加工台当前在做的活；null 表示空闲 */
+  /** 加工台当前在做的活；null 表示空闲（保留兼容读法，实际槽位在 facilities） */
   crafting?: CraftingJob | null;
+  /** B13：可放置的 2×2 加工设施；旧档无此字段时赠送一台工作台 */
+  facilities?: Facility[];
   /** 当前可接的委托 */
   requests?: Request[];
   /** 已经看过的爷爷遗物 id */

@@ -53,14 +53,14 @@ export const CRAFT_RECIPES: CraftRecipe[] = [
   {
     id: 'jam',
     out: 'craft.jam',
-    input: [{ id: 'crop.strawberry', qty: 2 }],
+    input: [{ id: 'crop.strawberry', qty: 1 }],
     minutes: 300,
     group: 'preserve'
   },
   {
     id: 'ketchup',
     out: 'craft.ketchup',
-    input: [{ id: 'crop.tomato', qty: 2 }],
+    input: [{ id: 'crop.tomato', qty: 1 }],
     minutes: 180,
     group: 'preserve'
   }

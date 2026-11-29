@@ -54,6 +54,10 @@ export interface CropDef {
    * 花卉卖不了几个钱，但送礼好感加成更高——定位是社交筹码。
    */
   kind?: 'crop' | 'flower';
+  /** B8：只能种在温室（冬季 5 种专属作物）；露天一律拒绝 */
+  greenhouseOnly?: boolean;
+  /** B9：复收天数（收获后不清作物，只重置生长）；单次产量 1、单价 ×0.6 */
+  regrow?: number;
 }
 
 export interface Word {
@@ -87,6 +91,8 @@ export interface ItemStack {
   qty: number;
   /** 仅作物：品质 1~5 */
   quality?: number;
+  /** B9：复收产物，售价固定 ×0.6（不吃品质加成） */
+  regrow?: boolean;
 }
 
 /* ---------------- 工具栏 ---------------- */
@@ -206,6 +212,8 @@ export interface Plot {
   quality: number;
   /** 当前阶段的生长累积 0~1；反季每晚 +0.5，当季 +1。旧存档缺省按 0 */
   growth?: number;
+  /** B9：已收获次数（复收作物用，首收后为 1）；旧存档缺省 0 */
+  harvests?: number;
 }
 
 export interface Player {

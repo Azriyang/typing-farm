@@ -166,9 +166,9 @@ export function makeStack(id: string, qty: number, quality?: number): ItemStack 
   return { id, kind: itemKind(id), qty, quality };
 }
 
-/** 同一物品同一品质才算同堆 */
-export function sameStack(a: ItemStack, b: Pick<ItemStack, 'id' | 'quality'>): boolean {
-  return a.id === b.id && (a.quality ?? 0) === (b.quality ?? 0);
+/** 同一物品同一品质、同为/非复收产物才算同堆（B9：复收售价不同，不能混堆） */
+export function sameStack(a: ItemStack, b: Pick<ItemStack, 'id' | 'quality' | 'regrow'>): boolean {
+  return a.id === b.id && (a.quality ?? 0) === (b.quality ?? 0) && !!a.regrow === !!b.regrow;
 }
 
 /* ---------------- 背包操作 ---------------- */
@@ -214,6 +214,7 @@ export function addToBag(bag: Bag, stack: ItemStack): number {
     const move = Math.min(max, left);
     const next: ItemStack = { id: stack.id, kind: stack.kind, qty: move };
     if (stack.quality != null) next.quality = stack.quality;
+    if (stack.regrow) next.regrow = true;
     bag[i] = next;
     left -= move;
   }
@@ -298,6 +299,8 @@ export function sortBag(bag: Bag): void {  const flat: ItemStack[] = [];
 export function sellPrice(stack: ItemStack): number {
   const def = getDef(stack.id);
   if (!def || !def.price) return 0;
+  // B9：复收产物单价固定 ×0.6，独立于品质
+  if (stack.regrow) return Math.round(def.price * 0.6);
   const q = Math.max(1, Math.min(5, stack.quality ?? 1));
   return Math.round(def.price * CFG.QUALITY_MULT[q - 1]);
 }

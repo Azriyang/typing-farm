@@ -16,7 +16,7 @@ import type { ChineseCat, ChineseTier, ChineseSet } from './chinese';
 import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera, rebuildSceneBase } from './render';
 import * as UI from './ui';
 import {
-  seasonOfDay, rollWeather, weatherWaters, growthMultiplier, isInSeason,
+  seasonOfDay, rollWeather, weatherWaters, growthMultiplier, isInSeason, canPlantAt,
   seasonLabel, SEASON_ICON, festivalOfDay, festivalTomorrow, festivalEffects
 } from './seasons';
 import {
@@ -749,15 +749,28 @@ function applyAction(p: Pending, perfect: boolean): void {
       if (!cropId) return;
       const def = CROPS[cropId];
       const fest = festivalEffects(state.day);
-      const q = Math.min(5, plot.quality + (perfect ? 1 : 0) + fest.qualityBonus);
-      Bag.addToBag(state.bag, Bag.makeStack(Bag.cropItemId(cropId), 1, q));
+      // B9：复收作物首收按品质，再生收固定 1 星、单价 ×0.6（由 sellPrice 的 quality=1 体现）
+      const isRegrow = !!def.regrow && (plot.harvests ?? 0) > 0;
+      const q = isRegrow ? 1 : Math.min(5, plot.quality + (perfect ? 1 : 0) + fest.qualityBonus);
+      const harvestStack = Bag.makeStack(Bag.cropItemId(cropId), 1, q);
+      if (isRegrow) harvestStack.regrow = true;
+      Bag.addToBag(state.bag, harvestStack);
       state.todayHarvest++;
       state.stats.harvested++;
-      plot.crop = null;
-      plot.stage = 0;
-      plot.growth = 0;
-      plot.watered = false;
-      plot.quality = 1;
+      if (def.regrow && (plot.harvests ?? 0) < 4) {
+        // 复收：不清 crop，只重置生长计时，累计收获次数（一季最多 4 次含首收）
+        plot.harvests = (plot.harvests ?? 0) + 1;
+        plot.stage = Math.max(0, def.days - def.regrow);
+        plot.growth = 0;
+        plot.watered = false;
+      } else {
+        plot.crop = null;
+        plot.stage = 0;
+        plot.growth = 0;
+        plot.watered = false;
+        plot.quality = 1;
+        plot.harvests = 0;
+      }
       const c = plotCenter(i);
       burst(c.x, c.y, def.fruit, 16, 1.2);
       burst(c.x, c.y, '#ffe9a8', 6, 1.4);
@@ -1131,6 +1144,15 @@ function startAction(info: ActionInfo): void {
     : info.plotIndex >= 0 ? state.plots[info.plotIndex].crop : null;
 
   if (info.kind === 'plant' && !crop) return;
+  // B8：冬季露天禁播；温室专属作物只能在温室种
+  if (info.kind === 'plant' && crop) {
+    if (!canPlantAt(CROPS[crop], seasonOfDay(state.day), state.scene)) {
+      UI.toast(CROPS[crop].greenhouseOnly
+        ? `${cropName(crop)}只能在温室种植`
+        : '冬天不能在露天播种，去温室吧', 'bad');
+      return;
+    }
+  }
 
   const tier = toolTier(info.tool);
   const t = tierInfo(tier);
@@ -2864,9 +2886,11 @@ function openShop(): void {
     const cant = state.coins < price ? ' cant' : '';
     const stock = Bag.countInBag(state.bag, Bag.seedItemId(id));
     const inSeason = c.season === curSeason;
-    const seasonTag = inSeason
-      ? `<span class="season-tag in">${SEASON_ICON[c.season]} 当季</span>`
-      : `<span class="season-tag off">${SEASON_ICON[c.season]} ${seasonLabel(c.season)} · 慢一倍</span>`;
+    const seasonTag = c.greenhouseOnly
+      ? `<span class="season-tag off">❄️ 温室专属</span>`
+      : inSeason
+        ? `<span class="season-tag in">${SEASON_ICON[c.season]} 当季</span>`
+        : `<span class="season-tag off">${SEASON_ICON[c.season]} ${seasonLabel(c.season)} · 慢一倍</span>`;
     const saleTag = fest.seedMult < 1 ? `<span class="season-tag in">半价</span>` : '';
     const oldPrice = fest.seedMult < 1 ? `<s class="dm">${c.seed}G</s> ` : '';
     const isFlower = c.kind === 'flower';

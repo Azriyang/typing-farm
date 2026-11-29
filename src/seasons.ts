@@ -1,14 +1,15 @@
 /* ============================================================
    seasons.ts — 四季：推导、天气、生长倍率、色板
    ------------------------------------------------------------
-   一年 32 天，每季 8 天。季节给经营加上时间维度：
+   B9：一年 112 天，每季 28 天。季节给经营加上时间维度：
    当季作物正常长，反季 ×2 慢；地图随季节换色，冬天飘雪。
+   B8：冬季露天禁播；温室专属作物（greenhouseOnly）只能温室内种。
    ============================================================ */
 
 import type { CropDef, Season, Weather } from './types';
 import { isEn } from './i18n';
 
-export const SEASON_LEN = 8;
+export const SEASON_LEN = 28;
 export const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 
 export const SEASON_LABEL_ZH: Record<Season, string> = {
@@ -30,7 +31,7 @@ export function seasonOfDay(day: number): Season {
   return SEASONS[Math.floor((day - 1) / SEASON_LEN) % 4];
 }
 
-/** 当前季节里的第几天（1~8） */
+/** 当前季节里的第几天（1~28） */
 export function dayInSeason(day: number): number {
   return ((day - 1) % SEASON_LEN) + 1;
 }
@@ -86,6 +87,19 @@ export function growthMultiplier(crop: CropDef, season: Season): number {
 
 export function isInSeason(crop: CropDef, season: Season): boolean {
   return crop.season === season;
+}
+
+/**
+ * B8：能否在给定场景播种。
+ * - 温室专属作物（greenhouseOnly）只能在 greenhouse / mill? 不，只在 greenhouse。
+ * - 冬季露天禁播（包括普通作物）——必须进温室。
+ * - 其余季节露天可播（反季仍可播，只是生长 ×2 慢）。
+ */
+export function canPlantAt(crop: CropDef, season: Season, scene: string): boolean {
+  const indoor = scene === 'greenhouse';
+  if (crop.greenhouseOnly) return indoor;
+  if (season === 'winter') return indoor;
+  return true;
 }
 
 /* ---------------- 节日 ---------------- */

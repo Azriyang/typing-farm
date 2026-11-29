@@ -10,6 +10,7 @@ import './engine.test';
 import './tools.test';
 import './farmland.test';
 import './rooms.test';
+import './crops.test';
 import { report } from './harness';
 
 report();

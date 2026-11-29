@@ -102,7 +102,7 @@ function makeRequest(day: number, tier: RequestTier): Request {
     reward,
     friendship,
     day,
-    expireDay: day + 1   // 今天和明天都能交
+    expireDay: day + 4   // B9：有效期 5 天（当天 + 后 4 天）
   };
 }
 

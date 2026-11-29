@@ -282,8 +282,8 @@ let libraryVersion = 0;
 
 /** 英文词条允许的字符：字母（大小写随意）、数字、命令行/代码符号、空格 */
 const EN_ENTRY_CHARS = /[a-zA-Z0-9@./_\-:=+*#$(){}[\]<>|~!?"'\\ ]/g;
-/** 单个词最大长度（容纳 springbootapplication 等长标识符） */
-const EN_MAX_LEN = 24;
+/** 单个词最大长度（容纳完整命令行，如 tar -zcvf archive.tar.gz dir） */
+const EN_MAX_LEN = 128;
 
 /** 清洗词条：过滤非法字符、限制长度，保留原样大小写；返回 null 表示无效 */
 function cleanEntry(raw: string): string | null {
@@ -406,7 +406,7 @@ export function normalizeEntries(text: string): WordEntry[] {
     }
 
     // ② 旧的「一个英文词 + 解说」形式（无空格的单词/标识符）
-    const m = line.match(/^([A-Za-z][A-Za-z0-9@./_\-:=+*#$(){}[\]<>|~!?"'\\]{1,23})[\s,，:：]+(.+)$/);
+    const m = line.match(/^([A-Za-z][A-Za-z0-9@./_\-:=+*#$(){}[\]<>|~!?"'\\]{1,127})[\s,，:：]+(.+)$/);
     if (m) {
       const rest = m[2];
       // 解说里如果还夹着别的英文词，说明是纯单词列表，走下面的分支

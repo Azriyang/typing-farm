@@ -61,12 +61,15 @@ test('词库解析：保留原样大小写，旧格式兼容', () => {
   eq(old[0].zh, '放弃', '旧释义仍可用');
 });
 
-test('词库解析：长度上限 24，21 字符词可存', () => {
+test('词库解析：长度上限 128，长命令行可存', () => {
   const long = normalizeEntries('springbootapplication｜长标识符');
   eq(long.length, 1, '21 字符词可存');
   eq(long[0].en, 'springbootapplication', '完整保留');
-  const tooLong = normalizeEntries('abcdefghijklmnopqrstuvwxyz｜超长'); // 26 字符
-  eq(tooLong.length, 0, '超过 24 被拒');
+  const cmd = normalizeEntries('tar -zcvf archive.tar.gz dir｜打包');
+  eq(cmd.length, 1, '完整命令行可存');
+  eq(cmd[0].en, 'tar -zcvf archive.tar.gz dir', '命令行不被截断');
+  const tooLong = normalizeEntries('a'.repeat(129) + '｜超长');
+  eq(tooLong.length, 0, '超过 128 被拒');
 });
 
 test('词库解析：emoji 过滤，去重按小写', () => {

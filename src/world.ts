@@ -40,7 +40,11 @@ export const T = {
   /** 梯子（上下楼） */
   LADDER: 14,
   /** 茂密的边界灌木带：连续实体，不是一丛丛的树 */
-  HEDGE: 15
+  HEDGE: 15,
+  /** 沙滩：池塘/海岸边的浅色地面，可走 */
+  SAND: 16,
+  /** 岩石滩：河岸的碎石地，可走 */
+  ROCK: 17
 } as const;
 
 export type TileId = (typeof T)[keyof typeof T];
@@ -516,6 +520,8 @@ function buildFarmTerrain(): void {
       const dx = (x - pcx) / prx;
       const dy = (y - pcy) / pry;
       if (dx * dx + dy * dy <= 1) set(x, y, T.WATER);
+      // 池塘外一圈沙滩（只覆盖草地，不碰门/路/建筑）
+      else if (dx * dx + dy * dy <= 1.75 && tileAt(x, y) === T.GRASS) set(x, y, T.SAND);
     }
   }
 
@@ -543,9 +549,11 @@ function buildFarmTerrain(): void {
     set(x, 19, T.WATER);
     set(x, 20, T.WATER);
   }
-  // 河岸（可走的石滩）
+  // 河岸（可走的石滩）：y18 靠河，保持 PATH 让人能沿河走；
+  // 再往北一格 y17 铺岩滩，形成"碎石滩"地貌带。
   for (let x = 33; x < MAP_W - 1; x++) {
     if (tileAt(x, 18) === T.GRASS) set(x, 18, T.PATH);
+    if (tileAt(x, 17) === T.GRASS) set(x, 17, T.ROCK);
   }
 
   // 小镇路网：主街 → 广场 → 东街，南巷插到民宅区

@@ -3,6 +3,7 @@
  * 新增测试文件时在这里加一行 import。
  */
 import './core.test';
+import './terrain.test';
 import { report } from './harness';
 
 report();

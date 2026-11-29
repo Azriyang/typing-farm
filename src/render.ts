@@ -32,6 +32,8 @@ let camY = 0;
 
 /** 当前季节色板；换季时重绘底图 */
 let pal: Palette = PALETTES.spring;
+/** 当前季节（用于季节装饰层：积雪/落叶/花） */
+let curSeason: Season = 'spring';
 
 /* ---------------- 粒子 ---------------- */
 
@@ -99,6 +101,7 @@ export function initRenderer(cv: HTMLCanvasElement, dprValue: number) {
 /** 切换季节色板并重绘静态底图（换季 / 读档时调用） */
 export function applySeason(season: Season): void {
   pal = PALETTES[season];
+  curSeason = season;
   if (!base) return;
   const bc = base.getContext('2d');
   if (!bc) return;
@@ -197,6 +200,25 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
           c.fillRect(px + 1, py + 1, 1, 1);
         }
       }
+
+      // 季节装饰层：按 curSeason 画 1px 硬边颗粒，换季时 applySeason 重绘 base
+      const deco = hash(tx * 29 + 7, ty * 31 + 13);
+      if (curSeason === 'spring' && deco > 0.6) {
+        // 春：飘落的花瓣（粉/白小点）
+        c.fillStyle = deco > 0.85 ? '#f7c8d8' : '#fff2f6';
+        c.fillRect(Math.floor(x + 6 + deco * (TILE - 14)), Math.floor(y + 8 + r * (TILE - 16)), 2, 2);
+      } else if (curSeason === 'autumn' && deco > 0.55) {
+        // 秋：枯叶（棕/橙 3x2 块）
+        c.fillStyle = deco > 0.8 ? '#b5652f' : '#d99a3c';
+        const lx = Math.floor(x + 5 + deco * (TILE - 14));
+        const ly = Math.floor(y + 9 + r * (TILE - 16));
+        c.fillRect(lx, ly, 3, 2);
+        c.fillRect(lx + 1, ly - 1, 1, 1);
+      } else if (curSeason === 'winter' && deco > 0.42) {
+        // 冬：积雪斑块（白/浅蓝 4x2 硬边，不用半透明）
+        c.fillStyle = deco > 0.75 ? '#ffffff' : '#dbe8f0';
+        c.fillRect(Math.floor(x + 4 + deco * (TILE - 16)), Math.floor(y + 10 + r * (TILE - 18)), 4, 2);
+      }
       break;
     }
     case T.PATH: {
@@ -217,6 +239,46 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       c.globalAlpha = 1;
       break;
     }
+    case T.SAND: {
+      // 沙滩：底色 + 三档颗粒 + 零星贝壳点，全部整数硬边
+      c.fillStyle = MAT.sand.base;
+      c.fillRect(x, y, TILE, TILE);
+      for (let i = 0; i < 8; i++) {
+        const rr = hash(tx * 13 + i, ty * 7 + i * 3);
+        c.fillStyle = i % 3 === 0 ? MAT.sand.mid : MAT.sand.hi;
+        c.fillRect(
+          Math.floor(x + 3 + rr * (TILE - 8)),
+          Math.floor(y + 4 + hash(tx + i * 5, ty + i) * (TILE - 10)),
+          2 + (i % 2), 2
+        );
+      }
+      // 贝壳：3x2 亮块 + 1px 芯
+      if (r > 0.55) {
+        const bx = Math.floor(x + 8 + r * (TILE - 20));
+        const by = Math.floor(y + 12 + hash(tx, ty + 3) * (TILE - 20));
+        c.fillStyle = '#fffdf4';
+        c.fillRect(bx, by, 3, 2);
+        c.fillStyle = '#d9b08c';
+        c.fillRect(bx + 1, by, 1, 1);
+      }
+      break;
+    }
+    case T.ROCK: {
+      // 岩滩：底色 + 大小不一的碎石块，三档明暗，硬边
+      c.fillStyle = MAT.shore.base;
+      c.fillRect(x, y, TILE, TILE);
+      for (let i = 0; i < 10; i++) {
+        const rr = hash(tx * 11 + i, ty * 17 + i * 5);
+        const px = Math.floor(x + 2 + rr * (TILE - 8));
+        const py = Math.floor(y + 3 + hash(tx + i * 3, ty + i) * (TILE - 9));
+        const sz = 2 + Math.floor(hash(tx + i, ty * 7) * 3);
+        c.fillStyle = MAT.shore.mid;
+        c.fillRect(px, py, sz, sz);
+        c.fillStyle = MAT.shore.hi;
+        c.fillRect(px, py, sz, 1);
+      }
+      break;
+    }
     case T.WATER: {
       c.fillStyle = MAT.water.base;
       c.fillRect(x, y, TILE, TILE);
@@ -232,6 +294,17 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       // 岸沿
       c.fillStyle = 'rgba(255,255,255,.22)';
       c.fillRect(x, y, TILE, 2);
+      // 冬天结冰：浅蓝冰面 + 白色冰裂纹，硬边，不用半透明
+      if (curSeason === 'winter') {
+        c.fillStyle = '#bcd8e8';
+        c.fillRect(x, y, TILE, TILE);
+        c.fillStyle = '#eaf4fa';
+        c.fillRect(x + 3, y + 5 + r * 8, 12, 2);
+        c.fillRect(x + 18, y + 20 + r * 6, 10, 2);
+        c.fillStyle = '#9fc0d4';
+        c.fillRect(x + 14, y + 8, 2, 10);
+        c.fillRect(x + 24, y + 24, 8, 2);
+      }
       break;
     }
     case T.SOIL: {

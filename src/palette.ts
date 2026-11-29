@@ -60,6 +60,10 @@ export const MAT = {
   wood: shade('#c1966a', '#6b4a2e', '#d8b184'),
   /** 石材 */
   stone: shade('#bdb7ae', '#6f6862', '#d6d1c9'),
+  /** 沙滩（池塘/海岸） */
+  sand: shade('#e8d29c', '#c4a86b', '#f5e6bd'),
+  /** 河岸岩滩 */
+  shore: shade('#a89b86', '#6f6350', '#cfc3ad'),
   /** 砖红屋顶 */
   roofRed: shade('#d9755c', '#8f3524', '#e89480'),
   /** 蓝屋顶 */

@@ -70,6 +70,14 @@ export function difficulty(word: string): number {
   for (const ch of new Set(word)) if ('qzxj'.includes(ch)) rare++;
   s += rare * 0.3;
 
+  // 数字与符号：数字行/组合键比字母慢，少量加分
+  let digits = 0, symbols = 0;
+  for (const ch of word) {
+    if (/[0-9]/.test(ch)) digits++;
+    else if (/[^a-z ]/.test(ch)) symbols++;
+  }
+  s += digits * 0.2 + symbols * 0.4;
+
   const result = Math.max(1, Math.round(s * 100) / 100);
   scoreCache.set(word, result);
   return result;
@@ -272,6 +280,19 @@ let customSets: CustomSet[] = [];
 /** 词库变更计数：洗牌袋据此失效重建 */
 let libraryVersion = 0;
 
+/** 英文词条允许的字符：字母（大小写随意）、数字、命令行/代码符号、空格 */
+const EN_ENTRY_CHARS = /[a-zA-Z0-9@./_\-:=+*#$(){}[\]<>|~!?"'\\ ]/g;
+/** 单个词最大长度（容纳 springbootapplication 等长标识符） */
+const EN_MAX_LEN = 24;
+
+/** 清洗词条：过滤非法字符、限制长度，保留原样大小写；返回 null 表示无效 */
+function cleanEntry(raw: string): string | null {
+  const matched = raw.trim().match(EN_ENTRY_CHARS);
+  const w = matched ? matched.join('') : '';
+  if (w.length < 2 || w.length > EN_MAX_LEN) return null;
+  return w;
+}
+
 /** 把旧格式（纯字符串数组）统一成 WordEntry[] */
 function toEntries(raw: unknown): WordEntry[] {
   if (!Array.isArray(raw)) return [];
@@ -287,11 +308,13 @@ function toEntries(raw: unknown): WordEntry[] {
       en = typeof o.en === 'string' ? o.en : '';
       zh = typeof o.zh === 'string' ? o.zh : '';
     }
-    en = en.trim().toLowerCase().replace(/[^a-z]/g, '');
-    if (en.length < 2 || en.length > 14) continue;
-    if (seen.has(en)) continue;
-    seen.add(en);
-    out.push({ en, zh: zh.trim() });
+    const cleaned = cleanEntry(en);
+    if (!cleaned) continue;
+    // 按小写去重（RestController 与 restcontroller 视为同一个），保留先出现的原样写法
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ en: cleaned, zh: zh.trim() });
   }
   return out;
 }
@@ -363,10 +386,11 @@ export function normalizeEntries(text: string): WordEntry[] {
   const seen = new Set<string>();
 
   const push = (en: string, zh: string): void => {
-    const w = en.trim().toLowerCase().replace(/[^a-z]/g, '');
-    if (w.length < 2 || w.length > 14) return;
-    if (seen.has(w)) return;
-    seen.add(w);
+    const w = cleanEntry(en);
+    if (!w) return;
+    const key = w.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
     out.push({ en: w, zh: zh.trim() });
   };
 
@@ -374,18 +398,25 @@ export function normalizeEntries(text: string): WordEntry[] {
     const line = rawLine.trim();
     if (!line) continue;
 
-    // 尝试「一个英文词 + 解说」的形式
-    const m = line.match(/^([A-Za-z]{2,14})[\s,，:：\-—]+(.+)$/);
+    // ① 优先用全角 ｜ 显式分隔（适合含空格的命令：chmod 755 file｜改权限）
+    const bar = line.indexOf('｜');
+    if (bar > 0 && bar < line.length - 1) {
+      push(line.slice(0, bar), line.slice(bar + 1));
+      continue;
+    }
+
+    // ② 旧的「一个英文词 + 解说」形式（无空格的单词/标识符）
+    const m = line.match(/^([A-Za-z][A-Za-z0-9@./_\-:=+*#$(){}[\]<>|~!?"'\\]{1,23})[\s,，:：]+(.+)$/);
     if (m) {
-      // 解说里如果还夹着别的英文词，说明是纯单词列表，走下面的分支
       const rest = m[2];
+      // 解说里如果还夹着别的英文词，说明是纯单词列表，走下面的分支
       if (!/[A-Za-z]{2,}/.test(rest)) {
         push(m[1], rest);
         continue;
       }
     }
 
-    // 纯单词列表
+    // ③ 纯单词列表（按空白/逗号切分；注意：带空格的命令必须用 ① 的形式）
     for (const part of line.split(/[\s,，、]+/)) {
       if (/[A-Za-z]/.test(part)) push(part, '');
     }

@@ -19,6 +19,14 @@ export interface TypingHandlers {
 
 export type TypingMode = 'en' | 'zh';
 
+/**
+ * 英文模式允许输入的字符白名单：字母、数字、命令行/代码常用符号、空格。
+ * 其余字符（中文、emoji、未列出的符号）忽略；中文模式走 handleText，不受影响。
+ */
+export const EN_ALLOWED: ReadonlySet<string> = new Set(
+  'abcdefghijklmnopqrstuvwxyz0123456789@./_-:=+*#$(){}[]<>|~!?"\'\\ '
+);
+
 export class TypingSession {
   words: Word[] = [];
   index = 0;
@@ -63,7 +71,7 @@ export class TypingSession {
     const len = w.text.length;
     // 时限跟着难度分走：zzzz 这种重复词给更少时间，拗口词给更多
     const diff = w.diff ?? len;
-    const ratio = Math.max(0.5, Math.min(1.4, diff / Math.max(1, len)));
+    const ratio = Math.max(0.5, Math.min(1.6, diff / Math.max(1, len)));
     // 中文用 IME 输入，每字耗时远高于英文字符，给 2.2 倍每字时间
     const perChar = CFG.TIME_PER_CHAR * (this.mode === 'zh' ? 2.2 : 1);
     this.limit = (CFG.TIME_BASE + perChar * len * ratio) * this.timeMult;
@@ -101,10 +109,11 @@ export class TypingSession {
     if (!word) return false;
 
     if (key.length !== 1) return false;
+    // 忽略大小写：显示保留词库原样，比对统一转小写
     const ch = key.toLowerCase();
-    if (!/[a-z ]/.test(ch)) return false;
+    if (!EN_ALLOWED.has(ch)) return false;
 
-    const expected = word.text[this.typed.length];
+    const expected = word.text[this.typed.length]?.toLowerCase();
     if (expected == null) return false;
 
     if (ch === expected) {

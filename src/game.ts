@@ -13,7 +13,7 @@ import {
   getChineseSets, upsertChinese, removeChinese, toggleChinese, normalizeChineseSentences
 } from './chinese';
 import type { ChineseCat, ChineseTier, ChineseSet } from './chinese';
-import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera } from './render';
+import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera, rebuildSceneBase } from './render';
 import * as UI from './ui';
 import {
   seasonOfDay, rollWeather, weatherWaters, growthMultiplier, isInSeason,
@@ -24,7 +24,8 @@ import {
   ROCK_SPOTS, BIG_TREE_SPOTS, SAPLING_SPOTS, SHRUB_SPOTS, STUMP_SPOTS, isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
-  MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, TOWN_BUILDINGS
+  MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor,
+  exitDirAt, exitTarget
 } from './world';
 import type { IndoorScene } from './world';
 import {
@@ -85,7 +86,7 @@ import {
 import type { WordCategory, CustomSet } from './words';
 import type {
   GameState, Plot, CropId, Word, ToolId, ResNode, ItemStack, HotbarRef, NodeKind,
-  Animal, AnimalKind, Villager
+  Animal, AnimalKind, Villager, Dir, SceneId
 } from './types';
 
 /* ---------------- 运行时 ---------------- */
@@ -391,6 +392,7 @@ function enterMine(floor = 1): void {
   state.nodes.push(...makeMineNodes(floor));
   buildScene('mine');
   applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
   UI.fadeScene();
   const sp = MINE_ROOM.spawn;
   state.player.x = sp.tx * TILE + TILE / 2;
@@ -411,6 +413,7 @@ function exitMine(): void {
   buildScene('farm');
   syncBlockers(state);
   applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
   const spot = farmExitSpot('mine');
   state.player.x = spot.tx * TILE + TILE / 2;
   state.player.y = spot.ty * TILE + TILE / 2;
@@ -463,7 +466,9 @@ function normalizeState(s: GameState): void {
   if (s.plots.length > PLOT_COUNT) s.plots.length = PLOT_COUNT;
   // B3：耕地不再需要购买，farmUnlocked 保留但恒为 3（全部可用）
   s.farmUnlocked = 3;
-  if (s.scene !== 'house' && s.scene !== 'coop' && s.scene !== 'barn') s.scene = 'farm';
+  // 用户要求"存档无需迁移"：只接受已知场景，其余（含旧坐标档）一律回农场入口
+  const VALID_SCENES: SceneId[] = ['farm', 'town', 'forest', 'house', 'coop', 'barn', 'mine', 'tavern', 'smith', 'clinic', 'school'];
+  if (!VALID_SCENES.includes(s.scene)) s.scene = 'farm';
   if (s.difficulty !== 'easy' && s.difficulty !== 'hard') s.difficulty = 'normal';
   // 旧档没有加工台字段
   if (s.crafting === undefined) s.crafting = null;
@@ -1165,21 +1170,46 @@ function targetAtSafe(tx: number, ty: number) {
   return targetAt(tx, ty);
 }
 
-/** 门：在农场走进建筑，在室内走回农场 */
+/** 门：在农场走进建筑，在室内走回农场；在室外出口格按朝向切换场景 */
 function useDoor(tx: number, ty: number): void {
   const s = state.scene;
   if (s === 'farm') {
     if (tx === FARM_DOORS.house.tx && ty === FARM_DOORS.house.ty) { enterScene('house'); return; }
     if (tx === FARM_DOORS.coop.tx && ty === FARM_DOORS.coop.ty) { enterScene('coop'); return; }
     if (tx === FARM_DOORS.barn.tx && ty === FARM_DOORS.barn.ty) { enterScene('barn'); return; }
-    if (tx === FARM_DOORS.mine.tx && ty === FARM_DOORS.mine.ty) { enterMine(1); return; }
   } else if (s === 'mine') {
     exitMine();
+    return;
   } else if (isShopScene(s)) {
     exitShop();
-  } else {
+    return;
+  } else if (isIndoor(s)) {
     exitToFarm();
+    return;
   }
+  // 场景出口格（farm/town/forest 的 > / ^）：按玩家朝向切换
+  const dir = exitDirAt(tx, ty);
+  if (dir) {
+    const target = exitTarget(dir);
+    if (target) { enterWorldScene(target.to, target.spawn); return; }
+  }
+}
+
+/** B3：切到另一个室外场景并落到指定格（farm/town/forest 通用） */
+function enterWorldScene(id: 'farm' | 'town' | 'forest', spot: { tx: number; ty: number; dir: Dir }): void {
+  state.scene = id;
+  buildScene(id);
+  if (id === 'farm') syncBlockers(state);
+  applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
+  UI.fadeScene();
+  state.player.x = spot.tx * TILE + TILE / 2;
+  state.player.y = spot.ty * TILE + TILE / 2;
+  state.player.dir = spot.dir;
+  state.player.moving = false;
+  Sound.play('click');
+  UI.resetHotbarCache();
+  save();
 }
 
 /** 梯子：向上回上一层（第 1 层则回农场），向下进下一层 */
@@ -1204,6 +1234,7 @@ function enterScene(id: 'house' | 'coop' | 'barn'): void {
   state.scene = id;
   buildScene(id);
   applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
   UI.fadeScene();
   const r = ROOMS[id];
   state.player.x = r.spawn.tx * TILE + TILE / 2;
@@ -1223,6 +1254,7 @@ function exitToFarm(): void {
   // 恢复已解锁的耕地与动态阻挡（树/岩石）
   syncBlockers(state);
   applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
   UI.fadeScene();
   const spot = farmExitSpot(from);
   state.player.x = spot.tx * TILE + TILE / 2;
@@ -1645,6 +1677,7 @@ function enterShop(kind: string): void {
   state.scene = id;
   buildScene(id);
   applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
   UI.fadeScene();
   const r = ROOMS[id];
   state.player.x = r.spawn.tx * TILE + TILE / 2;
@@ -1659,20 +1692,30 @@ function enterShop(kind: string): void {
   UI.toast(`走进了${name}`, 'good');
 }
 
-/** 从小镇店铺回到镇上 */
+/** 小镇店铺门在 town-40x30.txt 里的落点（门格下方一格，朝下） */
+const SHOP_EXIT_SPOTS: Record<string, { tx: number; ty: number }> = {
+  tavern: { tx: 6, ty: 8 },     // 酒馆 I 门 (6,7)
+  smith: { tx: 32, ty: 8 },     // 铁匠 F 门 (32,7)
+  clinic: { tx: 15, ty: 21 },   // 诊所 K 门 (15,20)
+  school: { tx: 26, ty: 18 },   // 学堂 E 门 (26,17)
+  store: { tx: 13, ty: 6 },     // 杂货 G 门 (13,5)
+  elder: { tx: 16, ty: 27 },    // 村长 V 门 (16,26)
+  house: { tx: 24, ty: 6 },     // 民居 R 门 (24,5)
+  church: { tx: 7, ty: 19 }     // 教堂 X 门 (7,18)
+};
+
+/** 从小镇店铺回到镇上（B3：店都在 town 场景，不再是 farm） */
 function exitShop(): void {
   const from = state.scene;
-  state.scene = 'farm';
-  buildScene('farm');
-  syncBlockers(state);
+  state.scene = 'town';
+  buildScene('town');
   applySeason(seasonOfDay(state.day));
+  rebuildSceneBase();
 
   // 站回店铺门口下方
-  const b = TOWN_BUILDINGS.find((x) => x.kind === from && x.door);
-  if (b && b.door) {
-    state.player.x = (b.x + b.door.dx) * TILE + TILE / 2;
-    state.player.y = (b.y + b.door.dy + 1) * TILE + TILE / 2;
-  }
+  const spot = SHOP_EXIT_SPOTS[from] ?? SHOP_EXIT_SPOTS.house;
+  state.player.x = spot.tx * TILE + TILE / 2;
+  state.player.y = spot.ty * TILE + TILE / 2;
   state.player.dir = 'down';
   state.player.moving = false;
   Sound.play('click');
@@ -4219,6 +4262,8 @@ function startGame(fresh: boolean): void {
 /** 按当前存档的场景重建地形与底图（读档 / 开工时） */
 function restoreScene(): void {
   buildScene(state.scene);
+
+  rebuildSceneBase();
   if (state.scene === 'farm') {
     syncBlockers(state);
   }

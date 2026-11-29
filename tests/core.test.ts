@@ -13,7 +13,7 @@ import { difficultyOf, shiftBand } from '../src/difficulty';
 import { BANDS } from '../src/words';
 import { getDef } from '../src/items';
 import { getLang, setLang, t, tr } from '../src/i18n';
-import { TILE, MAP_W, MAP_H, PLOT_COUNT, isBlockedTile, plotIndexOf, plotTileOf, buildScene } from '../src/world';
+import { TILE, PLOT_COUNT, isBlockedTile, plotIndexOf, plotTileOf, buildScene, sceneSize } from '../src/world';
 
 /* ---------------- 资源分档 ---------------- */
 
@@ -122,19 +122,23 @@ test('语言开关：默认中文，切换后返回英文，占位符能替换',
 
 /* ---------------- 地形与格子 ---------------- */
 
-test('地图边界外一律视为阻挡', () => {
+test('地图边界外一律视为阻挡（当前场景尺寸）', () => {
+  buildScene('farm');
+  const { w, h } = sceneSize('farm');
   ok(isBlockedTile(-1, 5), '左侧越界应阻挡');
-  ok(isBlockedTile(MAP_W, 5), '右侧越界应阻挡');
+  ok(isBlockedTile(w, 5), '右侧越界应阻挡');
   ok(isBlockedTile(5, -1), '上侧越界应阻挡');
-  ok(isBlockedTile(5, MAP_H), '下侧越界应阻挡');
+  ok(isBlockedTile(5, h), '下侧越界应阻挡');
 });
 
-test('地图最外圈是灌木带，一定不可走', () => {
+test('农场最外圈是山壁/树林，一定不可走；南门开口除外', () => {
   // 地形是懒构建的，不先建场景读到的全是默认草地
   buildScene('farm');
-  for (let x = 0; x < MAP_W; x++) {
+  const { w, h } = sceneSize('farm');
+  for (let x = 0; x < w; x++) {
+    // 顶边两行是山壁，底边是树林，但 (19,28)(20,28) 是通往镇子的出口
     ok(isBlockedTile(x, 0), `顶边 (${x},0) 应阻挡`);
-    ok(isBlockedTile(x, MAP_H - 1), `底边 (${x},${MAP_H - 1}) 应阻挡`);
+    if (x !== 19 && x !== 20) ok(isBlockedTile(x, h - 1), `底边 (${x},${h - 1}) 应阻挡`);
   }
 });
 
@@ -152,5 +156,5 @@ test('耕地索引与格子坐标能互相换算（B3：90 格全量往返）', 
 
 test('TILE 是正整数，且一屏能显示多个格子', () => {
   ok(Number.isInteger(TILE) && TILE >= 24 && TILE <= 64, `TILE 应为 24..64 的整数，实际 ${TILE}`);
-  ok(MAP_W * TILE > 960, '地图宽度应大于一屏');
+  ok(sceneSize('farm').w * TILE > 960, '农场宽度应大于一屏');
 });

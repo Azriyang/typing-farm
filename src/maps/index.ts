@@ -1,0 +1,102 @@
+/* ============================================================
+   maps/ — 地图数据源（docs/maps/*.txt → src/maps/data.ts 自动生成）
+   ------------------------------------------------------------
+   字符 → TileId 的映射集中在这里，禁止在 world.ts 里手写坐标数组。
+   同一字符在不同场景含义不同（如 B：农场=鸡舍，森林=野莓），
+   所以映射按场景区分。
+   ============================================================ */
+
+import { T } from '../world';
+import type { SceneId } from '../types';
+import type { TileId } from '../world';
+import { FARM_MAP, TOWN_MAP, FOREST_MAP, PASTURE_MAP, WINDMILL_MAP } from './data';
+
+export interface MapData {
+  rows: string[];
+  w: number;
+  h: number;
+}
+
+/** B3 接入的三个场景；Phase 4 的草场/风车先导出备用 */
+export const SCENE_MAP_TEXT: Record<string, string> = {
+  farm: FARM_MAP,
+  town: TOWN_MAP,
+  forest: FOREST_MAP,
+  pasture: PASTURE_MAP,
+  windmill: WINDMILL_MAP
+};
+
+/** 解析一张 ASCII 地图：按行切分，校验每行等长 */
+export function parseMap(raw: string): MapData {
+  const rows = raw.split(/\r?\n/).filter((r) => r.length > 0);
+  if (!rows.length) return { rows: [], w: 0, h: 0 };
+  const w = rows[0].length;
+  for (const r of rows) if (r.length !== w) throw new Error(`地图行宽不一致：${r.length} != ${w}`);
+  return { rows, w, h: rows.length };
+}
+
+/** 字符 → TileId（按场景）。未列出的字符默认 GRASS（可走） */
+export function charToTile(ch: string, scene: SceneId | string): TileId {
+  // 通用地形（所有场景一致）
+  switch (ch) {
+    case ',': return T.GRASS;
+    case '.': return T.PATH;
+    case '=': return T.PATH;
+    case '+': return T.HEDGE;   // 栅栏：可走数口径不含它（, . = _ > f 共 733 格）
+    case '~': return T.WATER;
+    case '_': return T.SAND;
+    case 't': return T.TREE;
+    case '>': return T.PATH;      // 南出口（可走）
+    case '^': return T.PATH;      // 北门（可走）
+    case 'f': return T.SOIL;      // 农田
+    case 'u': return T.LADDER;    // 矿洞口
+    case '%': case '#': return T.TREE; // 山壁（阻挡，用 TREE 复用阻挡属性）
+    case 'g': return T.HEDGE;     // 花坛：实体道具，可走数口径不含它
+    case 'A': return T.TREE;      // 果树
+    case 'l': case 'm': case 'o': case 'W': case 'w': return T.HEDGE; // 装饰道具：实体阻挡
+    case 's': return T.TREE;      // 树桩（阻挡）
+  }
+
+  if (scene === 'farm') {
+    switch (ch) {
+      case 'H': return T.ROOF;             // 小屋墙体
+      case 'D': case 'b': case 'c': case 'p': return T.DOOR;  // 住宅/鸡舍/牛棚/温室门
+      case 'B': case 'C': case 'M': case 'P': return T.ROOF;
+    }
+  }
+  if (scene === 'town') {
+    switch (ch) {
+      case 'E': case 'F': case 'G': case 'I': case 'K':
+      case 'R': case 'V': case 'X': return T.ROOF;
+      case 'Q': return T.WATER;
+      case 'd': return T.DOOR;
+      case 'n': return T.HEDGE;   // 公告板：实体阻挡
+    }
+  }
+  if (scene === 'forest') {
+    switch (ch) {
+      case 'B': case 'C': case 'U': return T.TREE; // 野莓/枯枝/蘑菇
+    }
+  }
+  if (scene === 'pasture') {
+    switch (ch) {
+      case 'S': return T.ROOF;
+      case 'd': return T.DOOR;
+      case 'h': return T.HEDGE;
+      case 'F': return T.FLOWER;
+      case 'G': return T.TREE;
+      case 'R': return T.ROCK;
+    }
+  }
+  if (scene === 'windmill') {
+    switch (ch) {
+      case 'W': return T.WALL_IN;
+      case 'D': return T.DOOR;
+      case 'M': case 'H': case 'N': case 'S': case 'F': case 'B': return T.FLOOR;
+    }
+  }
+  return T.GRASS;
+}
+
+/** 门字符（需要单独识别，用于场景切换落点） */
+export const DOOR_CHARS = new Set(['D', 'b', 'c', 'p', 'd']);

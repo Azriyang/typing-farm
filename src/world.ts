@@ -3,6 +3,7 @@
    ============================================================ */
 
 import type { Dir, Player, SceneId } from './types';
+import { SCENE_MAP_TEXT, parseMap, charToTile } from './maps';
 
 /* 格子边长。原来是 48，缩到 38(≈4/5)：一屏能看到更多地块，人物相对格子更大。
    注意：改这里等于改整个世界坐标的尺度，凡是与格子相关的偏移都必须用 TILE 计算，
@@ -143,13 +144,13 @@ export function indoorAnimalPos(scene: 'coop' | 'barn', index: number): { x: num
 }
 
 /**
- * 农场耕地：3 块共 90 格（18/36/36），全部初始可用（B3）。
- * 位置避开畜栏（y18-20）、门与进镇主路（y7-8）。
+ * 农场耕地：3 块共 90 格（18/36/36），全部初始可用（B4）。
+ * B4 坐标来自 farm-40x30.txt 的 `f` 格：中间 6×3、左 6×6、右 6×6。
  */
 export const FARM_AREAS = [
-  { x: 5, y: 9, cols: 6, rows: 3 },    // 18 格
-  { x: 5, y: 12, cols: 6, rows: 6 },   // 36 格
-  { x: 12, y: 9, cols: 6, rows: 6 }    // 36 格
+  { x: 13, y: 12, cols: 6, rows: 3 },  // 18 格（中上）
+  { x: 5, y: 13, cols: 6, rows: 6 },   // 36 格（左）
+  { x: 25, y: 13, cols: 6, rows: 6 }   // 36 格（右）
 ] as const;
 
 /** 已废弃：耕地不再需要购买（保留导出避免旧代码报错） */
@@ -296,7 +297,11 @@ export const OBJECTS: WorldObject[] = [
  * B3 才会把 farm/town 改成 40×30、forest 改成 24×18）。
  */
 export const SCENE_SIZE: Record<SceneId, { w: number; h: number }> = {
-  farm: { w: MAP_W, h: MAP_H },
+  // B3：新地图尺寸（来自 docs/maps/*.txt）
+  farm: { w: 40, h: 30 },
+  town: { w: 40, h: 30 },
+  forest: { w: 24, h: 18 },
+  // 室内仍用旧尺寸，等 B5 改 25×15
   house: { w: MAP_W, h: MAP_H },
   coop: { w: MAP_W, h: MAP_H },
   barn: { w: MAP_W, h: MAP_H },
@@ -424,12 +429,50 @@ export const ROOMS: Record<IndoorScene, Room> = {
   }
 };
 
-/** 农场里三个建筑的门位置（用于从室内走回农场时定位置） */
-export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'mine', { tx: number; ty: number }> = {
-  house: { tx: 5, ty: 5 },
-  coop: { tx: 4, ty: 19 },
-  barn: { tx: 9, ty: 19 },
-  mine: { tx: 13, ty: 3 }
+/** 农场建筑门位置（B3：坐标来自 farm-40x30.txt；house/coop/barn 门内格，green 温室预留） */
+export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'green' | 'mine', { tx: number; ty: number }> = {
+  house: { tx: 19, ty: 7 },
+  coop: { tx: 7, ty: 5 },
+  barn: { tx: 31, ty: 5 },
+  green: { tx: 14, ty: 19 },
+  // 矿洞入口已迁到山林北口 (13,1)(14,1)，农场不设入口（R9/R10）
+  mine: { tx: 13, ty: 1 }
+};
+
+/** 场景出口：ASCII 地图上的 > / ^ 字符，走到该格并朝对应方向触发切换 */
+export interface SceneExit {
+  /** 站在出口格（可走）上朝向该方向交互即切换 */
+  dir: Dir;
+  to: 'farm' | 'town' | 'forest';
+  /** 切换后在目标场景的落点 */
+  spawn: { tx: number; ty: number; dir: Dir };
+}
+
+/**
+ * B3：场景切换表（唯一的出口事实源，坐标来自 docs/maps/*.txt）。
+ * - farm (19,28)(20,28) 朝下 → town (19,29) 朝上
+ * - town (19,29)(20,29) 朝下 → farm (19,28) 朝下；town (19,0)(20,0) 朝上 → forest (11,17) 朝上
+ * - forest (11,17)(12,17) 朝下 → town (19,0) 朝下
+ * - forest (13,1)(14,1) 梯子 → 矿洞（在 useLadder 里单独处理）
+ */
+export const SCENE_EXITS: Record<string, SceneExit[]> = {
+  farm: [
+    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 29, dir: 'up' } }
+  ],
+  town: [
+    { dir: 'down', to: 'farm', spawn: { tx: 19, ty: 28, dir: 'down' } },
+    { dir: 'up', to: 'forest', spawn: { tx: 11, ty: 17, dir: 'up' } }
+  ],
+  forest: [
+    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 0, dir: 'down' } }
+  ]
+};
+
+/** 出口格坐标（用于 tile 高亮/交互判定） */
+export const EXIT_TILES: Record<string, Array<{ tx: number; ty: number; dir: Dir }>> = {
+  farm: [{ tx: 19, ty: 28, dir: 'down' }, { tx: 20, ty: 28, dir: 'down' }],
+  town: [{ tx: 19, ty: 0, dir: 'up' }, { tx: 20, ty: 0, dir: 'up' }, { tx: 19, ty: 29, dir: 'down' }, { tx: 20, ty: 29, dir: 'down' }],
+  forest: [{ tx: 11, ty: 17, dir: 'down' }, { tx: 12, ty: 17, dir: 'down' }]
 };
 
 /* ---------------- 矿洞 ---------------- */
@@ -464,10 +507,23 @@ export function mineOrePlan(floor: number): Array<{ kind: 'oreCopper' | 'oreIron
   return [{ kind: 'oreIron', count: 3 }, { kind: 'oreGem', count: 2 }];
 }
 
-/** 从室内出来时站在门外哪里 */
-export function farmExitSpot(id: 'house' | 'coop' | 'barn' | 'mine'): { tx: number; ty: number; dir: Dir } {
+/** 从室内出来时站在门外哪里（新地图的门都开在建筑下沿，落点在门下方一格） */
+export function farmExitSpot(id: 'house' | 'coop' | 'barn' | 'green' | 'mine'): { tx: number; ty: number; dir: Dir } {
   const d = FARM_DOORS[id];
   return { tx: d.tx, ty: d.ty + 1, dir: 'down' };
+}
+
+/** B3：某格是否是场景出口格，返回对应出口方向（用于朝该方向交互切换场景） */
+export function exitDirAt(tx: number, ty: number): Dir | null {
+  for (const e of EXIT_TILES[scene] ?? []) {
+    if (e.tx === tx && e.ty === ty) return e.dir;
+  }
+  return null;
+}
+
+/** B3：按 (当前场景, 出口方向) 查切换目标 */
+export function exitTarget(dir: Dir): SceneExit | null {
+  return (SCENE_EXITS[scene] ?? []).find((e) => e.dir === dir) ?? null;
 }
 
 let scene: SceneId = 'farm';
@@ -475,7 +531,7 @@ export function getScene(): SceneId {
   return scene;
 }
 export function isIndoor(s: SceneId = scene): boolean {
-  return s !== 'farm';
+  return !['farm', 'town', 'forest'].includes(s);
 }
 
 /* ---------------- 地图生成 ---------------- */
@@ -484,8 +540,28 @@ export function isIndoor(s: SceneId = scene): boolean {
 export function buildScene(id: SceneId): void {
   scene = id;
   dynamicBlocked.clear();
-  if (id === 'farm') { buildFarmTerrain(); return; }
 
+  // B3：farm/town/forest 从 ASCII 地图铺设（数据文件是唯一事实源）
+  if (id === 'farm' || id === 'town' || id === 'forest') {
+    const raw = SCENE_MAP_TEXT[id];
+    if (raw) {
+      const map = parseMap(raw);
+      const { w, h } = SCENE_SIZE[id];
+      if (map.w !== w || map.h !== h) {
+        throw new Error(`地图尺寸不符：${id} 数据 ${map.w}×${map.h}，声明 ${w}×${h}`);
+      }
+      const t = terrainOf();
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          t[idx(x, y)] = charToTile(map.rows[y][x], id);
+        }
+      }
+      // 旧地形生成函数保留但不再调用（施工单回滚要求，下个提交可删）
+      return;
+    }
+  }
+
+  if (id === 'farm') { buildFarmTerrain(); return; }
   if (id === 'mine') { buildMineTerrain(); return; }
 
   // 室内：整张图先填墙，再挖出房间地板
@@ -628,6 +704,9 @@ export function buildMap(): void {
 
 /* ---------------- 碰撞 ---------------- */
 
+/** B3：ASCII 地图已自带建筑/道具阻挡，旧 70×22 坐标表暂不生效（B4/B5 重摆后再启用） */
+const LEGACY_FARM_BLOCKERS = false;
+
 const BLOCKED: Record<number, boolean> = {
   [T.WATER]: true,
   [T.WALL]: true,
@@ -654,8 +733,10 @@ export function isBlockedTile(x: number, y: number): boolean {
   // 室内家具阻挡（地毯可走）
   const f = furnitureAt(scene, x, y);
   if (f && f.kind !== 'rug') return true;
-  // 农场物件与建筑只在农场场景生效
-  if (scene === 'farm') {
+  // B3：farm/town/forest 已从 ASCII 地图加载，建筑/道具已画进地形，
+  // 旧的 70×22 坐标表（OBJECTS/BUILDINGS/TOWN_BUILDINGS/TOWN_FOUNTAIN）不可再叠加阻挡，
+  // 否则会错误封死新地图的格子。这些坐标等 B4/B5 重摆后再按新地图启用。
+  if (scene === 'farm' && LEGACY_FARM_BLOCKERS) {
     for (const o of OBJECTS) if (o.tx === x && o.ty === y) return true;
     for (const b of Object.values(BUILDINGS)) {
       if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return true;
@@ -789,6 +870,8 @@ export function targetAt(tx: number, ty: number): Target | null {
     }
   }
   if (t === T.LADDER) return { kind: 'ladder', tx, ty, plotIndex: -1 };
+  // B3：场景出口格（> / ^）——按朝向触发切换，用 door 目标统一走 useDoor
+  if (exitDirAt(tx, ty)) return { kind: 'door', tx, ty, plotIndex: -1 };
   // 室内家具
   const f = furnitureAt(scene, tx, ty);
   if (f) {

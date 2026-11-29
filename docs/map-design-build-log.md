@@ -13,3 +13,6 @@
 
 | B2 | 113a060 | `node scripts/_compare_world.cjs`（逐格哈希对比） + `node scripts/test.mjs` | 9场景逐格哈希/可走数全部一致（ALL MATCH）；40/40 | 一致 | 纯重构：terrain 改每场景独立数组、idx/tileAt/isBlockedTile 读当前场景 w/h、dynamicBlocked 按场景隔离。当前 SCENE_SIZE 全为70×22，旧图行为不变 |
 
+
+| B3 | （本轮工作区） | `node scripts/test.mjs` + 浏览器实测 `__farm.interact()` | 41/41；farm 733 / town 667 / forest 208 可走=可达、孤立 0；浏览器实测 farm(19,27)↓→town(19,29)、town(19,28)↓→farm(19,28)、town(19,1)↑→forest(11,17)、forest(11,16)↓→town(19,0) 四向切换落点正确 | 一致 | ASCII 地图（farm/town/forest）落地；渲染/相机/小地图改读 sceneSize；矿洞入口迁至山林 (13,1)(14,1)，农场不设；存档无需迁移（用户要求）：未知场景一律回农场 |
+| B4 | （本轮工作区） | `node scripts/test.mjs` + `farmland.test.ts` | 41/41；PLOT_COUNT=90、3 块 18/36/36 坐标 (13,12)6×3 / (5,13)6×6 / (25,13)6×6，与 farm-40x30.txt 的 90 个 f 格逐格吻合，往返一致、不压门 | 一致 | 旧 70×22 坐标重摆到新农场；四扇农场门仍是 DOOR |

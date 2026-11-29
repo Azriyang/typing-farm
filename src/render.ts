@@ -4,9 +4,9 @@
 
 import { CROPS } from './config';
 import {
-  TILE, MAP_W, MAP_H, VIEW_W, VIEW_H, T, tileAt, OBJECTS,
+  TILE, VIEW_W, VIEW_H, T, tileAt, OBJECTS,
   plotTileOf, facingTile, BUILDINGS, PENS, TOWN_BUILDINGS,
-  areaUnlocked, plotAreaOf, getScene, FURNITURE, ROOMS, sceneOfAnimal, indoorAnimalPos,
+  areaUnlocked, plotAreaOf, getScene, sceneSize, isIndoor, FURNITURE, ROOMS, sceneOfAnimal, indoorAnimalPos,
   FARM_DOORS, TOWN_FOUNTAIN, TOWN_WELL
 } from './world';
 import type { TownBuildingKind, IndoorScene, TownBuilding } from './world';
@@ -90,12 +90,26 @@ export function initRenderer(cv: HTMLCanvasElement, dprValue: number) {
   ctx.imageSmoothingEnabled = false;
 
   base = document.createElement('canvas');
-  base.width = MAP_W * TILE;
-  base.height = MAP_H * TILE;
+  rebuildBase();
+}
+
+/** 按当前场景尺寸重设底图画布并重绘（B3：每场景独立尺寸） */
+function rebuildBase(): void {
+  if (!base) return;
+  const { w, h } = sceneSize();
+  base.width = w * TILE;
+  base.height = h * TILE;
   const bc = base.getContext('2d');
-  if (!bc) throw new Error('canvas 2d unavailable');
+  if (!bc) return;
   bc.imageSmoothingEnabled = false;
   drawBaseTerrain(bc);
+}
+
+/** 切换场景后重建底图（buildScene 之后调用） */
+export function rebuildSceneBase(): void {
+  camX = 0;
+  camY = 0;
+  rebuildBase();
 }
 
 /** 切换季节色板并重绘静态底图（换季 / 读档时调用） */
@@ -105,6 +119,11 @@ export function applySeason(season: Season): void {
   if (!base) return;
   const bc = base.getContext('2d');
   if (!bc) return;
+  const { w, h } = sceneSize();
+  if (base.width !== w * TILE || base.height !== h * TILE) {
+    rebuildBase();
+    return;
+  }
   bc.imageSmoothingEnabled = false;
   bc.clearRect(0, 0, base.width, base.height);
   drawBaseTerrain(bc);
@@ -114,23 +133,21 @@ export function applySeason(season: Season): void {
 
 function drawBaseTerrain(c: Ctx) {
   const scene = getScene();
-  for (let ty = 0; ty < MAP_H; ty++) {
-    for (let tx = 0; tx < MAP_W; tx++) {
+  const { w, h } = sceneSize();
+  for (let ty = 0; ty < h; ty++) {
+    for (let tx = 0; tx < w; tx++) {
       drawTile(c, tx, ty, tileAt(tx, ty));
     }
   }
-  if (scene === 'farm') {
-    drawHouse(c);
-    drawPens(c);
-    drawCoop(c);
-    drawBarn(c);
-    drawTownBuildings(c);
-  } else {
-    drawIndoorWalls(c, scene);
-    drawIndoorLighting(c, scene);
-    drawFurniture(c, scene);
-  }
+  // B3：farm/town/forest 的地形（含建筑）已画进 ASCII tile，不再叠加旧坐标的建筑
+  if (!isIndoor(scene)) return;
+  drawIndoorWalls(c, scene);
+  drawIndoorLighting(c, scene);
+  drawFurniture(c, scene);
 }
+
+// B3：旧建筑绘制函数保留供回滚，ASCII 场景不再调用；用 void 引用避免 noUnusedLocals
+void [drawHouse, drawPens, drawCoop, drawBarn, drawTownBuildings];
 
 function drawTile(c: Ctx, tx: number, ty: number, t: number) {
   const x = tx * TILE, y = ty * TILE;
@@ -534,8 +551,9 @@ function drawIndoorWalls(c: Ctx, scene: string) {
   const R = (r.x1 + 1) * TILE;
   const T0 = r.y0 * TILE;
   const B = (r.y1 + 1) * TILE;
-  const W = MAP_W * TILE;
-  const H = MAP_H * TILE;
+  const { w: sw, h: sh } = sceneSize();
+  const W = sw * TILE;
+  const H = sh * TILE;
 
   // 1) 房间外压暗：突出「房间在一个更大的建筑内部」
   //    注意跳过门格那一格，否则门会被一起压暗
@@ -2357,11 +2375,13 @@ function drawAnimal(c: Ctx, a: Animal, nowMs: number, pos?: { x: number; y: numb
 export function render(state: GameState, dt: number, nowMs: number) {
   if (!ctx) return;
 
-  // 相机
-  const targetCamX = state.player.x - VIEW_W / 2;
-  const targetCamY = state.player.y - VIEW_H / 2;
-  const maxX = MAP_W * TILE - VIEW_W;
-  const maxY = MAP_H * TILE - VIEW_H;
+  // 相机：室内固定居中（B5），室外跟随玩家并限制在场景边界内
+  const { w: sw, h: sh } = sceneSize();
+  const camIndoor = isIndoor(getScene());
+  const targetCamX = camIndoor ? (sw * TILE - VIEW_W) / 2 : state.player.x - VIEW_W / 2;
+  const targetCamY = camIndoor ? (sh * TILE - VIEW_H) / 2 : state.player.y - VIEW_H / 2;
+  const maxX = Math.max(0, sw * TILE - VIEW_W);
+  const maxY = Math.max(0, sh * TILE - VIEW_H);
   camX += (Math.max(0, Math.min(maxX, targetCamX)) - camX) * Math.min(1, dt * 9);
   camY += (Math.max(0, Math.min(maxY, targetCamY)) - camY) * Math.min(1, dt * 9);
   const ox = Math.round(-camX);
@@ -2379,10 +2399,10 @@ export function render(state: GameState, dt: number, nowMs: number) {
   ctx.translate(ox, oy);
 
   const sceneId = state.scene;
-  const indoor = sceneId !== 'farm';
+  const indoor = isIndoor(sceneId);
 
   // 耕地与作物（只在农场；未解锁的地块不画）
-  if (!indoor) {
+  if (sceneId === 'farm') {
     // 小镇里会动的东西（烟、灯笼、井水、喷泉）：必须在动态层，否则永远静止
     drawTownAnimated(ctx, nowMs);
     for (let i = 0; i < state.plots.length; i++) {
@@ -2470,8 +2490,9 @@ export function render(state: GameState, dt: number, nowMs: number) {
 /** 小地图：整张地图的 2px 缩略图 + 玩家位置 + 当前视口框。像素风硬边。 */
 function drawMinimap(c: Ctx, state: GameState): void {
   const CELL = 2;                       // 每格 2px
-  const mw = MAP_W * CELL;              // 140
-  const mh = MAP_H * CELL;              // 44
+  const { w: mapW, h: mapH } = sceneSize();
+  const mw = mapW * CELL;
+  const mh = mapH * CELL;
   const pad = 4;
   const bw = mw + pad * 2;              // 148
   const bh = mh + pad * 2 + 10;         // 58（底部留标签）
@@ -2506,8 +2527,8 @@ function drawMinimap(c: Ctx, state: GameState): void {
       default: return pal.grassDark;
     }
   };
-  for (let ty = 0; ty < MAP_H; ty++) {
-    for (let tx = 0; tx < MAP_W; tx++) {
+  for (let ty = 0; ty < mapH; ty++) {
+    for (let tx = 0; tx < mapW; tx++) {
       c.fillStyle = tileColor(tileAt(tx, ty));
       c.fillRect(mx + tx * CELL, my + ty * CELL, CELL, CELL);
     }

@@ -292,4 +292,6 @@ export interface GameState {
   autoSwitch: boolean;
   /** 今日已割草数量（用于统计） */
   todayCleared: number;
+  /** 打字模式：en=英文单词，zh=中文句子（IME）。缺省按 en 处理 */
+  typingMode?: 'en' | 'zh';
 }

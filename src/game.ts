@@ -7,6 +7,8 @@ import { isWoodKind } from './types';
 import { storage } from './platform';
 import { Sound } from './audio';
 import { TypingSession } from './typing';
+import { pickChineseFor } from './chinese';
+import type { ChineseCat, ChineseTier } from './chinese';
 import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera } from './render';
 import * as UI from './ui';
 import {
@@ -121,6 +123,28 @@ function typingParams(baseTolerance: number, baseTimeMult: number) {
   return applyDifficulty(diff(), baseTolerance, baseTimeMult);
 }
 
+/**
+ * 统一的打字启动入口：按当前模式决定用英文单词还是中文句子。
+ * 英文模式原样传词；中文模式把词换成一句汉字（按场景类别与难度档挑选）。
+ */
+function startTyping(
+  words: Word[], tolerance: number, timeMult: number, now: number,
+  cat: ChineseCat = 'farm'
+): void {
+  if (state.typingMode === 'zh') {
+    // 用难度映射句子长度：轻松=短句(1)，标准=中句(2)，困难=长句(3)
+    const tier = (Math.min(3, Math.max(1, diff().bandShift + 2)) as ChineseTier);
+    const seed = Math.floor(now / 1000) + state.day * 31;
+    const s = pickChineseFor(cat, tier, seed);
+    const zhWords: Word[] = [{ text: s.text, zh: s.hint, diff: s.text.length }];
+    session.start(zhWords, tolerance, timeMult, now, 'zh');
+    currentLabel = s.hint;
+    focusImeIfNeeded();
+    return;
+  }
+  session.start(words, tolerance, timeMult, now, 'en');
+}
+
 /** 按难度调整词长档位（BANDS 共 7 档） */
 function bandFor(band: number): number {
   return shiftBand(diff(), band, 6);
@@ -164,6 +188,7 @@ const session = new TypingSession({
     }
   },
   onComplete: (r) => {
+    blurIme();
     const p = pending;
     pending = null;
     if (!p) return;
@@ -240,6 +265,7 @@ const session = new TypingSession({
     UI.flashSuccess();
   },
   onFail: () => {
+    blurIme();
     const p = pending;
     pending = null;
     state.combo = 0;
@@ -394,6 +420,8 @@ function exitMine(): void {
 
 /** 补齐旧存档缺失的字段（例如新增工具、新统计项） */
 function normalizeState(s: GameState): void {
+  // 旧档没有打字模式 → 默认英文模式（原玩法）
+  if (s.typingMode !== 'zh' && s.typingMode !== 'en') s.typingMode = 'en';
   if (!s.tools) s.tools = {} as GameState['tools'];
   for (const id of Object.keys(TOOLS) as ToolId[]) {
     if (!s.tools[id]) s.tools[id] = { id, owned: id === 'hoe' || id === 'can', tier: 1, durability: toolMaxDurability(1) };
@@ -489,7 +517,8 @@ function newState(): GameState {
     requests: [],
     relics: [],
     autoSwitch: true,
-    todayCleared: 0
+    todayCleared: 0,
+    typingMode: 'en'
   };
 
   syncBlockers(s);
@@ -1090,7 +1119,7 @@ function startAction(info: ActionInfo): void {
 
   UI.resetTypingCache();
   const dp = typingParams(t.tolerance, t.time * timeScale);
-  session.start(words, dp.tolerance, dp.timeMult, performance.now());
+  startTyping(words, dp.tolerance, dp.timeMult, performance.now());
 }
 
 function cropIdFromSeed(seedItemId: string | null): CropId | null {
@@ -1837,7 +1866,7 @@ function beginRomanceTyping(v: Villager, mode: 'event' | 'confess'): void {
   UI.hideModal();
   UI.resetTypingCache();
   const dp = typingParams(0, 1);
-  session.start([word], dp.tolerance, dp.timeMult, performance.now());
+  startTyping([word], dp.tolerance, dp.timeMult, performance.now());
 }
 
 /** 打字完成后的收尾 */
@@ -2424,7 +2453,7 @@ function startBreed(a: Animal, partner: Animal): void {
   currentLabel = `配种 · ${animalTitle(a)} & ${animalTitle(partner)}`;
   UI.resetTypingCache();
   const dp = typingParams(0, 1);
-  session.start(buildAnimalWords('breed'), dp.tolerance, dp.timeMult, performance.now());
+  startTyping(buildAnimalWords('breed'), dp.tolerance, dp.timeMult, performance.now());
 }
 
 function startAnimalAction(a: Animal, action: AnimalAction): void {
@@ -2453,7 +2482,7 @@ function startAnimalAction(a: Animal, action: AnimalAction): void {
   currentLabel = `${label} · ${animalTitle(a)}`;
   UI.resetTypingCache();
   const dp = typingParams(0, 1);
-  session.start(buildAnimalWords(action), dp.tolerance, dp.timeMult, performance.now());
+  startTyping(buildAnimalWords(action), dp.tolerance, dp.timeMult, performance.now());
 }
 
 function applyAnimalAction(p: Pending, perfect: boolean): void {
@@ -2619,7 +2648,7 @@ function startChat(v: Villager): void {
   UI.resetTypingCache();
   const word: Word = { text: finalPhrase.en, zh: finalPhrase.zh, diff: difficulty(finalPhrase.en) };
   const dp = typingParams(0, 1);
-  session.start([word], dp.tolerance, dp.timeMult, performance.now());
+  startTyping([word], dp.tolerance, dp.timeMult, performance.now());
 }
 
 function applyChat(p: Pending, perfect: boolean): void {
@@ -3809,6 +3838,29 @@ function frame(ts: number): void {
   requestAnimationFrame(frame);
 }
 
+/** 更新模式切换按钮的显示文字 */
+function updateModeButton(): void {
+  const btn = document.getElementById('btn-mode');
+  if (!btn) return;
+  const zh = state.typingMode === 'zh';
+  btn.textContent = zh ? '🀄 中文' : '🔤 英文';
+  btn.title = zh ? t('当前：中文打字（点切英文）', 'Chinese typing (click for English)')
+                 : t('当前：英文打字（点切中文）', 'English typing (click for Chinese)');
+}
+
+/** 中文模式开始时把焦点交给隐藏输入框，让输入法能工作 */
+function focusImeIfNeeded(): void {
+  if (state.typingMode !== 'zh' || !session.active) return;
+  const ime = document.getElementById('ime-input') as HTMLInputElement | null;
+  if (ime) { ime.value = ''; ime.focus(); }
+}
+
+/** 打字结束/超时后把焦点还给画面，恢复方向键控制 */
+function blurIme(): void {
+  const ime = document.getElementById('ime-input') as HTMLInputElement | null;
+  if (ime && document.activeElement === ime) ime.blur();
+}
+
 /* ---------------- 输入 ---------------- */
 
 function onKeyDown(e: KeyboardEvent): void {
@@ -4138,6 +4190,42 @@ export function boot(): void {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', () => keys.clear());
+
+  /* ---------- 中文打字模式：IME 输入链路 ---------- */
+  const ime = document.getElementById('ime-input') as HTMLInputElement | null;
+  if (ime) {
+    // 输入法把候选上屏时，compositionend 给出最终汉字
+    ime.addEventListener('compositionend', (e) => {
+      const text = (e as CompositionEvent).data ?? '';
+      if (text && session.active && session.mode === 'zh') {
+        session.handleText(text, performance.now());
+      }
+      ime.value = '';
+    });
+    // 无 IME 的情况（直接粘贴/输入）：input 事件兜底
+    ime.addEventListener('input', () => {
+      const text = ime.value;
+      if (text && session.active && session.mode === 'zh') {
+        session.handleText(text, performance.now());
+      }
+      ime.value = '';
+    });
+  }
+
+  // 模式切换按钮：英文单词 ↔ 中文句子
+  document.getElementById('btn-mode')?.addEventListener('click', () => {
+    if (session.active) return; // 打字中不切，避免半途换题
+    state.typingMode = state.typingMode === 'zh' ? 'en' : 'zh';
+    UI.toast(
+      state.typingMode === 'zh'
+        ? t('中文模式：看汉字，用输入法打句子', 'Chinese mode: type the sentence')
+        : t('英文模式：打英文单词', 'English mode: type words'),
+      'good'
+    );
+    updateModeButton();
+    save();
+  });
+  updateModeButton();
   window.addEventListener('beforeunload', () => {
     // 导入存档后会把 running 置 false，避免这里把旧状态写回去
     if (running) save();

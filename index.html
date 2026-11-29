@@ -26,12 +26,16 @@
     <button class="btn ghost" id="btn-save" data-en="💾 Save">💾 存档</button>
     <button class="btn ghost" id="btn-ai">🤖 AI</button>
       <button class="btn ghost" id="btn-help" data-en="❓ How to play">❓ 玩法</button>
+    <button class="btn ghost" id="btn-mode" title="切换打字模式">🔤 英文</button>
     <button class="btn ghost" id="btn-lang" title="Language / 语言">EN</button>`n    <button class="btn icon" id="btn-sound" title="音效开关" data-en-title="Sound on/off">🔊</button>
   </header>
 
   <!-- ===== 画面 ===== -->
   <div class="stage">
     <canvas id="cv" width="960" height="600"></canvas>
+    <!-- 中文打字模式的输入法接收框：平时隐藏且不参与布局 -->
+    <input id="ime-input" class="ime-input" autocomplete="off" autocorrect="off"
+           autocapitalize="off" spellcheck="false" aria-label="中文打字输入" />
     <div class="toast" id="toast"></div>
     <div class="hint" id="hint" data-en="WASD / Arrows to move · Space to use tool · Tab for bag">WASD / 方向键 移动 · 空格 使用手持物 · Tab 背包</div>
   </div>

@@ -128,7 +128,7 @@ export interface ToolState {
 
 /* ---------------- 资源节点 ---------------- */
 
-export type NodeKind = 'tree' | 'sapling' | 'shrub' | 'stump' | 'rock' | 'weed' | 'oreCopper' | 'oreIron' | 'oreGem';
+export type NodeKind = 'tree' | 'sapling' | 'shrub' | 'stump' | 'rock' | 'weed' | 'oreCopper' | 'oreIron' | 'oreGem' | 'oreCrystal';
 
 /** 四种木材来源（斧头砍）：灌木 / 小树 / 大树 / 树桩 */
 export const WOOD_KINDS: NodeKind[] = ['shrub', 'sapling', 'tree', 'stump'];
@@ -313,6 +313,8 @@ export interface GameState {
   facilities?: Facility[];
   /** B6：功能位当日使用记录（scene:tx,ty → 最后使用天数） */
   spotUses?: Record<string, number>;
+  /** B11：矿洞每层最近结算日（层 → 天数），防止同日反复刷矿 */
+  mineLoot?: Record<number, number>;
   /** 当前可接的委托 */
   requests?: Request[];
   /** 已经看过的爷爷遗物 id */

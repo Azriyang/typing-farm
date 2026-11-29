@@ -4,6 +4,7 @@
 
 import type { Dir, Player, SceneId } from './types';
 import { SCENE_MAP_TEXT, parseMap, charToTile } from './maps';
+import { genFloor, MINE_W, MINE_H, MW, MUP, MDOWN } from './minegen';
 
 /* 格子边长。原来是 48，缩到 38(≈4/5)：一屏能看到更多地块，人物相对格子更大。
    注意：改这里等于改整个世界坐标的尺度，凡是与格子相关的偏移都必须用 TILE 计算，
@@ -373,7 +374,7 @@ export const SCENE_SIZE: Record<SceneId, { w: number; h: number }> = {
   house3: INDOOR_SIZE,
   house4: INDOOR_SIZE,
   greenhouse: INDOOR_SIZE,
-  mine: { w: MAP_W, h: MAP_H }
+  mine: { w: 32, h: 24 }   // B11：程序化矿洞固定 32×24
 };
 
 /** 取当前（或指定）场景尺寸 */
@@ -534,7 +535,7 @@ export const EXIT_TILES: Record<string, Array<{ tx: number; ty: number; dir: Dir
 /* ---------------- 矿洞 ---------------- */
 
 /** 矿洞总层数 */
-export const MINE_FLOORS = 5;
+export { MINE_FLOORS } from './minegen';
 
 /** 当前所在矿洞层（1 起；不在矿洞里时为 0） */
 let mineFloor = 0;
@@ -556,11 +557,13 @@ export const MINE_ROOM = {
   spawn: { tx: 19, ty: 8, dir: 'down' as Dir }
 };
 
-/** 某层的矿脉配置：种类 + 数量 */
-export function mineOrePlan(floor: number): Array<{ kind: 'oreCopper' | 'oreIron' | 'oreGem'; count: number }> {
-  if (floor <= 2) return [{ kind: 'oreCopper', count: 4 }];
-  if (floor <= 4) return [{ kind: 'oreCopper', count: 2 }, { kind: 'oreIron', count: 3 }];
-  return [{ kind: 'oreIron', count: 3 }, { kind: 'oreGem', count: 2 }];
+/** B11：某层的矿脉配置（深度带 + 第 30 层地下湖水晶） */
+export type OreKind = 'oreCopper' | 'oreIron' | 'oreGem' | 'oreCrystal';
+export function mineOrePlan(floor: number): Array<{ kind: OreKind; count: number }> {
+  if (floor >= 30) return [{ kind: 'oreCrystal', count: 5 }];
+  const band = floor <= 6 ? 'oreCopper' : floor <= 14 ? 'oreIron' : floor <= 22 ? 'oreGem' : 'oreCrystal';
+  const count = floor <= 6 ? 4 + (floor % 3) : floor <= 14 ? 5 + (floor % 3) : floor <= 22 ? 4 + (floor % 3) : 3 + (floor % 3);
+  return [{ kind: band, count }];
 }
 
 /** 从室内出来时站在门外哪里（新地图的门都开在建筑下沿，落点在门下方一格） */
@@ -627,13 +630,29 @@ export function buildScene(id: SceneId): void {
   set(r.door.tx, r.door.ty, T.DOOR);
 }
 
+/** B11：矿洞地形来自程序化生成器（种子 = day + floor，由 game.ts 在进入前 seedMineDay 设置） */
 function buildMineTerrain(): void {
-  const r = MINE_ROOM;
-  terrainOf().fill(T.MINE_WALL);
-  setRect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1, T.MINE_FLOOR);
-  set(r.up.tx, r.up.ty, T.LADDER);
-  if (mineFloor < MINE_FLOORS) set(r.down.tx, r.down.ty, T.LADDER);
+  const f = genFloor(mineDay, mineFloor);
+  currentMine = f;
+  const t = terrainOf();
+  for (let y = 0; y < MINE_H; y++) {
+    for (let x = 0; x < MINE_W; x++) {
+      const v = f.tiles[y * MINE_W + x];
+      t[idx(x, y)] = v === MW ? T.MINE_WALL : v === MUP || v === MDOWN ? T.LADDER : T.MINE_FLOOR;
+    }
+  }
+  // 运行时梯子/出生点从生成器读出，供 useLadder / 落点使用
+  MINE_ROOM.up = f.up;
+  MINE_ROOM.down = f.down;
+  MINE_ROOM.spawn = { tx: f.up.tx, ty: f.up.ty + 1, dir: 'down' };
 }
+
+/** 设置当天种子（进矿洞前调用，buildScene('mine') 时读取） */
+export function setMineDay(day: number): void { mineDay = day; }
+let mineDay = 1;
+let currentMine: ReturnType<typeof genFloor> | null = null;
+/** 当前层的生成结果（矿点候选/梯子位置），供 makeMineNodes 使用 */
+export function currentMineFloor(): ReturnType<typeof genFloor> | null { return currentMine; }
 
 function buildFarmTerrain(): void {
   terrainOf().fill(T.GRASS);

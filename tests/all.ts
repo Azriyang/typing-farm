@@ -13,6 +13,7 @@ import './rooms.test';
 import './crops.test';
 import './facilities.test';
 import './spots.test';
+import './minegen.test';
 import { report } from './harness';
 
 report();

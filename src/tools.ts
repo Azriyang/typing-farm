@@ -233,7 +233,8 @@ const NODE_RAW: Record<NodeKind, NodeDef> = {
   /* 矿洞：不重生，重新进洞才刷新 */
   oreCopper: { kind: 'oreCopper', name: '铜矿脉', hp: 2, drop: 'mat.copper', dropMin: 1, dropMax: 3, regrow: 0, tool: 'pick' },
   oreIron: { kind: 'oreIron', name: '铁矿脉', hp: 3, drop: 'mat.iron', dropMin: 1, dropMax: 2, regrow: 0, tool: 'pick' },
-  oreGem: { kind: 'oreGem', name: '宝石矿脉', hp: 4, drop: 'mat.gem', dropMin: 1, dropMax: 2, regrow: 0, tool: 'pick' }
+  oreGem: { kind: 'oreGem', name: '宝石矿脉', hp: 4, drop: 'mat.gem', dropMin: 1, dropMax: 2, regrow: 0, tool: 'pick' },
+  oreCrystal: { kind: 'oreCrystal', name: '水晶矿脉', hp: 5, drop: 'mat.crystal', dropMin: 1, dropMax: 2, regrow: 0, tool: 'pick' }
 };
 /** 资源节点：名称本地化 */
 export const NODE_DEFS: Record<NodeKind, NodeDef> =

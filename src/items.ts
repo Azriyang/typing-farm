@@ -98,7 +98,9 @@ reg({ id: 'mat.fiber', kind: 'material', name: '纤维', icon: '🌿', max: 99, 
 
 reg({ id: 'mat.copper', kind: 'material', name: '铜矿', icon: '🟤', max: 99, desc: '矿洞 1~2 层产出 · 升级工具', price: 80 });
 reg({ id: 'mat.iron', kind: 'material', name: '铁矿', icon: '⬛', max: 99, desc: '矿洞 3~4 层产出 · 升级工具', price: 200 });
-reg({ id: 'mat.gem', kind: 'material', name: '宝石', icon: '💎', max: 99, desc: '矿洞最深处产出 · 顶级材料', price: 600 });
+reg({ id: 'mat.gem', kind: 'material', name: '宝石', icon: '💎', max: 99, desc: '矿洞深处产出 · 顶级材料', price: 600 });
+reg({ id: 'mat.crystal', kind: 'material', name: '水晶', icon: '🔮', max: 99, desc: '矿洞第 23~30 层产出', price: 900 });
+reg({ id: 'tool.rope', kind: 'tool', name: '绳索', icon: '🪢', max: 20, desc: '矿洞任意层使用，一次回到地面', price: 300 });
 
 /* ---------------- 动物产物 ---------------- */
 

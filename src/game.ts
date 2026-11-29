@@ -26,7 +26,7 @@ import {
   ROCK_SPOTS, BIG_TREE_SPOTS, SAPLING_SPOTS, SHRUB_SPOTS, STUMP_SPOTS, isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
-  MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor,
+  MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, setMineDay, currentMineFloor,
   exitDirAt, exitTarget
 } from './world';
 import type { IndoorScene } from './world';
@@ -365,15 +365,12 @@ function makeMineNodes(floor: number): ResNode[] {
   const plan = mineOrePlan(floor);
   const r = MINE_ROOM;
 
-  // 候选格子：房间内部，避开梯子与出生点周围
-  const spots: Array<[number, number]> = [];
-  for (let ty = r.y0 + 1; ty < r.y1; ty++) {
-    for (let tx = r.x0 + 1; tx < r.x1; tx++) {
-      if (Math.abs(tx - r.up.tx) <= 1 && Math.abs(ty - r.up.ty) <= 1) continue;
-      if (tx === r.down.tx && ty === r.down.ty) continue;
-      spots.push([tx, ty]);
-    }
-  }
+  // B11：矿点候选来自程序化生成器（贴岩壁、4 邻至少 1 地板），不手写矩形
+  const gen = currentMineFloor();
+  const spots: Array<[number, number]> = gen
+    ? gen.oreSpots.filter((s) => !(Math.abs(s.tx - r.up.tx) <= 1 && Math.abs(s.ty - r.up.ty) <= 1))
+      .map((s) => [s.tx, s.ty] as [number, number])
+    : [];
   // 洗牌取前若干个
   for (let i = spots.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -399,10 +396,14 @@ function makeMineNodes(floor: number): ResNode[] {
 function enterMine(floor = 1): void {
   setMineFloor(floor);
   state.scene = 'mine';
-  // 清掉旧的矿洞节点，生成本层
-  state.nodes = state.nodes.filter((n) => !n.key.startsWith('m'));
-  state.nodes.push(...makeMineNodes(floor));
+  setMineDay(state.day);
   buildScene('mine');
+  // B11：每层每天只结算一次——当天已下过这层则矿点为空（刷矿防护）
+  state.mineLoot = state.mineLoot ?? {};
+  const looted = state.mineLoot[floor] === state.day;
+  state.nodes = state.nodes.filter((n) => !n.key.startsWith('m'));
+  if (!looted) state.nodes.push(...makeMineNodes(floor));
+  state.mineLoot[floor] = state.day;
   applySeason(seasonOfDay(state.day));
   rebuildSceneBase();
   UI.fadeScene();
@@ -415,6 +416,15 @@ function enterMine(floor = 1): void {
   UI.resetHotbarCache();
   save();
   UI.toast(floor === 1 ? '走进矿洞' : `下到第 ${floor} 层`, 'good');
+}
+
+/** B11：消耗一根绳索，从任意层回到地面 */
+function useRope(): void {
+  const idx = (state.bag ?? []).findIndex((s) => !!s && s.id === 'tool.rope');
+  if (idx < 0) { UI.toast('背包里没有绳索（杂货店 300G）', 'bad'); return; }
+  Bag.removeFromBag(state.bag, 'tool.rope', 1);
+  UI.toast('绳索把你拉回了地面', 'good');
+  exitMine();
 }
 
 /** 出矿洞回农场 */
@@ -489,6 +499,8 @@ function normalizeState(s: GameState): void {
     const starter: Facility = { id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: s.crafting ?? null };
     s.facilities = [starter];
   }
+  // B11：矿洞刷矿记录
+  if (!s.mineLoot || typeof s.mineLoot !== 'object') s.mineLoot = {};
   // 旧档没有委托
   if (!Array.isArray(s.requests)) s.requests = [];
   // 旧档没有遗物记录
@@ -3120,6 +3132,8 @@ function openShop(): void {
 
   // 土地扩建已取消（B3：90 格全部初始可用）
   const landRow = '<p class="dim">农场 90 格耕地已全部开放，无需购买。</p>';
+  const ropeDef = getDef('tool.rope');
+  const ropeRow = `<div class="shop-row"><div><div class="nm">${ropeDef?.icon ?? '🪢'} 绳索 <span class="dm">矿洞任意层回地面，R 使用</span></div><div class="dt">持有 ${Bag.countInBag(state.bag, 'tool.rope')}</div></div><div class="pr">${ropeDef?.price ?? 300}G</div><div class="buy-group"><button class="btn small green" data-rope="1">买</button></div></div>`;
 
   UI.showModal(
     '订购箱',
@@ -3127,7 +3141,7 @@ function openShop(): void {
      <h3>种子</h3><div class="shop-list">${seedRows}</div>
      <h3>工具</h3><div class="shop-list">${toolRows}</div>
      <h3>动物</h3><div class="shop-list">${animalRows}</div>
-     <h3>其他</h3><div class="shop-list">${landRow}${bagRow}</div>
+     <h3>其他</h3><div class="shop-list">${landRow}${bagRow}${ropeRow}</div>
      <hr class="report-hr">
      <div class="report-total"><span>持有金币</span><span>${state.coins} G</span></div>
      <p class="dim">材料：🪵 木材 ${Bag.countInBag(state.bag, 'mat.wood')} · 🪨 石材 ${Bag.countInBag(state.bag, 'mat.stone')} · 🌿 纤维 ${Bag.countInBag(state.bag, 'mat.fiber')}</p>`,
@@ -3142,6 +3156,18 @@ function openShop(): void {
   });
   document.querySelectorAll<HTMLElement>('[data-tool]').forEach((el) => {
     el.addEventListener('click', () => buyTool(el.dataset.tool as ToolId));
+  });
+  document.querySelectorAll<HTMLElement>('[data-rope]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const price = getDef('tool.rope')?.price ?? 300;
+      if (state.coins < price) { UI.toast('金币不够', 'bad'); return; }
+      if (!Bag.canFit(state.bag, Bag.makeStack('tool.rope', 1))) { UI.toast('背包满了', 'bad'); return; }
+      state.coins -= price;
+      Bag.addToBag(state.bag, Bag.makeStack('tool.rope', 1));
+      UI.toast('买了绳索（矿洞里按 R 回地面）', 'good');
+      save();
+      openShop();
+    });
   });
   document.querySelectorAll<HTMLElement>('[data-up]').forEach((el) => {
     el.addEventListener('click', () => upgradeTool(el.dataset.up as ToolId));
@@ -4316,6 +4342,13 @@ function onKeyDown(e: KeyboardEvent): void {
     case 'KeyQ':
       e.preventDefault();
       cycleSlot(-1);
+      break;
+    case 'KeyR':
+      // B11：矿洞中用绳索一次回地面
+      if (state.scene === 'mine') {
+        e.preventDefault();
+        useRope();
+      }
       break;
     case 'ArrowUp':
     case 'ArrowDown':

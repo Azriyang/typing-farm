@@ -27,7 +27,7 @@ import {
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
   MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, setMineDay, currentMineFloor,
-  exitDirAt, exitTarget
+  exitDirAt, exitTarget, fishSpotAt, tileAt, T
 } from './world';
 import type { IndoorScene } from './world';
 import {
@@ -173,6 +173,7 @@ interface FishingState {
   window: number;
   fish: FishDef | null;
   tier: number;
+  ctx?: import('./items').FishCtx;
   quality: number;
 }
 
@@ -916,7 +917,7 @@ function canHoldFish(): boolean {
   return state.bag.some((s) => s === null || s.kind === 'fish');
 }
 
-function startFishing(): void {
+function startFishing(spot?: import('./world').FishSpotDef): void {
   const cost = actionCost({ kind: 'fish', tool: 'rod', tx: 0, ty: 0, plotIndex: -1, nodeKey: null, needsSeed: false, label: '钓鱼' });
   if (state.stamina < cost.stamina) {
     UI.toast('体力不够了，回屋睡觉吧', 'bad');
@@ -929,6 +930,13 @@ function startFishing(): void {
 
   const tier = state.tools.rod.tier;
   const t = tierInfo(tier);
+  // B12：鱼群过滤上下文（季节/钓位/时段/天气）
+  fishing.ctx = spot ? {
+    season: seasonOfDay(state.day),
+    spot: state.scene === 'mine' ? 'lake' : spot.id,
+    hour: Math.floor(state.time / 60),
+    weather: state.weather
+  } : undefined;
   const castWord = makeWord('fish', bandFor(TOOLS.rod.band), '抛竿');
 
   pending = {
@@ -965,7 +973,7 @@ function tickFishing(now: number): void {
     if (now >= fishing.biteAt) {
       fishing.phase = 'bite';
       fishing.biteEnd = now + fishing.window;
-      fishing.fish = pickFish(fishing.tier);
+      fishing.fish = pickFish(fishing.tier, fishing.ctx);
       Sound.play('bite');
       UI.resetFishingCache();
     }
@@ -2468,7 +2476,20 @@ function tryInteract(): void {
   }
 
   if (info.kind === 'fish') {
-    startFishing();
+    // B12：只允许固定钓位（站格 + 朝向 + 正前方水面）
+    const px = Math.floor(state.player.x / TILE);
+    const py = Math.floor((state.player.y - 6) / TILE);
+    const fs = fishSpotAt(px, py, state.player.dir);
+    if (!fs) {
+      UI.toast('这里没有钓位：去池塘北岸/西岸/南岸，或地下湖钓位', 'bad');
+      return;
+    }
+    if (tileAt(px + (state.player.dir === 'left' ? -1 : state.player.dir === 'right' ? 1 : 0),
+               py + (state.player.dir === 'up' ? -1 : state.player.dir === 'down' ? 1 : 0)) !== T.WATER) {
+      UI.toast('正前方不是水面', 'bad');
+      return;
+    }
+    startFishing(fs);
     return;
   }
 

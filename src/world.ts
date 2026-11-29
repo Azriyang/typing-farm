@@ -521,6 +521,32 @@ export const SCENE_EXITS: Record<string, SceneExit[]> = {
   ]
 };
 
+/** B12：固定钓位（站格 + 朝向目标水面 + 钓位 id） */
+export interface FishSpotDef {
+  tx: number;
+  ty: number;
+  dir: Dir;
+  id: 'north' | 'west' | 'south' | 'ice' | 'lake';
+  spot: string;
+}
+
+export const FISH_SPOTS: FishSpotDef[] = [
+  { tx: 7, ty: 22, dir: 'down', id: 'north', spot: '农场池塘北岸' },
+  { tx: 3, ty: 25, dir: 'right', id: 'west', spot: '农场池塘西岸' },
+  { tx: 7, ty: 28, dir: 'up', id: 'south', spot: '农场池塘南岸' },
+  { tx: 8, ty: 10, dir: 'down', id: 'lake', spot: '地下湖钓位 A' },
+  { tx: 4, ty: 13, dir: 'right', id: 'lake', spot: '地下湖钓位 B' },
+  { tx: 8, ty: 17, dir: 'up', id: 'lake', spot: '地下湖钓位 C' }
+];
+
+/** 玩家站在 (tx,ty) 朝 dir 是否是合法钓位；冬季池塘钓位变冰洞（落点格正前方为冰） */
+export function fishSpotAt(tx: number, ty: number, dir: Dir): FishSpotDef | null {
+  for (const f of FISH_SPOTS) {
+    if (f.tx === tx && f.ty === ty && f.dir === dir) return f;
+  }
+  return null;
+}
+
 /** 出口格坐标（用于 tile 高亮/交互判定） */
 export const EXIT_TILES: Record<string, Array<{ tx: number; ty: number; dir: Dir }>> = {
   farm: [

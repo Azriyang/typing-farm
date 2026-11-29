@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { CFG, CROPS, CROP_ORDER } from './config';
-import type { CropId, ItemDef, ItemKind, ItemStack } from './types';
+import type { CropId, ItemDef, ItemKind, ItemStack, Season, Weather } from './types';
 import { isEn, itemNameEn, itemDescEn } from './i18n';
 
 const REG = new Map<string, ItemDef>();
@@ -43,24 +43,38 @@ for (const id of CROP_ORDER) {
 export interface FishDef {
   id: string;
   zh: string;
-  /** 收线时要打的英文 */
   en: string;
   price: number;
-  /** 出现权重，越大越常见 */
   weight: number;
   icon: string;
+  /** B12：季节 / 钓位 / 时段 / 天气过滤；不匹配直接不出现 */
+  seasons?: Season[];
+  spots?: FishSpot[];
+  /** 最小小时（含）；仅在该小时及之后出现 */
+  hourFrom?: number;
+  /** 最大小时（不含） */
+  hourTo?: number;
+  weather?: Weather[];
 }
 
+export type FishSpot = 'north' | 'west' | 'south' | 'ice' | 'lake' | 'any';
+
 export const FISH: FishDef[] = [
-  { id: 'carp', zh: '鲤鱼', en: 'carp', price: 30, weight: 30, icon: '🐟' },
-  { id: 'bream', zh: '鳊鱼', en: 'bream', price: 45, weight: 25, icon: '🐟' },
-  { id: 'trout', zh: '鳟鱼', en: 'trout', price: 70, weight: 18, icon: '🐠' },
-  { id: 'perch', zh: '鲈鱼', en: 'perch', price: 95, weight: 12, icon: '🐠' },
-  { id: 'catfish', zh: '鲶鱼', en: 'catfish', price: 130, weight: 8, icon: '🐡' },
-  { id: 'salmon', zh: '鲑鱼', en: 'salmon', price: 180, weight: 5, icon: '🍣' },
-  { id: 'eel', zh: '鳗鱼', en: 'eel', price: 230, weight: 3, icon: '🐍' },
-  { id: 'sturgeon', zh: '鲟鱼', en: 'sturgeon', price: 330, weight: 2, icon: '🐟' },
-  { id: 'koi', zh: '锦鲤', en: 'koi', price: 520, weight: 1, icon: '🎏' }
+  { id: 'carp', zh: '鲤鱼', en: 'carp', price: 30, weight: 30, icon: '🐟', spots: ['any'] },
+  { id: 'bream', zh: '鳊鱼', en: 'bream', price: 45, weight: 25, icon: '🐟', seasons: ['spring', 'summer'], spots: ['north'], hourTo: 18 },
+  { id: 'trout', zh: '鳟鱼', en: 'trout', price: 70, weight: 18, icon: '🐠', seasons: ['spring', 'autumn'], spots: ['west'], hourTo: 12 },
+  { id: 'perch', zh: '鲈鱼', en: 'perch', price: 95, weight: 12, icon: '🐠', seasons: ['summer', 'autumn'], spots: ['north'] },
+  { id: 'catfish', zh: '鲶鱼', en: 'catfish', price: 130, weight: 8, icon: '🐡', seasons: ['summer'], spots: ['south'], hourFrom: 18 },
+  { id: 'salmon', zh: '鲑鱼', en: 'salmon', price: 180, weight: 5, icon: '🍣', seasons: ['autumn'], spots: ['west'], hourTo: 18 },
+  { id: 'eel', zh: '鳗鱼', en: 'eel', price: 230, weight: 3, icon: '🐍', seasons: ['summer'], spots: ['south'], hourFrom: 18 },
+  { id: 'sturgeon', zh: '鲟鱼', en: 'sturgeon', price: 330, weight: 2, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
+  { id: 'koi', zh: '锦鲤', en: 'koi', price: 520, weight: 1, icon: '🎏', spots: ['south'], hourTo: 18, weather: ['sunny'] },
+  // B12：新增 5 种（全部 fish 类）
+  { id: 'icefish', zh: '冰鱼', en: 'icefish', price: 90, weight: 8, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
+  { id: 'whitefish', zh: '白鱼', en: 'whitefish', price: 140, weight: 4, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
+  { id: 'cavebass', zh: '洞穴鲈', en: 'cavebass', price: 120, weight: 10, icon: '🐠', spots: ['lake'] },
+  { id: 'blindfish', zh: '盲鱼', en: 'blindfish', price: 180, weight: 5, icon: '🐟', spots: ['lake'] },
+  { id: 'crystalﬁsh', zh: '水晶鱼', en: 'crystalﬁsh', price: 260, weight: 3, icon: '🐟', spots: ['lake'] }
 ];
 
 for (const f of FISH) {
@@ -76,8 +90,19 @@ for (const f of FISH) {
 }
 
 /** 按权重随机一条鱼；tier 越高越容易遇到稀有的 */
-export function pickFish(tier: number): FishDef {
-  const weighted = FISH.map((f) => ({
+export interface FishCtx { season: Season; spot: FishSpot; hour: number; weather: Weather }
+/** B12：按 季节×钓位×时段×天气 过滤后再加权；不匹配直接不出现 */
+export function pickFish(tier: number, ctx?: FishCtx): FishDef {
+  const pool = ctx ? FISH.filter((f) => {
+    if (f.spots && !f.spots.includes('any') && !f.spots.includes(ctx.spot)) return false;
+    if (f.seasons && !f.seasons.includes(ctx.season)) return false;
+    if (f.hourFrom != null && ctx.hour < f.hourFrom) return false;
+    if (f.hourTo != null && ctx.hour >= f.hourTo) return false;
+    if (f.weather && !f.weather.includes(ctx.weather)) return false;
+    return true;
+  }) : FISH;
+  const use = pool.length ? pool : [FISH[0]];
+  const weighted = use.map((f) => ({
     f,
     w: tier >= 4 ? f.weight * (f.price >= 180 ? 2.2 : 1) : f.weight
   }));
@@ -87,7 +112,7 @@ export function pickFish(tier: number): FishDef {
     r -= x.w;
     if (r <= 0) return x.f;
   }
-  return FISH[0];
+  return use[0];
 }
 
 reg({ id: 'mat.wood', kind: 'material', name: '木材', icon: '🪵', max: 99, desc: '砍树获得，升级工具的材料' });

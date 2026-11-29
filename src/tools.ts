@@ -58,7 +58,7 @@ const TOOLS_RAW: Record<ToolId, ToolDef> = {
   },
   rod: {
     id: 'rod', name: '钓竿', icon: '🎣', target: 'water', price: 350,
-    stamina: 5, time: 30, wordCat: 'fish', band: 1, repeat: 1, timeScale: 1,
+    stamina: 3, time: 30, wordCat: 'fish', band: 1, repeat: 1, timeScale: 1,
     actionLabel: '钓鱼', flavor: 'bobber'
   }
 };

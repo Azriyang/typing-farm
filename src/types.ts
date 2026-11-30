@@ -164,6 +164,8 @@ export interface Animal {
   happiness: number;
   fedToday: boolean;
   pettedToday: boolean;
+  /** D5：今天是否在草场放牧（当晚产出 +1、好感 +1） */
+  grazed?: boolean;
   /** 蛋 / 奶是否可收 */
   productReady: boolean;
   /** 羊专用：羊毛生长度 0~100，满 100 可剪 */
@@ -318,8 +320,14 @@ export interface GameState {
   spotUses?: Record<string, number>;
   /** B11：矿洞每层最近结算日（层 → 天数），防止同日反复刷矿 */
   mineLoot?: Record<number, number>;
+  /** 未做项：已解锁的竖井层（10/20）；单向向下 */
+  shaftUnlocked?: number[];
   /** B14：温室 24 个种植位（独立于农场 90 格） */
   greenhousePlots?: Plot[];
+  /** 未做项：温室建造进度（0=未开工，1..3=施工天数，4=完工） */
+  greenhouseBuild?: number;
+  /** 未做项：育苗台 [seedId, 完成日]（最多 3 株，2 天成熟） */
+  seedlings?: Array<{ seed: string; doneAt: number }>;
   /** 当前可接的委托 */
   requests?: Request[];
   /** 已经看过的爷爷遗物 id */

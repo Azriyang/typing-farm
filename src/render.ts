@@ -13,7 +13,7 @@ import type { TownBuildingKind, IndoorScene, TownBuilding } from './world';
 import { isWoodKind } from './types';
 import type { Weather } from './types';
 import { resolveTarget, heldTool, hotbarHasTool } from './action';
-import { animalNearInScene, ANIMAL_DEFS, isProductReady } from './animals';
+import { animalNearInScene, grazingPos, ANIMAL_DEFS, isProductReady } from './animals';
 import { villagerNear, VILLAGER_DEFS } from './villagers';
 import { TOOLS } from './tools';
 import { PALETTES } from './seasons';
@@ -2445,8 +2445,17 @@ export function render(state: GameState, dt: number, nowMs: number) {
       });
     }
 
-    for (const a of state.animals) {
-      ents.push({ y: a.y + 2, draw: () => drawAnimal(ctx, a, nowMs) });
+    // D5：草场——动物按放牧位排布（只做在场状态，不寻路）
+    if (sceneId === 'pasture') {
+      const graze = state.animals.filter((a) => a.adult);
+      graze.forEach((a, i) => {
+        const pos = grazingPos(a.kind, i);
+        ents.push({ y: pos.y + 2, draw: () => drawAnimal(ctx, a, nowMs, pos) });
+      });
+    } else {
+      for (const a of state.animals) {
+        ents.push({ y: a.y + 2, draw: () => drawAnimal(ctx, a, nowMs) });
+      }
     }
 
     for (const v of state.villagers ?? []) {

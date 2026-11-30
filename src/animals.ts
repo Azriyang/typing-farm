@@ -240,9 +240,28 @@ export function animalNear(state: GameState, px: number, py: number, dir: Dir): 
  * 场景感知的「面前最近的动物」。
  * 农场用自由坐标，室内用排布位置。
  */
+/** D5：草场放牧位置——牛在放牧区 (x4..10,y3..9)，鸡在东半草地 */
+export function grazingPos(kind: AnimalKind, index: number): { x: number; y: number } {
+  if (kind === 'chicken') return { x: (14 + (index % 4) * 2 + 0.5) * TILE, y: (5 + Math.floor(index / 4) * 2 + 0.5) * TILE };
+  return { x: (5 + (index % 3) * 2 + 0.5) * TILE, y: (5 + Math.floor(index / 3) * 2 + 0.5) * TILE };
+}
+
 export function animalNearInScene(state: GameState, px: number, py: number, dir: Dir): Animal | null {
   const s = getScene();
   if (s === 'farm') return animalNear(state, px, py, dir);
+  // D5：草场——牛/羊在放牧区，鸡在东半草地（只做在场状态，不寻路）
+  if (s === 'pasture') {
+    const [dvx, dvy] = DIR_VEC[dir];
+    const fx = px + dvx * 34, fy = py + dvy * 34;
+    const graze = state.animals.filter((a) => a.adult);
+    let best: Animal | null = null, bestD = 60;
+    graze.forEach((a, i) => {
+      const pos = grazingPos(a.kind, i);
+      const d = Math.hypot(pos.x - fx, pos.y - fy);
+      if (d < bestD) { bestD = d; best = a; }
+    });
+    return best;
+  }
   // 只有鸡舍和牛棚里有动物；住宅/矿洞/小镇店铺都没有
   if (s !== 'coop' && s !== 'barn') return null;
 
@@ -281,13 +300,13 @@ export function settleAnimalsOvernight(state: GameState): void {
   const newborns: Animal[] = [];
 
   for (const a of state.animals) {
-    // 1) 产出（幼崽没有）
+    // 1) 产出（幼崽没有）；D5：草场放牧当晚额外 +1 产出、+1 好感
     if (a.adult) {
       if (a.kind === 'sheep') {
         a.productReady = false;
-        if (a.fedToday) a.wool = Math.min(100, a.wool + WOOL_PER_NIGHT);
+        if (a.fedToday) a.wool = Math.min(100, a.wool + WOOL_PER_NIGHT + (a.grazed ? 1 : 0));
       } else {
-        a.productReady = a.fedToday;
+        a.productReady = a.fedToday || !!a.grazed;
       }
     } else {
       a.productReady = false;
@@ -299,6 +318,7 @@ export function settleAnimalsOvernight(state: GameState): void {
     } else {
       a.happiness = Math.max(0, a.happiness - 15);
     }
+    if (a.grazed) a.happiness = Math.min(100, a.happiness + 1);
 
     // 3) 幼崽成长
     if (!a.adult && a.growDays > 0) {
@@ -330,6 +350,7 @@ export function settleAnimalsOvernight(state: GameState): void {
     }
 
     a.fedToday = false;
+    a.grazed = false;
     a.pettedToday = false;
   }
 

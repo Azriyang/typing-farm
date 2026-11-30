@@ -18,6 +18,7 @@ import './fishing.test';
 import './greenhouse.test';
 import './windmill.test';
 import './systems.test';
+import './extras.test';
 import { report } from './harness';
 
 report();

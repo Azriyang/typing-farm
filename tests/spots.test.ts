@@ -9,12 +9,12 @@ test('17 个功能位：站格可站 + 正前方是家具', () => {
   for (const [scene, spots] of Object.entries(ROOM_SPOTS)) {
     buildScene(scene as SceneId);
     for (const s of spots) {
-      if (scene === 'mill') { total++; continue; } // 风车家具在 ASCII 地图里，不在 FURNITURE 表
+      if (scene === 'mill' || scene === 'greenhouse') { total++; continue; } // 家具在 ASCII 地图里，不在 FURNITURE 表
       total++;
       ok(!isBlockedTile(s.tx, s.ty), `${scene} ${s.zh} 站格 (${s.tx},${s.ty}) 可站`);
       const f = spotFurnitureTile(s);
       ok(!!furnitureAt(scene as SceneId, f.tx, f.ty), `${scene} ${s.zh} 正前方 (${f.tx},${f.ty}) 是家具`);
     }
   }
-  eq(total, 22, '功能位总数 22（18 + 风车 3 + 婚礼 1）');
+  eq(total, 26, '功能位总数 26（18 + 风车 3 + 婚礼 1 + 温室 4）');
 });

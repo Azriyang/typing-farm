@@ -505,6 +505,9 @@ function normalizeState(s: GameState): void {
     s.facilities = [starter];
   }
   // B11：矿洞刷矿记录
+  if (!Array.isArray(s.shaftUnlocked)) s.shaftUnlocked = [];
+  if (typeof s.greenhouseBuild !== 'number') s.greenhouseBuild = 0;
+  if (!Array.isArray(s.seedlings)) s.seedlings = [];
   if (!s.mineLoot || typeof s.mineLoot !== 'object') s.mineLoot = {};
   // 旧档没有委托
   if (!Array.isArray(s.requests)) s.requests = [];
@@ -560,6 +563,9 @@ function newState(): GameState {
     // B13：开局赠送一台工作台，放在 (21,12)（已验合法）
     facilities: [{ id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: null }],
     mineLoot: {},
+    shaftUnlocked: [],
+    greenhouseBuild: 0,
+    seedlings: [],
     requests: [],
     relics: [],
     autoSwitch: true,
@@ -756,20 +762,31 @@ function applyAction(p: Pending, perfect: boolean): void {
     }
     case 'plant': {
       const i = p.plots[0];
-      if (!p.crop) return;
+      const cropId = p.crop;
+      if (!cropId) return;
       const plot = state.plots[i];
-      plot.crop = p.crop;
-      plot.stage = 0;
+      // 未做项补全：育苗——有该作物的成品苗则消耗它，跳过 1 个生长阶段（最短 1 天）
+      const nowAbs = absoluteMinutes(state.day, state.time);
+      const si = (state.seedlings ?? []).findIndex((sd) => sd.seed === Bag.seedItemId(cropId) && nowAbs >= sd.doneAt);
+      const usedSeedling = si >= 0;
+      plot.crop = cropId;
+      const def0 = CROPS[cropId];
+      plot.stage = usedSeedling ? Math.min(1, def0.days - 1) : 0;
       plot.growth = 0;
       plot.watered = false;
       plot.quality = 1;
-      Bag.removeFromBag(state.bag, Bag.seedItemId(p.crop), 1);
+      if (usedSeedling) {
+        state.seedlings!.splice(si, 1);
+        floatText(plotCenter(i).x, plotCenter(i).y - 14, '育苗 −1 天', '#d8f5c0');
+      } else {
+        Bag.removeFromBag(state.bag, Bag.seedItemId(cropId), 1);
+      }
       const c = plotCenter(i);
       burst(c.x, c.y + 12, '#9ad06a', 8);
-      floatText(c.x, c.y - 12, tr('种下 {n}', 'Planted {n}', { n: cropName(p.crop) }), '#d8f5c0');
+      floatText(c.x, c.y - 12, tr('种下 {n}', 'Planted {n}', { n: cropName(cropId) }), '#d8f5c0');
       Sound.play('plant');
-      if (!isInSeason(CROPS[p.crop], seasonOfDay(state.day))) {
-        UI.toast(tr('{n}不是当季作物，会长得慢一倍', '{n} is out of season — it will grow at half speed', { n: cropName(p.crop) }), 'bad');
+      if (!isInSeason(CROPS[cropId], seasonOfDay(state.day))) {
+        UI.toast(tr('{n}不是当季作物，会长得慢一倍', '{n} is out of season — it will grow at half speed', { n: cropName(cropId) }), 'bad');
       }
       break;
     }
@@ -1251,8 +1268,11 @@ function useDoor(tx: number, ty: number): void {
     if (tx === FARM_DOORS.house.tx && ty === FARM_DOORS.house.ty) { enterScene('house'); return; }
     if (tx === FARM_DOORS.coop.tx && ty === FARM_DOORS.coop.ty) { enterScene('coop'); return; }
     if (tx === FARM_DOORS.barn.tx && ty === FARM_DOORS.barn.ty) { enterScene('barn'); return; }
-    // B14：温室门 (15,27)
-    if (tx === FARM_DOORS.green.tx && ty === FARM_DOORS.green.ty) { enterScene('greenhouse'); return; }
+    // B14：温室门 (15,27)——未完工时显示建造面板
+    if (tx === FARM_DOORS.green.tx && ty === FARM_DOORS.green.ty) {
+      if ((state.greenhouseBuild ?? 0) < 4) { openGreenhouseBuild(); return; }
+      enterScene('greenhouse'); return;
+    }
   } else if (s === 'mine') {
     exitMine();
     return;
@@ -1275,6 +1295,8 @@ function useDoor(tx: number, ty: number): void {
 function enterWorldScene(id: 'farm' | 'town' | 'forest' | 'pasture', spot: { tx: number; ty: number; dir: Dir }): void {
   state.scene = id;
   buildScene(id);
+  // D5：进草场 = 放牧，成年动物当晚产出 +1、好感 +1
+  if (id === 'pasture') for (const a of state.animals) if (a.adult) a.grazed = true;
   if (id === 'farm') syncBlockers(state);
   applySeason(seasonOfDay(state.day));
   rebuildSceneBase();
@@ -1288,7 +1310,7 @@ function enterWorldScene(id: 'farm' | 'town' | 'forest' | 'pasture', spot: { tx:
   save();
 }
 
-/** 梯子：向上回上一层（第 1 层则回农场），向下进下一层 */
+/** 梯子：向上回上一层（第 1 层则回农场），向下进下一层；10/20 层竖井单向向下 */
 function useLadder(tx: number, ty: number): void {
   const r = MINE_ROOM;
   const floor = getMineFloor();
@@ -1296,14 +1318,91 @@ function useLadder(tx: number, ty: number): void {
 
   if (isUp) {
     if (floor <= 1) { exitMine(); return; }
+    // 未做项：竖井单向——从 10/20 层不能坐梯子上来，只能走或绳索
+    if (isShaftFloor(floor)) {
+      UI.toast('竖井只能向下，回地面请用绳索或逐层上梯', 'bad');
+      return;
+    }
     enterMine(floor - 1);
     return;
   }
+  // 下梯：站在 10/20 层时先解锁竖井，可直接跳到 11/21 层
+  if (isShaftFloor(floor)) { openShaftPanel(floor); return; }
   if (floor < MINE_FLOORS) {
     enterMine(floor + 1);
   } else {
     UI.toast('这里已经是最深处了', 'bad');
   }
+}
+
+/** 未做项补全：温室建造——第 1 年秋季解锁，木材 80 + 1500G，施工 3 天 */
+function openGreenhouseBuild(): void {
+  const progress = state.greenhouseBuild ?? 0;
+  const season = seasonOfDay(state.day);
+  const year = Math.floor((state.day - 1) / (28 * 4)) + 1;
+  const canStart = year >= 1 && season === 'autumn';
+  if (progress === 0) {
+    UI.showModal('🏗️ 温室工地',
+      `<p>这块地能盖温室：四季可种、冬季唯一能播种的地方。</p>
+       <p class="dim">解锁：第 1 年秋季（现在是第 ${year} 年 ${seasonLabel(season)}）· 木材 ×80 + 1500G · 施工 3 天</p>`,
+      [
+        { label: '开工建造', cls: canStart ? 'green' : 'ghost', onClick: () => {
+          if (!canStart) { UI.toast('要等到第 1 年秋季才能开工', 'bad'); return; }
+          if (state.coins < 1500) { UI.toast('金币不够（需要 1500G）', 'bad'); return; }
+          if (Bag.countInBag(state.bag, 'mat.wood') < 80) { UI.toast('木材不够（需要 80）', 'bad'); return; }
+          state.coins -= 1500;
+          Bag.removeFromBag(state.bag, 'mat.wood', 80);
+          state.greenhouseBuild = 1;
+          UI.toast('温室开工，明天继续施工', 'good');
+          save();
+        } },
+        { label: '离开', cls: 'ghost', onClick: () => UI.hideModal() }
+      ]);
+    return;
+  }
+  UI.showModal('🏗️ 温室工地',
+    `<p>施工进度：<b>${progress} / 3 天</b></p><p class="dim">每天来这里推进一天，完工后就能进去种冬季作物。</p>`,
+    [
+      { label: '施工一天', cls: 'green', onClick: () => { state.greenhouseBuild = Math.min(4, progress + 1); UI.toast(state.greenhouseBuild === 4 ? '温室完工！' : `施工进度 ${state.greenhouseBuild}/3`, 'good'); save(); } },
+      { label: '离开', cls: 'ghost', onClick: () => UI.hideModal() }
+    ]);
+}
+
+/** 竖井层：第 10 / 20 层；下去落在 11 / 21 层 */
+function isShaftFloor(floor: number): boolean { return floor === 10 || floor === 20; }
+function shaftTarget(floor: number): number { return floor + 1; }
+
+/** 竖井面板：未解锁则花材料+钱解锁，解锁后单向向下 */
+function openShaftPanel(floor: number): void {
+  const unlocked = state.shaftUnlocked ?? [];
+  const target = shaftTarget(floor);
+  if (!unlocked.includes(floor)) {
+    const cost = floor === 10 ? 1200 : 3000;
+    const wood = floor === 10 ? 20 : 40;
+    UI.showModal(
+      '🕳️ 竖井',
+      `<p>这是一口单向竖井，下去直接到 <b>第 ${target} 层</b>，不能坐上来。</p>
+       <p class="dim">解锁需要 ${cost}G + 木材 ×${wood}（持有 ${state.coins}G / ${Bag.countInBag(state.bag, 'mat.wood')} 木材）</p>`,
+      [
+        { label: '解锁并下井', cls: 'green', onClick: () => {
+          if (state.coins < cost) { UI.toast('金币不够', 'bad'); return; }
+          if (Bag.countInBag(state.bag, 'mat.wood') < wood) { UI.toast('木材不够', 'bad'); return; }
+          state.coins -= cost;
+          Bag.removeFromBag(state.bag, 'mat.wood', wood);
+          state.shaftUnlocked = [...(state.shaftUnlocked ?? []), floor];
+          UI.hideModal();
+          enterMine(target);
+          UI.toast(`竖井直通第 ${target} 层`, 'good');
+        } },
+        { label: '再想想', cls: 'ghost', onClick: () => UI.hideModal() }
+      ]
+    );
+    return;
+  }
+  UI.showModal('🕳️ 竖井', `<p>已解锁。下去直接到第 ${target} 层，不能坐上来。</p>`, [
+    { label: `下到第 ${target} 层`, cls: 'green', onClick: () => { UI.hideModal(); enterMine(target); } },
+    { label: '取消', cls: 'ghost', onClick: () => UI.hideModal() }
+  ]);
 }
 
 function enterScene(id: 'house' | 'coop' | 'barn' | 'greenhouse' | 'mill'): void {
@@ -1862,6 +1961,23 @@ function applySpot(action: string, perfect: boolean): void {
       UI.toast('和村民聊了聊', 'good');
       state.stats.chats++;
       break;
+    case 'nursery': {
+      // 未做项补全：育苗台——种子 2 天→苗，最多 3 株
+      const seedlings = state.seedlings ?? [];
+      const finished = seedlings.filter((sd) => absoluteMinutes(state.day, state.time) >= sd.doneAt);
+      if (finished.length) {
+        UI.toast('有育好的苗，可以直接种到田里（田里生长 −1 天）', 'good');
+        return;
+      }
+      if (seedlings.length >= 3) { UI.toast('育苗台满了（最多 3 株）', 'bad'); return; }
+      const seedRef = state.hotbar[state.equipSlot];
+      if (!seedRef || seedRef.type !== 'seed') { UI.toast('手拿种子再点育苗台', 'bad'); return; }
+      const seedId = seedRef.id;
+      Bag.removeFromBag(state.bag, seedId, 1);
+      state.seedlings = [...seedlings, { seed: seedId, doneAt: absoluteMinutes(state.day, state.time) + 2 * 1440 }];
+      UI.toast('开始育苗，2 天后可取苗', 'good');
+      return;
+    }
     case 'millLoad': {
       if (Bag.countInBag(state.bag, 'crop.wheat') < 3) { UI.toast('需要 3 份小麦才能磨面粉', 'bad'); return; }
       const hours = windHours(state.weather);
@@ -2681,6 +2797,7 @@ function openAnimalPanel(a: Animal): void {
       ${stageRow}
     </div>
     <p class="dim">${tip}</p>
+    ${state.scene === 'pasture' ? '<p class="dim">🌿 正在草场放牧：今晚产出 +1、好感 +1。</p>' : ''}
     ${breedHint ? `<p class="dim">${breedHint}</p>` : ''}`;
 
   const actions: UI.ModalAction[] = [

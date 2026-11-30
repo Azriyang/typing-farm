@@ -4422,7 +4422,38 @@ function frame(ts: number): void {
     UI.renderHotbar(state, selectSlot);
   }
 
-  requestAnimationFrame(frame);
+  scheduleNextFrame();
+}
+
+/**
+ * 帧调度：正常浏览器走 rAF；某些内嵌浏览器会完全冻结 rAF（实测 1 秒 0 帧），
+ * 此时用 setTimeout 兜底，保证主循环与画面仍然推进。
+ * 启动时探测一次，之后固定用同一条路径，避免双调度。
+ */
+let frameDriver: 'raf' | 'timeout' | null = null;
+function scheduleNextFrame(): void {
+  if (frameDriver === 'timeout') {
+    setTimeout(() => frame(performance.now()), 16);
+    return;
+  }
+  if (frameDriver === 'raf') {
+    requestAnimationFrame(frame);
+    return;
+  }
+  // 首次：同时探测；谁先到就定下驱动方式
+  let settled = false;
+  requestAnimationFrame((ts) => {
+    if (settled) return;
+    settled = true;
+    frameDriver = 'raf';
+    frame(ts);
+  });
+  setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    frameDriver = 'timeout';
+    frame(performance.now());
+  }, 100);
 }
 
 /** 设置面板：打开时把收纳的按钮移进弹窗，关闭时移回隐藏容器（保留事件监听） */
@@ -4864,7 +4895,7 @@ export function boot(): void {
   });
 
   lastTs = performance.now();
-  requestAnimationFrame(frame);
+  scheduleNextFrame();
 
   (window as unknown as Record<string, unknown>).__farm = {
     get state() { return state; },

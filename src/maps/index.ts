@@ -35,6 +35,95 @@ export function parseMap(raw: string): MapData {
   return { rows, w, h: rows.length };
 }
 
+/** 建筑块（从 ASCII 地图同一字母的连续区域解析） */
+export interface MapBuilding {
+  ch: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * 从 ASCII 地图里找出所有建筑块（同字母连通区域的外接矩形）。
+ * B/C/M/P（农场）、E/F/G/I/K/R/V/X（镇子）等；门字母单独由门表处理。
+ */
+const BUILDING_CHARS: Record<string, Set<string>> = {
+  farm: new Set(['H', 'B', 'C', 'M', 'P']),
+  town: new Set(['E', 'F', 'G', 'I', 'K', 'R', 'V', 'X']),
+  pasture: new Set(['S'])
+};
+
+export function mapBuildings(scene: string): MapBuilding[] {
+  const raw = SCENE_MAP_TEXT[scene];
+  if (!raw) return [];
+  const map = parseMap(raw);
+  const chars = BUILDING_CHARS[scene];
+  if (!chars) return [];
+  const seen = new Set<number>();
+  const out: MapBuilding[] = [];
+  const at = (x: number, y: number) => map.rows[y]?.[x] ?? '';
+  for (let y = 0; y < map.h; y++) {
+    for (let x = 0; x < map.w; x++) {
+      const ch = at(x, y);
+      if (!chars.has(ch) || seen.has(y * map.w + x)) continue;
+      // flood fill 同字母连通块
+      const stack: Array<[number, number]> = [[x, y]];
+      let minX = x, maxX = x, minY = y, maxY = y;
+      seen.add(y * map.w + x);
+      while (stack.length) {
+        const [cx, cy] = stack.pop()!;
+        minX = Math.min(minX, cx); maxX = Math.max(maxX, cx);
+        minY = Math.min(minY, cy); maxY = Math.max(maxY, cy);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+          const k = ny * map.w + nx;
+          if (seen.has(k) || at(nx, ny) !== ch) continue;
+          seen.add(k);
+          stack.push([nx, ny]);
+        }
+      }
+      out.push({ ch, x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 });
+    }
+  }
+  return out;
+}
+
+/**
+ * 从 ASCII 地图提取可砍/可采资源点的格子坐标（按字符分类）。
+ * 地形树 `t` 是边界林带，不做可砍节点；`s` 树桩、`A` 果树、`g` 花坛才是交互点。
+ */
+export function mapResourceSpots(scene: string): Record<string, Array<[number, number]>> {
+  const raw = SCENE_MAP_TEXT[scene];
+  if (!raw) return {};
+  const map = parseMap(raw);
+  const chars: Record<string, string[]> = {
+    stump: ['s'], fruitTree: ['A'], hedge: ['g'], rock: ['R']
+  };
+  const out: Record<string, Array<[number, number]>> = {};
+  for (const [kind, list] of Object.entries(chars)) {
+    out[kind] = [];
+    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+      if (list.includes(map.rows[y][x])) out[kind].push([x, y]);
+    }
+  }
+  return out;
+}
+
+/** 从地图找出所有门字符的坐标（含所属建筑字母） */
+export function mapDoors(scene: string): Array<{ ch: string; x: number; y: number }> {
+  const raw = SCENE_MAP_TEXT[scene];
+  if (!raw) return [];
+  const map = parseMap(raw);
+  const out: Array<{ ch: string; x: number; y: number }> = [];
+  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+    const ch = map.rows[y][x];
+    if (DOOR_CHARS.has(ch)) out.push({ ch, x, y });
+  }
+  return out;
+}
+
 /** 字符 → TileId（按场景）。未列出的字符默认 GRASS（可走） */
 export function charToTile(ch: string, scene: SceneId | string): TileId {
   // 通用地形（所有场景一致）

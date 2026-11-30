@@ -19,6 +19,7 @@ import './greenhouse.test';
 import './windmill.test';
 import './systems.test';
 import './extras.test';
+import './maprender.test';
 import { report } from './harness';
 
 report();

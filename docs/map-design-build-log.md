@@ -64,3 +64,17 @@
 - **修复**：`game.ts` 帧调度改为 `scheduleNextFrame()`：首次同时探测 rAF 与 100ms setTimeout，谁先到就固定用哪条驱动路径；rAF 可用时行为与原来完全一致，rAF 被冻结时自动切 setTimeout 兜底。
 - **验证**：修复后同环境 canvas 采样从 0/360 变为 360/360（画面渲染）；按住方向键 1 秒玩家 y 从 328→339（此前完全不动）。
 - **环境限制（非游戏缺陷）**：IAB 工具无法向页面注入键盘事件（Playwright press / CUA keypress 均 0 事件），因此键盘验收改用页面内 `dispatchEvent`，打字会话与场景切换（farm→town→forest→town 落点正确）均通过；页面内代码路径与真实键盘一致。
+
+## 地图视觉修复（2026-11-30）
+
+**用户反馈**：房屋只剩门、树木乱摆在路上。根因与修复：
+
+| 问题 | 根因 | 修复 |
+| --- | --- | --- |
+| 房屋只剩门 | B3 后停用了 `drawHouse/drawCoop/drawBarn/drawTownBuildings`，而 ASCII 地图的 `H/B/C/M/P` 映射成 `T.ROOF`，`drawTile` 的 ROOF 分支画的是草地，只剩 DOOR 格可见 | 新增 `mapBuildings(scene)` 从 ASCII 表解析建筑连通块；`drawMapBuilding()` 统画像素风房子（青瓦/红瓦三档、白灰墙、窗、台基、1px 硬轮廓，不用 c.scale）；镇子动态层（烟/灯笼）也改从地图取位置 |
+| 树木乱摆 | `makeNodes()` 仍用旧 70×22 的 `BIG_TREE_SPOTS` 等坐标，在 40×30 地图上落到路上/建筑里 | 新增 `mapResourceSpots('farm')`，树桩/果树从 ASCII 的 `s`/`A` 字符取；岩石用确定性 hash 只在草地格撒布；删旧坐标常量引用 |
+
+**验证**：
+- 浏览器像素采样：住宅屋顶 `72,80,87`（青瓦）/ 墙 `227,215,187`（白灰墙）/ 草地 `222,203,164`；镇子店铺屋顶 `72,80,87` ✓
+- 地图数据：农场建筑 4+ 栋、门 ≥4、树桩 2 个、果树 6 个，全部在树格且不在田里
+- `tests/maprender.test.ts` 3 条；总计 76/76；tsc 全绿；构建成功

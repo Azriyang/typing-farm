@@ -3,6 +3,7 @@
    ============================================================ */
 
 import { CROPS } from './config';
+import { mapBuildings } from './maps';
 import {
   TILE, VIEW_W, VIEW_H, T, tileAt, OBJECTS, GREENHOUSE_SLOTS,
   plotTileOf, facingTile, BUILDINGS, PENS, TOWN_BUILDINGS,
@@ -143,11 +144,90 @@ function drawBaseTerrain(c: Ctx) {
   if (scene === 'greenhouse') {
     for (const slot of GREENHOUSE_SLOTS) drawTile(c, slot.tx, slot.ty, T.SOIL);
   }
-  // B3：farm/town/forest 的地形（含建筑）已画进 ASCII tile，不再叠加旧坐标的建筑
-  if (!isIndoor(scene)) return;
+  // B3：farm/town/forest 的建筑从 ASCII 地图矩形统一绘制（像素风，不用缩放）
+  if (!isIndoor(scene)) {
+    for (const b of mapBuildings(scene)) drawMapBuilding(c, b);
+    return;
+  }
   drawIndoorWalls(c, scene);
   drawIndoorLighting(c, scene);
   drawFurniture(c, scene);
+}
+
+/**
+ * 按 ASCII 地图的建筑矩形画一栋像素风房子。
+ * 硬边整数坐标、1px 暖褐轮廓、base/hi/lo 三档、瓦顶 + 墙 + 窗 + 台基。
+ * 不调用 c.scale()，1px 仍是 1px。
+ */
+function drawMapBuilding(c: Ctx, b: { ch: string; x: number; y: number; w: number; h: number }): void {
+  const x = b.x * TILE, y = b.y * TILE;
+  const w = b.w * TILE, h = b.h * TILE;
+  const OUT = '#42301f';
+  const roofBase = b.ch === 'B' || b.ch === 'C' ? '#9c5a3c' : '#6b7480'; // 农舍红瓦 / 镇上青瓦
+  const roofHi = b.ch === 'B' || b.ch === 'C' ? '#c47a52' : '#939ca6';
+  const roofLo = b.ch === 'B' || b.ch === 'C' ? '#6e3c28' : '#424a54';
+  const wallBase = '#e2d6bb', wallLo = '#bfae8c';
+
+  // 投影
+  c.fillStyle = 'rgba(48,36,24,.22)';
+  c.fillRect(x + 4, y + h - 5, w - 8, 5);
+
+  // 轮廓：外扩 1px 的整块硬边（一遍画，不分部件描边）
+  c.fillStyle = OUT;
+  c.fillRect(x - 1, y + 8, w + 2, h - 6);
+  c.fillRect(x + 4, y + 3, w - 8, h - 1);
+
+  // 石砌台基
+  c.fillStyle = '#8d8272';
+  c.fillRect(x + 2, y + h - 14, w - 4, 12);
+  c.fillStyle = '#a89c86';
+  c.fillRect(x + 2, y + h - 14, w - 4, 2);
+  c.fillStyle = OUT;
+  for (let sx = x + 10; sx < x + w - 4; sx += 18) c.fillRect(sx, y + h - 12, 1, 8);
+
+  // 墙体
+  c.fillStyle = wallBase;
+  c.fillRect(x + 3, y + Math.round(h * 0.5), w - 6, Math.round(h * 0.5) - 12);
+  c.fillStyle = wallLo;
+  c.fillRect(x + 3, y + h - 18, w - 6, 4);
+  // 墙脚斑驳纹理（确定性 hash，不用 Math.random）
+  for (let i = 0; i < Math.floor(w / 20); i++) {
+    const px = x + 6 + ((i * 37) % (w - 12));
+    c.fillStyle = i % 2 ? '#d3c4a4' : '#eee3cb';
+    c.fillRect(px, y + Math.round(h * 0.62), 6, 3);
+  }
+
+  // 瓦顶：梯形（收窄 + 切角，各层宽度不等），三档明暗
+  const roofTop = y + 4;
+  const roofBot = y + Math.round(h * 0.52);
+  const inset = Math.max(4, Math.floor(TILE * 0.18));
+  for (let ry = roofTop; ry < roofBot; ry += 4) {
+    const t = (ry - roofTop) / Math.max(1, roofBot - roofTop);
+    const shrink = Math.floor(inset * (1 - t));
+    c.fillStyle = ry % 8 === 0 ? roofLo : roofBase;
+    c.fillRect(x + shrink, ry, w - shrink * 2, 4);
+    c.fillStyle = roofHi;
+    c.fillRect(x + shrink, ry, w - shrink * 2, 1);
+  }
+  // 屋脊（两端起翘）
+  c.fillStyle = roofLo;
+  c.fillRect(x + inset - 2, roofTop - 2, w - inset * 2 + 4, 3);
+  c.fillRect(x + inset - 4, roofTop - 4, 4, 2);
+  c.fillRect(x + w - inset, roofTop - 4, 4, 2);
+
+  // 窗（木格 + 暖光），每栋至少一扇，按宽度分布
+  const wy = y + Math.round(h * 0.66);
+  const winCount = Math.max(1, Math.floor(w / (TILE * 2)));
+  for (let i = 0; i < winCount; i++) {
+    const wx = x + Math.round((i + 1) * w / (winCount + 1)) - 8;
+    c.fillStyle = OUT;
+    c.fillRect(wx - 1, wy - 1, 18, 16);
+    c.fillStyle = '#f0c66a';
+    c.fillRect(wx, wy, 16, 14);
+    c.fillStyle = '#8a5a30';
+    c.fillRect(wx + 7, wy, 2, 14);
+    c.fillRect(wx, wy + 6, 16, 2);
+  }
 }
 
 // B3：旧建筑绘制函数保留供回滚，ASCII 场景不再调用；用 void 引用避免 noUnusedLocals
@@ -2087,9 +2167,11 @@ function drawFountain(c: Ctx) {
  * 这些必须在**动态层**逐帧画——底图只在换季/换场景时重绘一次。
  */
 function drawTownAnimated(c: Ctx, nowMs: number) {
+  // B3 修正：动态层位置也来自 ASCII 地图（F=铁匠 I=酒馆），不再用旧坐标
+  const townBuildings = mapBuildings('town');
   // ── 铁匠铺烟囱的烟：4 团错开上升、摆动、扩散、变淡 ──
-  for (const b of TOWN_BUILDINGS) {
-    if (b.kind !== 'smith') continue;
+  for (const b of townBuildings) {
+    if (b.ch !== 'F') continue;
     const x = b.x * TILE, y = b.y * TILE, w = b.w * TILE;
     const chX = x + w - 26;
     for (let i = 0; i < 4; i++) {
@@ -2105,8 +2187,8 @@ function drawTownAnimated(c: Ctx, nowMs: number) {
   }
 
   // ── 酒馆灯笼的光晕：双频正弦模拟"跳动" ──
-  for (const b of TOWN_BUILDINGS) {
-    if (b.kind !== 'tavern') continue;
+  for (const b of townBuildings) {
+    if (b.ch !== 'I') continue;
     const x = b.x * TILE, y = b.y * TILE, h = b.h * TILE;
     const wallTop = y + Math.round(h * 0.52);
     const lx = x + 15, ly = wallTop + 15;

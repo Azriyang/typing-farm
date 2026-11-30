@@ -4,6 +4,7 @@
 
 import { CFG, CROPS, CROP_ORDER, cropName, cropSeedName } from './config';
 import { marketOpen } from './seasons';
+import { mapResourceSpots } from './maps';
 import { isWoodKind } from './types';
 import { facilityAt } from './facilities';
 import { spotAt } from './spots';
@@ -24,7 +25,7 @@ import {
 } from './seasons';
 import {
   buildScene, facingTile, plotTileOf, canStand, setNodeBlock, TILE, PLOT_COUNT, GREENHOUSE_PLOT_COUNT, GREENHOUSE_SLOTS,
-  ROCK_SPOTS, BIG_TREE_SPOTS, SAPLING_SPOTS, SHRUB_SPOTS, STUMP_SPOTS, isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
+  isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
   MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, setMineDay, currentMineFloor,
@@ -348,14 +349,26 @@ function makeNodes(): ResNode[] {
       nodes.push({ key: `${kind[0]}:${tx},${ty}`, kind, tx, ty, hp, maxHp: hp, regrowDay: 0 });
     }
   };
-  addWood(BIG_TREE_SPOTS, 'tree');
-  addWood(SAPLING_SPOTS, 'sapling');
-  addWood(SHRUB_SPOTS, 'shrub');
-  addWood(STUMP_SPOTS, 'stump');
-  for (const [tx, ty] of ROCK_SPOTS) {
-    nodes.push({ key: `r:${tx},${ty}`, kind: 'rock', tx, ty, hp: 2, maxHp: 2, regrowDay: 0 });
+  // B3 修正：农场资源点从 ASCII 地图取，不再用旧 70×22 坐标（那会把树摆到路上/建筑里）
+  const spots = mapResourceSpots('farm');
+  addWood(spots.stump ?? [], 'stump');   // s 树桩
+  addWood(spots.fruitTree ?? [], 'tree'); // A 果树 → 可砍的大树
+  // 岩石：地图里没有独立岩石字符，用草地边缘的确定性哈希在空地上撒少量（避开路/田/建筑）
+  for (let ty = 2; ty < 29; ty++) for (let tx = 2; tx < 39; tx++) {
+    const t = tileAt(tx, ty);
+    if (t !== T.GRASS) continue;
+    if (hash2(tx, ty) > 0.985) {
+      nodes.push({ key: `r:${tx},${ty}`, kind: 'rock', tx, ty, hp: 2, maxHp: 2, regrowDay: 0 });
+    }
   }
   return nodes;
+}
+
+/** 确定性哈希（资源点撒布用，不用 Math.random） */
+function hash2(x: number, y: number): number {
+  let h = Math.imul(x * 374761393 + y * 668265263, 1274126177);
+  h = (h ^ (h >>> 13)) >>> 0;
+  return h / 4294967296;
 }
 
 function emptyHotbar(): (HotbarRef | null)[] {

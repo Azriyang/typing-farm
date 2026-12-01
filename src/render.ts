@@ -543,31 +543,45 @@ function drawBuilding(
   c.fillStyle = '#a89880';
   c.fillRect(doorX - 4, wallBot, doorW + 8, 4);
 
-  // ── 窗：按开间分配 ──
-  const winW = Math.max(26, Math.min(48, Math.round(w * 0.12)));
-  const winH = Math.max(18, Math.min(30, Math.round(wallH * (form.storeys === 2 ? 0.26 : 0.44))));
-  const margin = sideW + 16;
+  // ── 窗：**不堆数量**。按建筑宽度定上限，二层只开一排 ──
+  // 之前 innerW/(winW+30) 硬算开间，266px 的墙塞 4 扇，像"窗户墙"。
+  const winW = Math.max(28, Math.min(46, Math.round(w * 0.17)));
+  const winH = Math.max(20, Math.min(34, Math.round(wallH * (form.storeys === 2 ? 0.24 : 0.40))));
+  const margin = sideW + 18;
   const innerW = w - margin * 2;
-  const bays = Math.max(2, Math.round(innerW / (winW + 30)));
+  // 窗数硬上限：≤200px 1 扇 / ≤280px 2 扇 / 更宽 3 扇；二层再压到最多 2 扇
+  let maxWins = innerW <= 200 ? 1 : innerW <= 280 ? 2 : 3;
+  if (form.storeys === 2) maxWins = Math.min(2, maxWins);
   const wins: Array<{ x: number; y: number }> = [];
-  const drawWindowRow = (rowY: number) => {
-    if (innerW <= winW * 1.4) return;
-    const bayW = innerW / bays;
-    for (let i = 0; i < bays; i++) {
-      const bayCx = x + margin + (i + 0.5) * bayW;
-      const wx = Math.round(bayCx - winW / 2);
-      // 只有底层要避开门
-      if (rowY + winH > doorY - 6 && wx + winW > doorX - 8 && wx < doorX + doorW + 8) continue;
+  const drawWindowRow = (rowY: number, avoidDoor: boolean) => {
+    if (innerW <= winW * 1.2 || maxWins < 1) return;
+    // 先算出所有开间中心，再剔除与门冲突的，剩下的画窗；至少保证 1 扇
+    const slots: number[] = [];
+    for (let i = 0; i < maxWins; i++) {
+      const slotCx = x + margin + innerW * ((i + 0.5) / maxWins);
+      const wx = Math.round(slotCx - winW / 2);
+      if (avoidDoor && wx + winW > doorX - 10 && wx < doorX + doorW + 10) continue;
+      slots.push(wx);
+    }
+    // 全被门挤掉时，退而求其次：在门两侧各找一处空位（优先左/右较宽侧）
+    if (slots.length === 0) {
+      const leftSpace = doorX - (x + margin);
+      const rightSpace = (x + w - margin) - (doorX + doorW);
+      if (Math.max(leftSpace, rightSpace) >= winW + 6) {
+        slots.push(leftSpace >= rightSpace ? x + margin : Math.round(x + w - margin - winW));
+      }
+    }
+    for (const wx of slots) {
       drawPeriodWindow(c, wx, rowY, winW, winH);
       wins.push({ x: wx, y: rowY });
     }
   };
   if (form.storeys === 2) {
-    // 二层窗 + 一层窗
-    drawWindowRow(wallTop + Math.round(wallH * 0.12));
-    drawWindowRow(wallTop + Math.round(wallH * 0.58));
-  } else {
-    drawWindowRow(wallTop + Math.round((wallH - winH) * 0.18));
+    // 二层：只开上层一排窗，下层留白 + 门，避免两排窗的压迫感
+    drawWindowRow(wallTop + Math.round(wallH * 0.14), false);
+  } else if (b.ch !== 'G') {
+    // 杂货店已有大玻璃橱窗，不再叠加通用窗
+    drawWindowRow(wallTop + Math.round((wallH - winH) * 0.24), true);
   }
 
   // 住宅/民居/村长家：窗台花箱
@@ -722,43 +736,92 @@ function drawBuildingFeature(
     }
     /* ---------- 镇子 ---------- */
     case 'G': {
-      // 杂货店：条纹遮阳篷 + 招牌
-      const awY = Math.max(g.wallTop + 2, g.winY - 16);
-      const segW = Math.max(6, Math.round((w - g.sideW * 2) / 7));
-      for (let i = 0; i < 7; i++) {
-        c.fillStyle = i % 2 ? '#d8d2c4' : '#3f6b8a';
-        c.fillRect(x + g.sideW + i * segW, awY, segW + 1, 11);
+      // 杂货店：大玻璃橱窗 + 布篷 + 招牌 + 门口陈列（商店特征，非住宅）
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+      const innerW = wallR - wallL;
+
+      // ① 布篷：弧形下垂的布帘（每格一段，底部有波浪）
+      const awTop = g.wallTop + 3, awH = 14;
+      const segW = Math.max(8, Math.round(innerW / 6));
+      for (let i = 0; i * segW < innerW; i++) {
+        const sx = wallL + i * segW;
+        const sw = Math.min(segW, wallR - sx);
+        if (sw <= 0) break;
+        c.fillStyle = OUT;
+        c.fillRect(sx, awTop - 1, sw, awH + 2);
+        c.fillStyle = i % 2 ? '#e8e2d4' : '#3f6b8a';
+        c.fillRect(sx, awTop, sw, awH);
+        // 布褶（每段中间一道暗线 + 底部波浪）
+        c.fillStyle = i % 2 ? 'rgba(120,110,94,.28)' : 'rgba(0,0,0,.22)';
+        c.fillRect(sx + Math.round(sw / 2), awTop, 1, awH);
+        c.fillRect(sx, awTop + awH - 2, Math.round(sw / 2), 2);
+        c.fillStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.16)';
+        c.fillRect(sx, awTop, sw, 1);
       }
+
+      // ② 招牌：木牌 + 描边 + 三个货品符号（不写文字，用象形）
+      const signW = Math.min(76, Math.round(innerW * 0.4));
+      const signX = x + Math.round((w - signW) / 2);
+      const signY = g.wallTop + 2;   // 压在布篷上，不悬空
       c.fillStyle = OUT;
-      c.fillRect(x + g.sideW, awY - 2, w - g.sideW * 2, 2);
+      c.fillRect(signX - 2, signY - 2, signW + 4, 15);
+      c.fillStyle = '#6b4a2e';
+      c.fillRect(signX - 1, signY - 1, signW + 2, 13);
+      c.fillStyle = '#8a5f38';
+      c.fillRect(signX, signY, signW, 11);
+      c.fillStyle = 'rgba(255,240,200,.18)';
+      c.fillRect(signX, signY, signW, 1);
+      // 招牌上的货品符号（袋/瓶/币）
+      const iconY = signY + 2;
+      c.fillStyle = '#e8d8a8';
+      c.fillRect(signX + Math.round(signW * 0.28), iconY + 2, 6, 6);
+      c.fillRect(signX + Math.round(signW * 0.5) - 2, iconY + 1, 5, 7);
+      c.fillRect(signX + Math.round(signW * 0.7), iconY + 2, 6, 6);
       c.fillStyle = '#4a3018';
-      c.fillRect(x + Math.round(w / 2) - 34, g.roofBot - 2, 68, 13);
-      c.fillStyle = '#e8d8b0';
-      c.fillRect(x + Math.round(w / 2) - 33, g.roofBot - 1, 66, 11);
-      break;
-    }
-    case 'I': {
-      // 酒馆：挑檐 + 酒桶 + 门侧灯笼
+      c.fillRect(signX + Math.round(signW * 0.28) + 2, iconY + 4, 2, 2);
+
+      // ③ 大玻璃橱窗（门左侧）：内里摆货
+      const shopWinY = g.wallTop + 22;
+      const shopWinH = Math.min(38, Math.max(24, g.wallBot - shopWinY - 16));
+      const shopWinW = Math.round(innerW * 0.36);
+      const shopWinX = wallL + 8;
+      // 窗框
       c.fillStyle = OUT;
-      c.fillRect(x - 3, g.wallTop - 4, w + 6, 5);
-      c.fillStyle = '#5e2e24';
-      c.fillRect(x - 2, g.wallTop - 3, w + 4, 3);
-      const bx = x + g.sideW + 8;
-      c.fillStyle = OUT;
-      c.fillRect(bx - 1, g.wallBot - 26, 20, 24);
-      c.fillStyle = '#8a5a30';
-      c.fillRect(bx, g.wallBot - 25, 18, 22);
-      c.fillStyle = '#6e6a62';
-      c.fillRect(bx, g.wallBot - 21, 18, 3);
-      c.fillRect(bx, g.wallBot - 9, 18, 3);
+      c.fillRect(shopWinX - 2, shopWinY - 2, shopWinW + 4, shopWinH + 4);
+      c.fillStyle = '#8a5f38';
+      c.fillRect(shopWinX, shopWinY, shopWinW, shopWinH);
+      // 玻璃内里（深色，透出商品）
+      c.fillStyle = '#5f7180';
+      c.fillRect(shopWinX + 3, shopWinY + 3, shopWinW - 6, shopWinH - 6);
+      // 货架上的罐子/瓶子
+      for (let k = 0; k * 9 < shopWinW - 12; k++) {
+        const bx = shopWinX + 6 + k * 9;
+        c.fillStyle = k % 2 ? '#c8a848' : '#7a9a6a';
+        c.fillRect(bx, shopWinY + shopWinH - 13, 6, 8);
+        c.fillStyle = k % 2 ? '#e8d08a' : '#9aba88';
+        c.fillRect(bx, shopWinY + shopWinH - 13, 6, 2);
+      }
+      // 木隔条
+      c.fillStyle = '#8a5f38';
+      c.fillRect(shopWinX + Math.round(shopWinW / 2) - 1, shopWinY + 3, 2, shopWinH - 6);
+      c.fillRect(shopWinX + 3, shopWinY + Math.round(shopWinH * 0.55), shopWinW - 6, 2);
+      // 玻璃反光
+      c.fillStyle = 'rgba(255,255,255,.22)';
+      c.fillRect(shopWinX + 6, shopWinY + 5, 4, shopWinH - 12);
+      c.fillRect(shopWinX + 12, shopWinY + 8, 2, shopWinH - 18);
+
+      // ④ 门口两侧货箱（陈列）
+      const crateY = g.wallBot - 12;
       for (const side of [-1, 1]) {
-        const lx = g.doorX + (side < 0 ? -12 : g.doorW + 4);
-        c.fillStyle = '#3a2a1c';
-        c.fillRect(lx + 3, g.doorY + 2, 2, 6);
-        c.fillStyle = '#c9563f';
-        c.fillRect(lx, g.doorY + 8, 9, 10);
-        c.fillStyle = '#f0c66a';
-        c.fillRect(lx + 2, g.doorY + 10, 5, 5);
+        const cx2 = g.doorX + (side < 0 ? -18 : g.doorW + 6);
+        c.fillStyle = OUT;
+        c.fillRect(cx2, crateY, 12, 11);
+        c.fillStyle = '#a9743f';
+        c.fillRect(cx2 + 1, crateY + 1, 10, 9);
+        c.fillStyle = '#c9955a';
+        c.fillRect(cx2 + 1, crateY + 1, 10, 2);
+        c.fillStyle = '#8a5a30';
+        c.fillRect(cx2 + 1, crateY + 5, 10, 1);
       }
       break;
     }

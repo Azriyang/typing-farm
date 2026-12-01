@@ -29,7 +29,7 @@ import {
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
   MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, setMineDay, currentMineFloor,
-  exitDirAt, exitTarget, fishSpotAt, tileAt, T
+  exitDirAt, exitTarget, fishSpotAt, tileAt, T, OBJECTS
 } from './world';
 import type { IndoorScene } from './world';
 import {
@@ -594,6 +594,8 @@ function newState(): GameState {
 /* ---------------- 节点 ---------------- */
 
 function syncBlockers(s: GameState): void {
+  // 订购箱在新地图上没有对应字符，手动加一格阻挡
+  for (const o of OBJECTS) if (o.kind === 'order') setNodeBlock(o.tx, o.ty, true);
   for (const n of s.nodes) {
     // 灌木矮，能从上面走过去；其它木头和岩石挡路
     const solid = n.kind === 'rock' || n.kind === 'sapling' || n.kind === 'tree' || n.kind === 'stump';
@@ -1743,6 +1745,51 @@ function eatFood(bagIndex: number): void {
 
 /* ---------------- 委托板 ---------------- */
 
+/** 水井：把水壶灌满（省去跑河边） */
+function openWell(): void {
+  const can = state.tools.can;
+  const full = toolMaxDurability(can.tier);
+  if (can.durability >= full) {
+    UI.toast('水壶已经是满的', 'good');
+    return;
+  }
+  UI.showModal(
+    '🪣 水井',
+    '<p>井水清凉。要打水吗？</p><p class="dim">水壶耐久 ' + Math.round(can.durability) + ' / ' + full + '</p>',
+    [
+      {
+        label: '打满水壶', cls: 'green', onClick: () => {
+          can.durability = full;
+          UI.hideModal();
+          UI.toast('水壶灌满了', 'good');
+          Sound.play('water');
+          save();
+        }
+      },
+      { label: '离开', cls: 'ghost', onClick: () => UI.hideModal() }
+    ]
+  );
+}
+
+/** 信箱：看今天的委托与信件 */
+function openMailbox(): void {
+  const list = state.requests ?? [];
+  const rows = list.length
+    ? list.map((r) => {
+      const def = getDef(r.itemId);
+      const left = r.expireDay - state.day;
+      const tail = left >= 0 ? '还剩 ' + (left + 1) + ' 天' : '已过期';
+      return '<div class="req-row"><span class="k">' + (def?.icon ?? '') + ' ' +
+        (def?.name ?? r.itemId) + ' ×' + r.qty + '</span><span class="v">' + tail + '</span></div>';
+    }).join('')
+    : '<p class="dim">信箱是空的。</p>';
+  UI.showModal(
+    '📮 信箱',
+    '<p class="dim">委托和信件都会投到这里。详细委托请去镇上的公告板。</p>' + rows,
+    [{ label: '离开', cls: 'ghost', onClick: () => UI.hideModal() }]
+  );
+}
+
 function openBoard(): void {
   const list = state.requests ?? [];
   if (list.length === 0) {
@@ -2615,6 +2662,8 @@ function tryInteract(): void {
   if (tgt?.kind === 'stove') { openCookPanel(); return; }
   if (tgt?.kind === 'chest') { openRelics(); return; }
   if (tgt?.kind === 'service' && tgt.service) { openService(tgt.service); return; }
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'well') { openWell(); return; }
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'mailbox') { openMailbox(); return; }
 
   // 优先：面朝的村民（只在农场有村民）
   if (!isIndoor(state.scene)) {

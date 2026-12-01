@@ -10,7 +10,7 @@ import {
   areaUnlocked, plotAreaOf, getScene, sceneSize, isIndoor, FURNITURE, ROOMS, sceneOfAnimal, indoorAnimalPos,
   FARM_DOORS, TOWN_FOUNTAIN, TOWN_WELL
 } from './world';
-import type { TownBuildingKind, IndoorScene, TownBuilding } from './world';
+import type { TownBuildingKind, IndoorScene, TownBuilding, ObjectKind } from './world';
 import { isWoodKind } from './types';
 import type { Weather } from './types';
 import { resolveTarget, heldTool, hotbarHasTool } from './action';
@@ -3083,6 +3083,8 @@ export function render(state: GameState, dt: number, nowMs: number) {
     }
 
     for (const o of OBJECTS) {
+      // 井/信箱的静态像素图已由 drawTile 按地图字符画好，这里只补交互物其实体绘制
+      if (o.kind === 'well' || o.kind === 'mailbox') continue;
       ents.push({
         y: o.ty * TILE + TILE,
         draw: () => drawObject(ctx, o.kind, o.tx * TILE, o.ty * TILE, nowMs)
@@ -3532,7 +3534,7 @@ function drawFacility(c: Ctx, kind: string, x: number, y: number): void {
   c.fillRect(x + S / 2 - 6, y + S / 2 - 6, 12, 12);
 }
 
-function drawObject(c: Ctx, kind: 'bin' | 'order' | 'store' | 'board', x: number, y: number, nowMs: number) {
+function drawObject(c: Ctx, kind: ObjectKind, x: number, y: number, nowMs: number) {
   c.fillStyle = 'rgba(60,40,20,.22)';
   c.beginPath();
   c.ellipse(x + TILE / 2, y + TILE - 6, 20, 6, 0, 0, Math.PI * 2);

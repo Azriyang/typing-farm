@@ -331,7 +331,7 @@ export function inAnimalArea(tx: number, ty: number): boolean {
   return false;
 }
 
-export type ObjectKind = 'bin' | 'order' | 'store' | 'board';
+export type ObjectKind = 'bin' | 'order' | 'store' | 'board' | 'well' | 'mailbox';
 
 export interface WorldObject {
   kind: ObjectKind;
@@ -340,11 +340,15 @@ export interface WorldObject {
   label: string;
 }
 
+/**
+ * 可交互道具（坐标来自 docs/maps/farm-40x30.txt 的字符）。
+ * 路灯 l / 花坛 g / 栅栏 + 是纯装饰，不进这张表。
+ */
 export const OBJECTS: WorldObject[] = [
-  { kind: 'bin', tx: 18, ty: 8, label: '出货箱' },
-  { kind: 'order', tx: 10, ty: 5, label: '订购箱' },
-  { kind: 'store', tx: 35, ty: 5, label: '杂货店' },
-  { kind: 'board', tx: 46, ty: 10, label: '委托板' }
+  { kind: 'bin', tx: 14, ty: 8, label: '出货箱' },      // o
+  { kind: 'order', tx: 13, ty: 10, label: '订购箱' },  // 出货箱旁的空地（地图无 order 字符，由 drawObject 画）
+  { kind: 'well', tx: 23, ty: 9, label: '水井' },        // W
+  { kind: 'mailbox', tx: 25, ty: 8, label: '信箱' }      // m
 ];
 
 /**

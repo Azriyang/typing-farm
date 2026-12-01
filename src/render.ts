@@ -3354,21 +3354,24 @@ export function render(state: GameState, dt: number, nowMs: number) {
       });
     }
 
-    for (const o of OBJECTS) {
-      // 井/信箱的静态像素图已由 drawTile 按地图字符画好，这里只补交互物其实体绘制
-      if (o.kind === 'well' || o.kind === 'mailbox') continue;
-      ents.push({
-        y: o.ty * TILE + TILE,
-        draw: () => drawObject(ctx, o.kind, o.tx * TILE, o.ty * TILE, nowMs)
-      });
-    }
+    // 出货箱/订购箱/加工设施都属于农场，只在 farm 场景绘制（草场/镇子/山林不该出现）
+    if (sceneId === 'farm') {
+      for (const o of OBJECTS) {
+        // 井/信箱的静态像素图已由 drawTile 按地图字符画好，这里只补交互物其实体绘制
+        if (o.kind === 'well' || o.kind === 'mailbox') continue;
+        ents.push({
+          y: o.ty * TILE + TILE,
+          draw: () => drawObject(ctx, o.kind, o.tx * TILE, o.ty * TILE, nowMs)
+        });
+      }
 
-    // B13：可放置设施（2×2）
-    for (const f of state.facilities ?? []) {
-      ents.push({
-        y: (f.ty + 2) * TILE,
-        draw: () => drawFacility(ctx, f.kind, f.tx * TILE, f.ty * TILE)
-      });
+      // B13：可放置设施（2×2）
+      for (const f of state.facilities ?? []) {
+        ents.push({
+          y: (f.ty + 2) * TILE,
+          draw: () => drawFacility(ctx, f.kind, f.tx * TILE, f.ty * TILE)
+        });
+      }
     }
 
     // D5：草场——动物按放牧位排布（只做在场状态，不寻路）

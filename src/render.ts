@@ -342,7 +342,6 @@ function drawSpireRoof(c: Ctx, x: number, y: number, w: number, roofH: number, p
 
 /** 人字形坡顶（原有实现，民居/住宅/畜舍/酒馆/村长家） */
 function drawGableRoof(c: Ctx, x: number, y: number, w: number, roofH: number, pal: BuildingPalette, OUT: string): void {
-  void OUT;
   const roofTop = y;
   const roofBot = y + roofH;
   const faceH = roofBot - roofTop;
@@ -357,6 +356,10 @@ function drawGableRoof(c: Ctx, x: number, y: number, w: number, roofH: number, p
     const rh = Math.max(1, Math.round(faceH / rows) + 1);
     c.fillStyle = pal.roof;
     c.fillRect(x + ins, ry, w - ins * 2, rh);
+    // 贴合梯形斜边的 1px 硬轮廓（左右各一条，不做矩形外扩）
+    c.fillStyle = OUT;
+    c.fillRect(x + ins - 1, ry, 1, rh);
+    c.fillRect(x + w - ins, ry, 1, rh);
   }
   // 横向瓦楞
   for (let ry = roofTop + 6; ry < roofBot - 2; ry += 6) {
@@ -482,8 +485,7 @@ function drawBuilding(
   } else if (form.roof === 'spire') {
     drawSpireRoof(c, x, y + 6, w, roofH - 6, pal, OUT);
   } else {
-    c.fillStyle = OUT;
-    c.fillRect(x - 2, roofTop - 4, w + 4, roofH + 2);
+    // 轮廓交给 drawGableRoof 贴着梯形斜边画，不要再铺一个矩形（会从斜边两侧露成黑边）
     drawGableRoof(c, x, roofTop, w, roofH, pal, OUT);
   }
 
@@ -578,8 +580,9 @@ function drawBuilding(
     }
   };
   if (form.storeys === 2) {
-    // 二层：只开上层一排窗，下层留白 + 门，避免两排窗的压迫感
-    drawWindowRow(wallTop + Math.round(wallH * 0.14), false);
+    // 二层楼：上层 2 扇，下层 1 扇（避开门的开间），保持楼层感又不堆窗
+    drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
+    drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
   } else if (b.ch !== 'G') {
     // 杂货店已有大玻璃橱窗，不再叠加通用窗
     drawWindowRow(wallTop + Math.round((wallH - winH) * 0.24), true);

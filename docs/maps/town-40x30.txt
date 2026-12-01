@@ -4,10 +4,10 @@ tt,,,,,,,,,,RRRR,,,..,,RRRR,,,,,,,,,,,tt
 tt,t,,,,,,,,RRRR,,,..,,RRRR,t,,,,,,,,ttt
 tt,,GGGGGG,,RRRR,,,..,,RRRR,,,FFFFFF,,tt
 tt,,GGGGGG,,RdRR,,,..,,RdRR,,,FFFFFF,,tt
-tt,,GGGGGG,g,==========,,,,,,,FFFFFF,,tt
-tt,,GGdGGG,,,==========,,,,,,,FFdFFF,,tt
-tt,,,,.,,,,t,==QQ======,g,,,,,,,.,,,,,tt
-tt,,,,.,,,,,,==QQ======,,,,,,,,,.,,,,,tt
+tt,,GGGGGG,g,.=========,.,,,,,FFFFFF,,tt
+tt,,GGdGGG,,,.=========,.,,,,,FFdFFF,,tt
+tt,,,,.,,,,t,.=QQ======,.,,,,,,,.,,,,,tt
+tt,,,,.,,,,,,.=QQ======,.,,,,,,,.,,,,,tt
 tt,.....l....==========..............,tt
 tt,..........==========........l.....,tt
 tt,,,,,,,,,l,==========lEEEEEEE,,,,,,,tt

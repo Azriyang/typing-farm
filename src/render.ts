@@ -147,6 +147,8 @@ function drawBaseTerrain(c: Ctx) {
   // B3：farm/town/forest 的建筑从 ASCII 地图矩形统一绘制（像素风，不用缩放）
   if (!isIndoor(scene)) {
     for (const b of mapBuildings(scene)) drawMapBuilding(c, b);
+    // 镇子喷泉（Q 字符）在建筑之后画，盖住底下的水格
+    if (scene === 'town') drawFountain(c);
     return;
   }
   drawIndoorWalls(c, scene);
@@ -825,7 +827,8 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
     case T.HEDGE: {
       // 先按原始地图字符分辨道具：路灯/信箱/出货箱/井/水槽/花坛
       const ch = charAt(getScene(), tx, ty);
-      c.fillStyle = pal.grass;
+      // 喷泉底座是石板（不是草地），这样圆形喷泉外圈不会有绿角
+      c.fillStyle = ch === 'Q' ? MAT.path.base : pal.grass;
       c.fillRect(x, y, TILE, TILE);
       if (ch === 'l') { drawLamp(c, x, y); break; }
       if (ch === 'm') { drawMailbox(c, x, y); break; }
@@ -836,6 +839,7 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       if (ch === 'n') { drawNoticeBoard(c, x, y); break; }
       if (ch === 'h') { drawHayRack(c, x, y); break; }
       if (ch === 'F') { drawWildflower(c, x, y, tx, ty); break; }
+      if (ch === 'Q') { break; }   // 喷泉本体由 drawFountain 画
       // `+` 是木栅栏（畜栏/围栏），不能画成灌木丛——这正是"草乱摆"的主因
       if (ch === '+') { drawFence(c, x, y, tx, ty); break; }
       // 其余（边界灌木带）走灌木
@@ -2900,41 +2904,8 @@ function drawTownBuildings(c: Ctx) {
 }
 
 /** 小镇水井：石台 + 井口 + 辘轳架（绳与桶在动态层，会晃） */
-function drawWell(c: Ctx) {
-  const wl = TOWN_WELL;
-  const x = wl.x * TILE, y = wl.y * TILE;
-  const cx = x + wl.w * TILE / 2;
-  const cy = y + wl.h * TILE / 2;
-
-  // 影子
-  c.fillStyle = 'rgba(60,40,20,.22)';
-  c.beginPath(); c.ellipse(cx, y + wl.h * TILE - 4, 40, 10, 0, 0, Math.PI * 2); c.fill();
-
-  // 石台
-  c.fillStyle = '#8a8478';
-  c.beginPath(); c.ellipse(cx, cy + 8, 38, 20, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#a8a294';
-  c.beginPath(); c.ellipse(cx, cy + 5, 34, 17, 0, 0, Math.PI * 2); c.fill();
-
-  // 井口（深色）
-  c.fillStyle = '#2a2420';
-  c.beginPath(); c.ellipse(cx, cy + 4, 22, 11, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#14100e';
-  c.beginPath(); c.ellipse(cx, cy + 4, 16, 8, 0, 0, Math.PI * 2); c.fill();
-
-  // 井沿石砖
-  c.strokeStyle = '#7a7468'; c.lineWidth = 3;
-  c.beginPath(); c.ellipse(cx, cy + 5, 30, 15, 0, 0, Math.PI * 2); c.stroke();
-
-  // 木架（两根柱子 + 横梁）
-  c.fillStyle = '#6b4a2e';
-  c.fillRect(cx - 30, y - 22, 5, 34);
-  c.fillRect(cx + 25, y - 22, 5, 34);
-  c.fillStyle = '#8a5f38';
-  c.fillRect(cx - 32, y - 26, 64, 6);
-  c.fillStyle = '#a97c4f';
-  c.fillRect(cx - 32, y - 26, 64, 2);
-}
+/** 小镇水井：新地图镇子已无水井字符，保留空实现（旧 70×22 坐标已失效） */
+function drawWell(c: Ctx) { void c; }
 
 
 /** 钟楼：细高的塔身 + 表盘 */
@@ -2983,23 +2954,71 @@ function drawTower(c: Ctx, x: number, y: number, w: number, h: number) {
 
 /** 广场喷泉（静态部分：池沿、水面、中央石柱；涟漪与水花在动态层） */
 function drawFountain(c: Ctx) {
-  const f = TOWN_FOUNTAIN;
-  const x = f.x * TILE, y = f.y * TILE, w = f.w * TILE, h = f.h * TILE;
-  const cx = x + w / 2;
+  // 按地图 Q 字符找喷泉范围（旧 TOWN_FOUNTAIN 是 70×22 坐标，已失效）
+  if (getScene() !== 'town') return;
+  const cells: Array<[number, number]> = [];
+  for (let y = 0; y < sceneSize('town').h; y++) {
+    for (let x = 0; x < sceneSize('town').w; x++) {
+      if (charAt('town', x, y) === 'Q') cells.push([x, y]);
+    }
+  }
+  if (!cells.length) return;
+  const minX = Math.min(...cells.map((cc) => cc[0]));
+  const maxX = Math.max(...cells.map((cc) => cc[0]));
+  const minY = Math.min(...cells.map((cc) => cc[1]));
+  const maxY = Math.max(...cells.map((cc) => cc[1]));
+  const x = minX * TILE, y = minY * TILE;
+  const w = (maxX - minX + 1) * TILE, h = (maxY - minY + 1) * TILE;
+  const OUT = '#42301f';
+  const cx = Math.round(x + w / 2), cy = Math.round(y + h / 2);
+  const R = Math.round(Math.min(w, h) * 0.46);   // 正圆，不被压扁
 
-  // 池沿
-  c.fillStyle = '#9a958c';
-  c.beginPath(); c.ellipse(cx, y + h * 0.62, w * 0.46, h * 0.34, 0, 0, Math.PI * 2); c.fill();
+  // 投影
+  c.fillStyle = 'rgba(48,36,24,.20)';
+  c.fillRect(cx - R, cy + R - 4, R * 2, 6);
+
+  // 石砌池沿：4 层同心矩形近似圆（像素风，硬边）
+  const ring = (r: number, col: string) => {
+    const steps = 8;
+    for (let k = 0; k < steps; k++) {
+      const a0 = (Math.PI * 2 * k) / steps;
+      const a1 = (Math.PI * 2 * (k + 1)) / steps;
+      const x0 = Math.round(cx + Math.cos(a0) * r), y0 = Math.round(cy + Math.sin(a0) * r);
+      const x1 = Math.round(cx + Math.cos(a1) * r), y1 = Math.round(cy + Math.sin(a1) * r);
+      c.fillStyle = col;
+      c.fillRect(Math.min(x0, x1) - 1, Math.min(y0, y1) - 1, Math.abs(x1 - x0) + 3, Math.abs(y1 - y0) + 3);
+    }
+  };
+  ring(R + 1, OUT);              // 外轮廓
+  ring(R, '#a8a39a');            // 池沿石
+  ring(R - 3, '#c2bdb2');        // 池沿顶层
+  // 水面（实心）
+  c.fillStyle = '#5fb8d8';
+  c.beginPath(); c.arc(cx, cy, R - 7, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#8ad4ec';
+  c.beginPath(); c.arc(cx - 3, cy - 3, R - 12, 0, Math.PI * 2); c.fill();
+  // 水花高光
+  c.fillStyle = '#d8f2fa';
+  c.fillRect(cx - 12, cy - 8, 6, 3);
+  c.fillRect(cx + 4, cy + 2, 5, 2);
+
+  // 中央立柱 + 顶盘
+  c.fillStyle = OUT;
+  c.fillRect(cx - 6, cy - 16, 13, 20);
   c.fillStyle = '#b5b0a6';
-  c.beginPath(); c.ellipse(cx, y + h * 0.58, w * 0.42, h * 0.30, 0, 0, Math.PI * 2); c.fill();
-  // 水面
-  c.fillStyle = '#72c6e0';
-  c.beginPath(); c.ellipse(cx, y + h * 0.58, w * 0.34, h * 0.24, 0, 0, Math.PI * 2); c.fill();
-  // 中央小柱
-  c.fillStyle = '#a8a39a';
-  c.fillRect(cx - 5, y + h * 0.28, 10, h * 0.32);
+  c.fillRect(cx - 5, cy - 15, 11, 18);
   c.fillStyle = '#c9c4ba';
-  c.fillRect(cx - 3, y + h * 0.28, 4, h * 0.30);
+  c.fillRect(cx - 5, cy - 15, 3, 18);
+  // 顶盘（上宽下窄）
+  c.fillStyle = OUT;
+  c.fillRect(cx - 11, cy - 21, 23, 5);
+  c.fillStyle = '#d2cdc2';
+  c.fillRect(cx - 10, cy - 20, 21, 3);
+  // 水流（从上往下 3 道细线）
+  c.fillStyle = '#9fe0f4';
+  c.fillRect(cx - 8, cy - 17, 2, 10);
+  c.fillRect(cx - 1, cy - 17, 2, 12);
+  c.fillRect(cx + 6, cy - 17, 2, 10);
 }
 
 /* ---------------- 小镇里"会动"的东西 ---------------- */
@@ -3046,8 +3065,8 @@ function drawTownAnimated(c: Ctx, nowMs: number) {
     c.beginPath(); c.ellipse(lx, ly, 2.3, 3.4, 0, 0, Math.PI * 2); c.fill();
   }
 
-  // ── 水井：水面微光 + 绳与桶轻轻摆 ──
-  {
+  // ── 水井：水面微光 + 绳与桶轻轻摆 ──（新地图镇子已无水井，跳过）
+  if (false) {
     const wl = TOWN_WELL;
     const x = wl.x * TILE, y = wl.y * TILE;
     const cx = x + wl.w * TILE / 2;

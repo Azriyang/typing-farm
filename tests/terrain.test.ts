@@ -23,7 +23,7 @@ test('新地图门与门前格可站', () => {
 // 附录 D 11：全场景连通性（可走 = 可达、孤立 0）
 test('场景连通：farm/town/forest/pasture 可走=可达、孤立 0', () => {
   // B10：农场北山口 +1；住宅缩到 8×5 → 754
-  const expected: Record<string, number> = { farm: 754, town: 666, forest: 208, pasture: 229 };
+  const expected: Record<string, number> = { farm: 754, town: 667, forest: 208, pasture: 229 };
   for (const id of ['farm', 'town', 'forest', 'pasture'] as const) {
     buildScene(id);
     const { w, h } = sceneSize(id);

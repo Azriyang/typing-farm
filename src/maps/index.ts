@@ -168,7 +168,7 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
     switch (ch) {
       case 'E': case 'F': case 'G': case 'I': case 'K':
       case 'R': case 'V': case 'X': return T.ROOF;
-      case 'Q': return T.WATER;
+      case 'Q': return T.HEDGE;  // 喷泉：阻挡（本体由 drawFountain 画在建筑层，不画灌木）
       case 'd': return T.DOOR;
       case 'M': return T.DOOR;   // 风车入口（镇子 (18,22)）
       case 'n': return T.HEDGE;   // 公告板：实体阻挡

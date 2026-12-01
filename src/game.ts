@@ -1298,8 +1298,10 @@ function useDoor(tx: number, ty: number): void {
     exitToFarm();
     return;
   }
-  // 场景出口格（farm/town/forest 的 > / ^）：按玩家朝向切换
-  const dir = exitDirAt(tx, ty);
+  // 场景出口格（farm/town/forest 的 > / ^）：用【玩家所站格】判定（不是面前格）
+  const px = Math.floor(state.player.x / TILE);
+  const py = Math.floor((state.player.y - 6) / TILE);
+  const dir = exitDirAt(px, py);
   if (dir) {
     const target = exitTarget(dir);
     if (target) { enterWorldScene(target.to, target.spawn); return; }
@@ -2638,6 +2640,17 @@ function tryInteract(): void {
   if (fishing.phase !== 'idle') return;
 
   const { tx, ty } = facingTile(state.player);
+
+  // 站在场景出口格上按交互 → 切场景（出口格在脚下，不在面前）
+  if (!isIndoor(state.scene)) {
+    const px = Math.floor(state.player.x / TILE);
+    const py = Math.floor((state.player.y - 6) / TILE);
+    const ed = exitDirAt(px, py);
+    if (ed) {
+      const target = exitTarget(ed);
+      if (target) { enterWorldScene(target.to, target.spawn); return; }
+    }
+  }
 
   // B13：面朝自家设施 → 加工面板（独立于室内 bench）
   if (state.scene === 'farm') {
@@ -4419,6 +4432,17 @@ function updatePlayer(dt: number): void {
 
   if (Math.abs(dx) > Math.abs(dy)) p.dir = dx > 0 ? 'right' : 'left';
   else if (dy !== 0) p.dir = dy > 0 ? 'down' : 'up';
+
+  // 走到场景出口格就自动切场景（不必再按交互键）——最符合直觉的走法
+  if (!isIndoor(state.scene)) {
+    const tx = Math.floor(p.x / TILE);
+    const ty = Math.floor((p.y - 6) / TILE);
+    const ed = exitDirAt(tx, ty);
+    if (ed) {
+      const target = exitTarget(ed);
+      if (target) { enterWorldScene(target.to, target.spawn); return; }
+    }
+  }
 }
 
 /* ---------------- 快捷栏 ---------------- */
@@ -4492,30 +4516,24 @@ function frame(ts: number): void {
  * 此时用 setTimeout 兜底，保证主循环与画面仍然推进。
  * 启动时探测一次，之后固定用同一条路径，避免双调度。
  */
-let frameDriver: 'raf' | 'timeout' | null = null;
+/**
+ * 帧调度：rAF 为主，同时用 setTimeout 兜底。
+ * 关键：**每次都做兜底**，不锁定驱动方式——某些内嵌浏览器会时有时无地冻结 rAF，
+ * 一旦锁成 raf 模式就会彻底停摆（实测踩过）。
+ */
 function scheduleNextFrame(): void {
-  if (frameDriver === 'timeout') {
-    setTimeout(() => frame(performance.now()), 16);
-    return;
-  }
-  if (frameDriver === 'raf') {
-    requestAnimationFrame(frame);
-    return;
-  }
-  // 首次：同时探测；谁先到就定下驱动方式
-  let settled = false;
-  requestAnimationFrame((ts) => {
-    if (settled) return;
-    settled = true;
-    frameDriver = 'raf';
+  let fired = false;
+  const run = (ts: number) => {
+    if (fired) return;
+    fired = true;
     frame(ts);
-  });
+  };
+  requestAnimationFrame(run);
+  // 40ms 内没有帧就跑一次兜底（正常浏览器 rAF 约 16ms，先到先得）
   setTimeout(() => {
-    if (settled) return;
-    settled = true;
-    frameDriver = 'timeout';
-    frame(performance.now());
-  }, 100);
+    if (fired) return;
+    run(performance.now());
+  }, 40);
 }
 
 /** 设置面板：打开时把收纳的按钮移进弹窗，关闭时移回隐藏容器（保留事件监听） */

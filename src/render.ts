@@ -1378,35 +1378,53 @@ function drawFurniture(c: Ctx, scene: string) {
         break;
       }
       case 'stove': {
-        // 灶台：石砌灶身 + 铁锅 + 火光
-        c.fillStyle = '#5a5450';
-        c.fillRect(x + 2, y + 10, w - 4, h - 12);
-        c.fillStyle = '#6e6862';
-        c.fillRect(x + 4, y + 12, w - 8, h - 18);
-        // 灶口火光
-        c.fillStyle = '#2a201c';
-        c.fillRect(x + 10, y + 20, 16, 10);
+        // 灶台：砖砌灶身 + 铜锅 + 旺火 + 烟囱，要一眼能看出是"灶"
+        const OUT = '#42301f';
+        // 外形轮廓（硬边，外扩 1px）
+        c.fillStyle = OUT;
+        c.fillRect(x + 2, y + 12, w - 4, h - 14);
+        // 砖砌灶身（红陶砖）
+        c.fillStyle = '#8c5a3e';
+        c.fillRect(x + 3, y + 13, w - 6, h - 15);
+        // 砖缝（横竖交错）
+        c.fillStyle = 'rgba(60,36,24,.35)';
+        for (let by = y + 20; by < y + h - 4; by += 8) c.fillRect(x + 3, by, w - 6, 1);
+        for (let bx = x + 12; bx < x + w - 4; bx += 14) c.fillRect(bx, y + 13, 1, h - 15);
+        // 灶口（拱形，内里火光旺）
+        c.fillStyle = '#2a1a12';
+        c.fillRect(x + Math.round(w * 0.22), y + Math.round(h * 0.62), Math.round(w * 0.34), Math.round(h * 0.30));
         c.fillStyle = '#e8823a';
-        c.fillRect(x + 12, y + 24, 12, 5);
+        c.fillRect(x + Math.round(w * 0.24), y + Math.round(h * 0.70), Math.round(w * 0.30), Math.round(h * 0.20));
         c.fillStyle = '#f5c04a';
-        c.fillRect(x + 14, y + 26, 8, 3);
-        // 铁锅
+        c.fillRect(x + Math.round(w * 0.28), y + Math.round(h * 0.76), Math.round(w * 0.22), Math.round(h * 0.12));
+        c.fillStyle = '#fff2c0';
+        c.fillRect(x + Math.round(w * 0.36), y + Math.round(h * 0.82), Math.round(w * 0.08), Math.round(h * 0.06));
+        // 灶面（深色铁板）
         c.fillStyle = '#3d3a38';
-        c.beginPath();
-        c.ellipse(x + w / 2, y + 10, 15, 6, 0, 0, Math.PI * 2);
-        c.fill();
+        c.fillRect(x + 4, y + 10, w - 8, 8);
         c.fillStyle = '#4e4a47';
-        c.beginPath();
-        c.ellipse(x + w / 2, y + 9, 13, 4.5, 0, 0, Math.PI * 2);
-        c.fill();
-        // 锅里的汤
+        c.fillRect(x + 4, y + 10, w - 8, 2);
+        // 铜锅（锅沿 + 锅内汤）
+        const potX = x + Math.round(w * 0.38);
+        c.fillStyle = OUT;
+        c.beginPath(); c.ellipse(potX, y + 10, 16, 7, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#a8763c';
+        c.beginPath(); c.ellipse(potX, y + 9, 14, 6, 0, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#c9a44e';
-        c.beginPath();
-        c.ellipse(x + w / 2, y + 9, 10, 3.4, 0, 0, Math.PI * 2);
-        c.fill();
-        // 锅把手
-        c.fillStyle = '#3d3a38';
-        c.fillRect(x + w / 2 + 13, y + 8, 5, 3);
+        c.beginPath(); c.ellipse(potX, y + 9, 11, 4.4, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff0c0';
+        c.fillRect(potX - 3, y + 7, 2, 1);
+        // 锅把手（两侧）
+        c.fillStyle = '#6b4a2e';
+        c.fillRect(potX - 22, y + 8, 6, 3);
+        c.fillRect(potX + 16, y + 8, 6, 3);
+        // 小烟囱（灶台后侧）
+        c.fillStyle = OUT;
+        c.fillRect(x + w - 20, y + 2, 10, 12);
+        c.fillStyle = '#7d5a48';
+        c.fillRect(x + w - 19, y + 3, 8, 10);
+        c.fillStyle = '#3a2a22';
+        c.fillRect(x + w - 18, y + 1, 6, 3);
         break;
       }
       case 'bench': {

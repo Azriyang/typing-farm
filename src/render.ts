@@ -865,36 +865,68 @@ function drawBuildingFeature(
       break;
     }
     case 'F': {
-      // 铁匠铺：大烟囱 + 炉火光
-      const chW = 18, chX = x + Math.round(w * 0.68), chTop = Math.max(y + 1, y - 16);
+      // 铁匠铺：烟囱立在单坡顶高侧 + 炉口旺火 + 铁砧 + 淬火桶
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+
+      // ① 大烟囱：从屋顶高侧（右侧）立起，直落到墙顶
+      const chW = 16;
+      const chX = wallR - chW - 14;
+      // 单坡顶右高左低：烟囱底部压在屋顶高侧（略低于墙顶，视觉上"穿过屋顶"）
+      const chBot = g.wallTop - 6;
+      const chTop = g.roofTop - 18;
       c.fillStyle = OUT;
-      c.fillRect(chX - 1, chTop - 1, chW + 2, g.roofTop - chTop + 6);
-      c.fillStyle = '#57534d';
-      c.fillRect(chX, chTop, chW, Math.max(2, g.roofTop - chTop + 5));
-      c.fillStyle = '#736e66';
+      c.fillRect(chX - 1, chTop - 1, chW + 2, chBot - chTop + 2);
+      c.fillStyle = '#6b5548';
+      c.fillRect(chX, chTop, chW, chBot - chTop);
+      c.fillStyle = 'rgba(40,30,22,.28)';
+      for (let yy = chTop + 6; yy < chBot; yy += 6) c.fillRect(chX, yy, chW, 1);
+      c.fillStyle = '#846a58';
       c.fillRect(chX, chTop, chW, 3);
       c.fillStyle = '#2a2220';
-      c.fillRect(chX + 3, chTop - 4, chW - 6, 5);
+      c.fillRect(chX + 3, chTop - 3, chW - 6, 4);
+
+      // ② 炉口：砖拱 + 内部旺火
+      const fireW = 26, fireH = 22;
+      const fireX = wallL + 10, fireY = g.wallBot - fireH - 12;
+      c.fillStyle = 'rgba(224,122,48,.14)';
+      c.fillRect(fireX - 6, fireY - 6, fireW + 12, fireH + 12);
       c.fillStyle = OUT;
-      c.fillRect(x + g.sideW + 10, g.winY, 20, 18);
+      c.fillRect(fireX - 2, fireY - 2, fireW + 4, fireH + 4);
+      c.fillStyle = '#8a5a3a';
+      c.fillRect(fireX - 1, fireY - 1, fireW + 2, fireH + 2);
+      c.fillStyle = '#1a1210';
+      c.fillRect(fireX + 2, fireY + 2, fireW - 4, fireH - 4);
       c.fillStyle = '#8a2a1a';
-      c.fillRect(x + g.sideW + 11, g.winY + 1, 18, 16);
+      c.fillRect(fireX + 3, fireY + fireH - 12, fireW - 6, 9);
       c.fillStyle = '#e07a30';
-      c.fillRect(x + g.sideW + 13, g.winY + 8, 14, 7);
+      c.fillRect(fireX + 5, fireY + fireH - 10, fireW - 10, 7);
       c.fillStyle = '#f5c04a';
-      c.fillRect(x + g.sideW + 16, g.winY + 11, 8, 4);
-      break;
-    }
-    case 'K': {
-      // 诊所：绿十字
-      const cx = x + Math.round(w / 2), cy = g.winY + Math.round(g.winH / 2) - 2;
+      c.fillRect(fireX + 8, fireY + fireH - 8, fireW - 16, 5);
+      c.fillStyle = '#fff2c0';
+      c.fillRect(fireX + 11, fireY + fireH - 6, fireW - 22, 2);
+
+      // ③ 门口右侧：铁砧
+      const anvilX = Math.min(g.doorX + g.doorW + 14, wallR - 22);
+      const anvilY = g.wallBot - 13;
       c.fillStyle = OUT;
-      c.fillRect(cx - 11, cy - 11, 23, 23);
-      c.fillStyle = '#f2efe8';
-      c.fillRect(cx - 10, cy - 10, 21, 21);
-      c.fillStyle = '#3a9a5a';
-      c.fillRect(cx - 3, cy - 8, 7, 17);
-      c.fillRect(cx - 8, cy - 3, 17, 7);
+      c.fillRect(anvilX - 1, anvilY, 16, 12);
+      c.fillStyle = '#6e6a62';
+      c.fillRect(anvilX, anvilY + 1, 14, 10);
+      c.fillStyle = '#9a958c';
+      c.fillRect(anvilX, anvilY + 1, 14, 2);
+      c.fillRect(anvilX + 13, anvilY + 4, 4, 4);
+
+      // ④ 门口左侧：淬火水桶
+      const bucketX = Math.max(g.doorX - 20, wallL + 4);
+      const bucketY = g.wallBot - 12;
+      c.fillStyle = OUT;
+      c.fillRect(bucketX - 1, bucketY, 13, 11);
+      c.fillStyle = '#8a5a30';
+      c.fillRect(bucketX, bucketY + 1, 11, 9);
+      c.fillStyle = '#4a93b8';
+      c.fillRect(bucketX + 1, bucketY + 2, 9, 3);
+      c.fillStyle = '#6e6a62';
+      c.fillRect(bucketX, bucketY + 5, 11, 1);
       break;
     }
     case 'E': {

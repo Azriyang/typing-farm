@@ -1,11 +1,11 @@
 ########################################
 ############>###########################
-tt,,BBBBBBB,,,,HHHHHHHHHH,,,CCCCCCC,,,tt
-tt,,BBBBBBB,,,,HHHHHHHHHH,,,CCCCCCC,,,tt
-tt,,BBBBBBB,,,,HHHHHHHHHH,,,CCCCCCC,,,tt
-tt,,BBBbBBB,,,,HHHHHHHHHH,,,CCCcCCC,,,tt
-tt,++++,++++,g,HHHHHHHHHH,g++++,++++,,tt
-tt,+,,,,,,,+,,,HHHHDHHHHH,,+,,,,,,,+,,tt
+tt,,BBBBBBB,,,,,,,,,,,,,,,,,CCCCCCC,,,tt
+tt,,BBBBBBB,,,,,HHHHHHHH,,,,CCCCCCC,,,tt
+tt,,BBBBBBB,,,,,HHHHHHHH,,,,CCCCCCC,,,tt
+tt,,BBBbBBB,,,,,HHHHHHHH,,,,CCCcCCC,,,tt
+tt,++++,++++,g,,HHHHHHHH,,g++++,++++,,tt
+tt,+,,,,,,,+,,,,HHHDHHHH,,,+,,,,,,,+,,tt
 tt,+,,,,,,,+,=o==========m=+,,,,,,,+,,tt
 tt,++++,++++,==========W===++++,++++,,tt
 tt,..............l....l..............,tt

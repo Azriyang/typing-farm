@@ -225,65 +225,74 @@ function drawBuilding(
   c.fillRect(x - 1, y + 3, w + 2, roofH - 1);
   c.fillRect(x + sideW - 1, wallTop, w - sideW * 2 + 2, wallH + 10);
 
-  // ── 屋顶：3/4 视角的坡顶 —— 中间一块瓦面 + 左右两个斜面 ──
+  // ── 屋顶：梯形瓦面（脊窄檐宽）+ 左右侧坡明暗 ──
+  // 用"整块梯形 + 边缘明暗带"表达 3/4 视角，避免逐行收窄的台阶锯齿
   const roofTop = y + 4;
   const roofBot = wallTop;
   const faceH = roofBot - roofTop;
-  const slopeW = Math.max(10, Math.round(w * 0.13));   // 两侧斜面宽度
-  const faceL = x + slopeW;
-  const faceR = x + w - slopeW;
+  const topInset = Math.max(6, Math.round(w * 0.07));  // 屋脊比檐口窄
+  const slopeBand = Math.max(12, Math.round(w * 0.12)); // 左右侧坡带宽
 
-  // 瓦面正文（整块，不逐行收窄 → 不会出现台阶锯齿）
-  c.fillStyle = pal.roof;
-  c.fillRect(faceL, roofTop, faceR - faceL, faceH);
-  // 横向瓦楞：均匀 6px 一道，越往下越深
-  const rowPitch = 6;
-  for (let ry = roofTop + rowPitch; ry < roofBot - 2; ry += rowPitch) {
+  // 梯形：逐 2px 行填充（步长小到看不出台阶，同时保证是斜边而不是直角）
+  const rows = Math.max(6, Math.ceil(faceH / 2));
+  for (let i = 0; i < rows; i++) {
+    const t = i / (rows - 1);
+    const ins = Math.round(topInset * (1 - t));
+    const ry = roofTop + Math.round((faceH * i) / rows);
+    const rh = Math.max(1, Math.round(faceH / rows) + 1);
+    c.fillStyle = pal.roof;
+    c.fillRect(x + ins, ry, w - ins * 2, rh);
+  }
+
+  // 横向瓦楞（透视等距，不随斜坡变形）
+  for (let ry = roofTop + 6; ry < roofBot - 2; ry += 6) {
     const t = (ry - roofTop) / faceH;
-    c.fillStyle = t > 0.66 ? 'rgba(0,0,0,.13)' : 'rgba(0,0,0,.07)';
-    c.fillRect(faceL, ry, faceR - faceL, 1);
+    const ins = Math.round(topInset * (1 - t));
+    c.fillStyle = t > 0.7 ? 'rgba(0,0,0,.13)' : 'rgba(0,0,0,.07)';
+    c.fillRect(x + ins, ry, w - ins * 2, 1);
     c.fillStyle = 'rgba(255,255,255,.05)';
-    c.fillRect(faceL, ry + 1, faceR - faceL, 1);
+    c.fillRect(x + ins, ry + 1, w - ins * 2, 1);
   }
-  // 筒瓦竖垄：均匀 12px 一道（直上直下，不做透视张开以免糊）
-  for (let xx = faceL + 6; xx < faceR - 2; xx += 12) {
-    c.fillStyle = 'rgba(0,0,0,.11)';
-    c.fillRect(xx, roofTop, 1, faceH);
-    c.fillStyle = 'rgba(255,255,255,.06)';
-    c.fillRect(xx + 1, roofTop, 1, faceH);
-  }
-  // 左侧斜面（背光，压暗）
-  c.fillStyle = shift(pal.roof, -34);
-  c.fillRect(x, roofTop + Math.round(faceH * 0.18), slopeW, faceH - Math.round(faceH * 0.18));
-  // 右侧斜面（受光，提亮）
-  c.fillStyle = shift(pal.roof, 18);
-  c.fillRect(faceR, roofTop + Math.round(faceH * 0.18), slopeW, faceH - Math.round(faceH * 0.18));
-  // 斜面上的竖瓦线（有透视收窄感）
-  for (let k = 0; k < 3; k++) {
-    const lx = x + Math.round(slopeW * (k + 0.5) / 3);
-    const rx = faceR + Math.round(slopeW * (k + 0.5) / 3);
+  // 竖瓦垄（随斜坡轻微收窄）
+  for (let k = 1; k < 14; k++) {
+    const u = k / 14;
+    const xt = Math.round(x + topInset + (w - topInset * 2) * u);
+    const xb = Math.round(x + w * u);
     c.fillStyle = 'rgba(0,0,0,.10)';
-    c.fillRect(lx, roofTop + Math.round(faceH * 0.2), 1, Math.round(faceH * 0.78));
-    c.fillStyle = 'rgba(255,255,255,.05)';
-    c.fillRect(rx, roofTop + Math.round(faceH * 0.2), 1, Math.round(faceH * 0.78));
+    c.beginPath(); c.moveTo(xt + 0.5, roofTop); c.lineTo(xb + 0.5, roofBot); c.strokeStyle='rgba(0,0,0,.10)'; c.lineWidth=1; c.stroke();
   }
-  // 顶部两角切角（让坡顶起势）
-  c.fillStyle = 'rgba(0,0,0,0)';
+
+  // 左侧坡面（背光压暗）+ 右侧坡面（受光提亮）—— 沿斜边贴合的梯形色带
+  const bandRows = Math.max(6, Math.ceil(faceH / 2));
+  for (let i = 0; i < bandRows; i++) {
+    const t = i / (bandRows - 1);
+    const ins = Math.round(topInset * (1 - t));
+    const ry = roofTop + Math.round((faceH * i) / bandRows);
+    const rh = Math.max(1, Math.round(faceH / bandRows) + 1);
+    // 左
+    c.fillStyle = shift(pal.roof, -30);
+    c.fillRect(x + ins, ry, Math.min(slopeBand, Math.round((w - ins * 2) * 0.45)), rh);
+    // 右
+    c.fillStyle = shift(pal.roof, 14);
+    const bw = Math.min(slopeBand, Math.round((w - ins * 2) * 0.45));
+    c.fillRect(x + w - ins - bw, ry, bw, rh);
+  }
+
+  // 正脊（压在屋脊线上，略出挑）
   c.fillStyle = pal.ridge;
-  c.fillRect(x + Math.round(slopeW * 0.5), roofTop - 1, w - slopeW, 2);
-  // 屋脊尖头
-  c.fillStyle = shift(pal.ridge, 20);
-  c.fillRect(faceL - 2, roofTop - 2, faceR - faceL + 4, 3);
-  // 正脊
+  c.fillRect(x + topInset - 4, roofTop - 3, w - topInset * 2 + 8, 6);
+  c.fillStyle = 'rgba(255,255,255,.16)';
+  c.fillRect(x + topInset - 4, roofTop - 3, w - topInset * 2 + 8, 1);
+  c.fillStyle = shift(pal.ridge, -16);
+  c.fillRect(x + topInset - 4, roofTop + 2, w - topInset * 2 + 8, 1);
+
+  // 檐口：出挑檐板 + 1px 深色檐线
   c.fillStyle = pal.ridge;
-  c.fillRect(faceL - 3, roofTop - 3, faceR - faceL + 6, 5);
-  c.fillStyle = 'rgba(255,255,255,.14)';
-  c.fillRect(faceL - 3, roofTop - 3, faceR - faceL + 6, 1);
-  // 檐口 + 1px 深色檐线
-  c.fillStyle = pal.ridge;
-  c.fillRect(x - 2, roofBot - 4, w + 4, 4);
+  c.fillRect(x - 3, roofBot - 4, w + 6, 4);
+  c.fillStyle = 'rgba(255,255,255,.10)';
+  c.fillRect(x - 3, roofBot - 4, w + 6, 1);
   c.fillStyle = 'rgba(0,0,0,.45)';
-  c.fillRect(x + sideW, roofBot, w - sideW * 2, 1);
+  c.fillRect(x + Math.max(0, sideW - 4), roofBot, w - sideW * 2 + 8, 1);
 
   // ── 墙体 ──
   c.fillStyle = pal.wall;

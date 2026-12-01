@@ -10,8 +10,9 @@ test('建筑块从 ASCII 地图解析（不是旧坐标）', () => {
   // 农场小屋 H 块：地图里 (15..24,2..7)，解析出的矩形应一致
   const house = farm.find((b) => b.ch === 'H');
   ok(!!house, '住宅 H 存在');
-  ok(house!.x === 15 && house!.y === 2, `住宅左上角 (${house!.x},${house!.y})`);
-  eq(house!.w, 10, '住宅宽 10');
+  ok(house!.x === 16 && house!.y === 3, `住宅左上角 (${house!.x},${house!.y})`);
+  eq(house!.w, 8, '住宅宽 8');
+  eq(house!.h, 5, '住宅高 5');
   // 每个建筑块所在格都是 ROOF（阻挡），不是草地
   buildScene('farm');
   for (const b of farm) {

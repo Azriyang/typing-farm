@@ -785,9 +785,40 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       c.fillStyle = pal.grass;
       c.fillRect(x, y, TILE, TILE);
       break;
+    case T.CLIFF: {
+      // 山壁：岩体色块 + 1px 硬边 + 岩层横纹 + 暗部。与树丛明显区分，山口才看得出是通路
+      const C = { base: '#8b7f6b', hi: '#a39680', lo: '#6b6052', dark: '#4e463a' };
+      c.fillStyle = C.base;
+      c.fillRect(x, y, TILE, TILE);
+      // 岩块（2×2 硬边色块，确定性哈希）
+      for (let by = 0; by < 2; by++) for (let bx = 0; bx < 2; bx++) {
+        const hv = hash(tx * 7 + bx * 3, ty * 11 + by * 5);
+        const px = x + bx * 19, py = y + by * 19;
+        c.fillStyle = hv > 0.5 ? C.hi : C.lo;
+        c.fillRect(px + 1, py + 1, 17, 17);
+        // 左上高光 + 右下暗边（立体感）
+        c.fillStyle = 'rgba(255,250,235,.18)';
+        c.fillRect(px + 1, py + 1, 17, 1);
+        c.fillRect(px + 1, py + 1, 1, 17);
+        c.fillStyle = 'rgba(40,32,24,.26)';
+        c.fillRect(px + 1, py + 17, 17, 1);
+        c.fillRect(px + 17, py + 1, 1, 17);
+      }
+      // 岩缝（横竖交错）
+      c.fillStyle = C.dark;
+      c.fillRect(x, y + 18, TILE, 1);
+      c.fillRect(x + 18, y, 1, TILE);
+      c.fillRect(x + 6, y + 6, 4, 2);
+      c.fillRect(x + 26, y + 25, 5, 2);
+      break;
+    }
     case T.TREE: {
       c.fillStyle = pal.grass;
       c.fillRect(x, y, TILE, TILE);
+      // 草场的蘑菇/岩石是独立道具，不要画成树
+      const tch = getScene() === 'pasture' ? charAt('pasture', tx, ty) : '';
+      if (tch === 'G') { drawMushroom(c, x, y, tx, ty); break; }
+      if (tch === 'R') { drawBoulder(c, x, y, tx, ty); break; }
       drawThicket(c, x + TILE / 2, y + TILE - 6, tx * 31 + ty * 7, 0.92 + r * 0.16);
       break;
     }
@@ -804,6 +835,7 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       if (ch === 'g') { drawFlowerBed(c, x, y, tx, ty); break; }
       if (ch === 'n') { drawNoticeBoard(c, x, y); break; }
       if (ch === 'h') { drawHayRack(c, x, y); break; }
+      if (ch === 'F') { drawWildflower(c, x, y, tx, ty); break; }
       // `+` 是木栅栏（畜栏/围栏），不能画成灌木丛——这正是"草乱摆"的主因
       if (ch === '+') { drawFence(c, x, y, tx, ty); break; }
       // 其余（边界灌木带）走灌木
@@ -1531,7 +1563,90 @@ function drawHedge(c: Ctx, x: number, y: number, seed: number) {
  */
 /* ---------------- 地图装饰道具（像素风，硬边，不缩放） ---------------- */
 
-/** 木栅栏：立柱 + 横梁，按四邻是否也是栅栏决定连接方向，能连成围栏 */
+/** 野花丛：三五株彩色小花 + 绿叶（草场采集点） */
+function drawWildflower(c: Ctx, x: number, y: number, tx: number, ty: number): void {
+  const OUT = '#42301f';
+  const cx = Math.round(x + TILE / 2), cy = Math.round(y + TILE * 0.62);
+  // 叶丛
+  c.fillStyle = '#4a8a3e';
+  c.fillRect(cx - 10, cy, 20, 6);
+  c.fillStyle = '#5fa04c';
+  c.fillRect(cx - 8, cy - 3, 16, 4);
+  // 花（五瓣小圆点，交替配色）
+  const cols = ['#f2d45c', '#e86a9a', '#fffdf7', '#e88f6a'];
+  for (let i = 0; i < 4; i++) {
+    const hx = cx - 8 + i * 5 + Math.floor(hash(tx + i, ty) * 3);
+    const hy = cy - 8 - Math.floor(hash(tx, ty + i) * 6);
+    c.fillStyle = OUT;
+    c.fillRect(hx - 1, hy - 1, 4, 4);
+    c.fillStyle = cols[i % cols.length];
+    c.fillRect(hx, hy, 2, 2);
+    c.fillStyle = '#5fa04c';
+    c.fillRect(hx + 1, hy + 2, 1, 3);
+  }
+}
+
+/** 蘑菇：一簇小蘑菇（伞盖 + 白茎 + 白点） */
+function drawMushroom(c: Ctx, x: number, y: number, tx: number, ty: number): void {
+  void tx; void ty;
+  const OUT = '#42301f';
+  const cx = Math.round(x + TILE / 2), cy = Math.round(y + TILE * 0.72);
+  // 草底
+  c.fillStyle = '#5fa04c';
+  c.fillRect(cx - 11, cy + 4, 22, 4);
+  // 三朵蘑菇（大小不一）
+  const shrooms = [[-7, 0, 5], [2, -3, 6], [9, 2, 4]];
+  for (const [dx, dy, r] of shrooms) {
+    const px = cx + dx, py = cy + dy;
+    // 白茎
+    c.fillStyle = OUT;
+    c.fillRect(px - Math.round(r * 0.35) - 1, py - 2, Math.round(r * 0.7) + 2, Math.round(r) + 3);
+    c.fillStyle = '#efe6d2';
+    c.fillRect(px - Math.round(r * 0.35), py - 1, Math.round(r * 0.7), Math.round(r) + 2);
+    // 伞盖（红褐 + 白点）
+    c.fillStyle = OUT;
+    c.fillRect(px - r - 1, py - r - 2, r * 2 + 2, r + 1);
+    c.fillStyle = '#b5493a';
+    c.fillRect(px - r, py - r - 1, r * 2, r - 1);
+    c.fillStyle = '#d9756a';
+    c.fillRect(px - r, py - r - 1, r * 2, 1);
+    c.fillStyle = '#fff6e8';
+    c.fillRect(px - Math.round(r * 0.5), py - r, 1, 1);
+    c.fillRect(px + Math.round(r * 0.2), py - r + 1, 1, 1);
+  }
+}
+
+/** 大岩石：灰岩块 + 高光 + 阴影 */
+function drawBoulder(c: Ctx, x: number, y: number, tx: number, ty: number): void {
+  const OUT = '#42301f';
+  const cx = Math.round(x + TILE / 2), cy = Math.round(y + TILE * 0.68);
+  c.fillStyle = 'rgba(48,36,24,.20)';
+  c.fillRect(cx - 14, cy + 8, 28, 5);
+  // 主体（多边形近似：多层硬边矩形）
+  c.fillStyle = OUT;
+  c.fillRect(cx - 14, cy - 4, 28, 14);
+  c.fillRect(cx - 11, cy - 9, 22, 5);
+  c.fillRect(cx - 7, cy - 12, 14, 4);
+  c.fillStyle = '#8b7f6b';
+  c.fillRect(cx - 13, cy - 3, 26, 12);
+  c.fillRect(cx - 10, cy - 8, 20, 5);
+  c.fillRect(cx - 6, cy - 11, 12, 4);
+  // 高光（左上）
+  c.fillStyle = '#a39680';
+  c.fillRect(cx - 10, cy - 8, 8, 2);
+  c.fillRect(cx - 12, cy - 3, 6, 3);
+  // 暗部（右下）
+  c.fillStyle = '#6b6052';
+  c.fillRect(cx + 2, cy + 2, 11, 7);
+  c.fillRect(cx + 4, cy - 6, 6, 3);
+  // 裂纹
+  c.fillStyle = OUT;
+  c.fillRect(cx - 2, cy - 9, 1, 6);
+  c.fillRect(cx + 3, cy - 2, 5, 1);
+  void tx; void ty;
+}
+
+/** 木栅栏：立柱 + 横梁，按四邻是否也是栅栏决定连接方向，能连成围栏 *//** 木栅栏：立柱 + 横梁，按四邻是否也是栅栏决定连接方向，能连成围栏 */
 function drawFence(c: Ctx, x: number, y: number, tx: number, ty: number): void {
   const OUT = '#42301f';
   const scene = getScene();

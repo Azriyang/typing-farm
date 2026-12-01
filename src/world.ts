@@ -46,7 +46,9 @@ export const T = {
   /** 沙滩：池塘/海岸边的浅色地面，可走 */
   SAND: 16,
   /** 岩石滩：河岸的碎石地，可走 */
-  ROCK: 17
+  ROCK: 17,
+  /** 山壁：地图北侧/边界的岩体（阻挡），与树区分，让山口一眼可见 */
+  CLIFF: 18
 } as const;
 
 export type TileId = (typeof T)[keyof typeof T];
@@ -331,7 +333,8 @@ export function inAnimalArea(tx: number, ty: number): boolean {
   return false;
 }
 
-export type ObjectKind = 'bin' | 'order' | 'store' | 'board' | 'well' | 'mailbox';
+export type ObjectKind = 'bin' | 'order' | 'store' | 'board' | 'well' | 'mailbox'
+  | 'hayRack' | 'flowerSpot' | 'mushroomSpot' | 'trough';
 
 export interface WorldObject {
   kind: ObjectKind;
@@ -344,6 +347,18 @@ export interface WorldObject {
  * 可交互道具（坐标来自 docs/maps/farm-40x30.txt 的字符）。
  * 路灯 l / 花坛 g / 栅栏 + 是纯装饰，不进这张表。
  */
+/** 草场道具（坐标来自 pasture-24x18.txt）：草料架可补饲料、野花/蘑菇可采集、水槽纯装饰 */
+export const PASTURE_PROPS: WorldObject[] = [
+  { kind: 'hayRack', tx: 9, ty: 7, label: '草料架' },
+  { kind: 'hayRack', tx: 9, ty: 8, label: '草料架' },
+  { kind: 'flowerSpot', tx: 3, ty: 13, label: '野花' },
+  { kind: 'flowerSpot', tx: 20, ty: 12, label: '野花' },
+  { kind: 'mushroomSpot', tx: 15, ty: 14, label: '蘑菇' },
+  { kind: 'mushroomSpot', tx: 19, ty: 15, label: '蘑菇' },
+  { kind: 'trough', tx: 5, ty: 4, label: '水槽' },
+  { kind: 'trough', tx: 6, ty: 4, label: '水槽' }
+];
+
 export const OBJECTS: WorldObject[] = [
   { kind: 'bin', tx: 14, ty: 8, label: '出货箱' },      // o
   { kind: 'order', tx: 13, ty: 10, label: '订购箱' },  // 出货箱旁的空地（地图无 order 字符，由 drawObject 画）
@@ -834,7 +849,8 @@ const BLOCKED: Record<number, boolean> = {
   [T.HEDGE]: true,
   [T.WALL_IN]: true,
   [T.MINE_WALL]: true,
-  [T.LADDER]: true
+  [T.LADDER]: true,
+  [T.CLIFF]: true
 };
 
 export function setNodeBlock(tx: number, ty: number, blocked: boolean): void {
@@ -1006,6 +1022,12 @@ export function targetAt(tx: number, ty: number): Target | null {
     if (f.kind === 'counter') return { kind: 'service', tx, ty, plotIndex: -1, service: 'tavern' };
     if (f.kind === 'anvil') return { kind: 'service', tx, ty, plotIndex: -1, service: 'smith' };
     if (f.kind === 'blackboard') return { kind: 'service', tx, ty, plotIndex: -1, service: 'school' };
+  }
+  // 草场道具：草料架/野花/蘑菇可交互
+  if (scene === 'pasture') {
+    for (const o of PASTURE_PROPS) {
+      if (o.tx === tx && o.ty === ty) return { kind: 'object', tx, ty, plotIndex: -1, object: o };
+    }
   }
   // B14：温室种植位（24 格，映射成 plotIndex = 90 + slot）
   if (scene === 'greenhouse') {

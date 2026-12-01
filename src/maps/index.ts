@@ -150,7 +150,7 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
     case '^': return T.PATH;      // 北门（可走）
     case 'f': return T.SOIL;      // 农田
     case 'u': return T.LADDER;    // 矿洞口
-    case '%': case '#': return T.TREE; // 山壁（阻挡，用 TREE 复用阻挡属性）
+    case '%': case '#': return T.CLIFF; // 山壁：独立岩体 tile，与树区分
     case 'g': return T.HEDGE;     // 花坛：实体道具，可走数口径不含它
     case 'A': return T.TREE;      // 果树
     case 'l': case 'm': case 'o': case 'W': case 'w': return T.HEDGE; // 装饰道具：实体阻挡

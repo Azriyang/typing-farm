@@ -1298,6 +1298,11 @@ function useDoor(tx: number, ty: number): void {
     exitToFarm();
     return;
   }
+  // 草场小棚门：目前是空壳（设计稿 P3c 再接牧场工具）
+  if (s === 'pasture' && tx === 16 && ty === 6) {
+    UI.toast('小棚还空着，等以后放牧工具', 'bad');
+    return;
+  }
   // 场景出口格（farm/town/forest 的 > / ^）：用【玩家所站格】判定（不是面前格）
   const px = Math.floor(state.player.x / TILE);
   const py = Math.floor((state.player.y - 6) / TILE);
@@ -1773,7 +1778,55 @@ function openWell(): void {
   );
 }
 
-/** 信箱：看今天的委托与信件 */
+/** 草料架：打一次字补饲料（草场放牧用） */
+function openHayRack(): void {
+  const hay = Bag.countInBag(state.bag, 'mat.fiber');
+  UI.showModal(
+    '🌾 草料架',
+    '<p>给动物添些草料。</p><p class="dim">持有纤维 ' + hay + '（可从杂草/割草得到）</p>',
+    [
+      {
+        label: '添草料', cls: hay > 0 ? 'green' : 'ghost', onClick: () => {
+          if (hay <= 0) { UI.toast('没有草料（纤维）了', 'bad'); return; }
+          Bag.removeFromBag(state.bag, 'mat.fiber', 1);
+          for (const a of state.animals) if (a.adult) a.happiness = Math.min(100, a.happiness + 4);
+          UI.toast('添了草料，动物们心情 +4', 'good');
+          UI.hideModal();
+          save();
+        }
+      },
+      { label: '离开', cls: 'ghost', onClick: () => UI.hideModal() }
+    ]
+  );
+}
+
+/** 野花 / 蘑菇采集点 */
+function gatherSpot(kind: 'flower' | 'mushroom', tx: number, ty: number): void {
+  const itemId = kind === 'flower' ? 'mat.fiber' : 'mat.mushroom';
+  const def = getDef(itemId);
+  const name = def?.name ?? (kind === 'flower' ? '野花' : '蘑菇');
+  if (!Bag.canFit(state.bag, Bag.makeStack(itemId, 1))) { UI.toast('背包满了', 'bad'); return; }
+  UI.showModal(
+    (kind === 'flower' ? '🌸 ' : '🍄 ') + name,
+    '<p>采一株' + name + '？</p>',
+    [
+      {
+        label: '采集', cls: 'green', onClick: () => {
+          Bag.addToBag(state.bag, Bag.makeStack(itemId, 1));
+          // 采过的点当天不再出现：记录到 spotUses
+          state.spotUses = state.spotUses ?? {};
+          state.spotUses['pasture:' + tx + ',' + ty] = state.day;
+          UI.toast('采到 ' + name, 'good');
+          UI.hideModal();
+          save();
+        }
+      },
+      { label: '离开', cls: 'ghost', onClick: () => UI.hideModal() }
+    ]
+  );
+}
+
+/** 信箱：看今天的委托与信件 *//** 信箱：看今天的委托与信件 */
 function openMailbox(): void {
   const list = state.requests ?? [];
   const rows = list.length
@@ -2677,6 +2730,18 @@ function tryInteract(): void {
   if (tgt?.kind === 'service' && tgt.service) { openService(tgt.service); return; }
   if (tgt?.kind === 'object' && tgt.object?.kind === 'well') { openWell(); return; }
   if (tgt?.kind === 'object' && tgt.object?.kind === 'mailbox') { openMailbox(); return; }
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'hayRack') { openHayRack(); return; }
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'flowerSpot') {
+    const key = 'pasture:' + tgt.tx + ',' + tgt.ty;
+    if ((state.spotUses ?? {})[key] === state.day) { UI.toast('这里今天采过了', 'bad'); return; }
+    gatherSpot('flower', tgt.tx, tgt.ty); return;
+  }
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'mushroomSpot') {
+    const key = 'pasture:' + tgt.tx + ',' + tgt.ty;
+    if ((state.spotUses ?? {})[key] === state.day) { UI.toast('这里今天采过了', 'bad'); return; }
+    gatherSpot('mushroom', tgt.tx, tgt.ty); return;
+  }
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'trough') { UI.toast('水槽，动物喝水的地方', 'good'); return; }
 
   // 优先：面朝的村民（只在农场有村民）
   if (!isIndoor(state.scene)) {

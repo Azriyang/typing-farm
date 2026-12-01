@@ -181,7 +181,7 @@ const FARM_FORMS: Record<string, BuildingForm> = {
 };
 
 const TOWN_FORMS: Record<string, BuildingForm> = {
-  G: { roof: 'flat', roofRatio: 0.22, storeys: 1, surface: 'plaster' },   // 杂货店：平顶商铺
+  G: { roof: 'gable', roofRatio: 0.38, storeys: 1, surface: 'plaster' }, // 杂货店：高坡顶商铺（平顶看着像盖板）
   F: { roof: 'shed', roofRatio: 0.3, storeys: 1, surface: 'brick' },      // 铁匠铺：单坡砖房
   I: { roof: 'gable', roofRatio: 0.34, storeys: 2, surface: 'plaster' },  // 酒馆：二层楼
   E: { roof: 'flat', roofRatio: 0.24, storeys: 1, surface: 'brick' },     // 学校：平顶长楼
@@ -383,9 +383,10 @@ function drawGableRoof(c: Ctx, x: number, y: number, w: number, roofH: number, p
     const ins = Math.round(topInset * (1 - t));
     const ry = roofTop + Math.round((faceH * i) / bandRows);
     const rh = Math.max(1, Math.round(faceH / bandRows) + 1);
-    c.fillStyle = shift(pal.roof, -30);
-    c.fillRect(x + ins, ry, Math.min(slopeBand, Math.round((w - ins * 2) * 0.45)), rh);
-    c.fillStyle = shift(pal.roof, 14);
+    // 左右坡只用轻微明暗差，避免一侧黑成"黑板"
+    c.fillStyle = shift(pal.roof, -8);
+    c.fillRect(x + ins, ry, Math.min(slopeBand, Math.round((w - ins * 2) * 0.3)), rh);
+    c.fillStyle = shift(pal.roof, 10);
     const bw = Math.min(slopeBand, Math.round((w - ins * 2) * 0.45));
     c.fillRect(x + w - ins - bw, ry, bw, rh);
   }
@@ -740,19 +741,21 @@ function drawBuildingFeature(
       const wallL = x + g.sideW, wallR = x + w - g.sideW;
       const innerW = wallR - wallL;
 
-      // ① 布篷：弧形下垂的布帘（每格一段，底部有波浪）
-      const awTop = g.wallTop + 3, awH = 14;
-      const segW = Math.max(8, Math.round(innerW / 6));
-      for (let i = 0; i * segW < innerW; i++) {
-        const sx = wallL + i * segW;
-        const sw = Math.min(segW, wallR - sx);
+      // ① 布篷：从檐下挑出（比墙宽，左右各出 8px），带褶皱 + 波浪下摆
+      const awTop = g.wallTop + 8, awH = 13;
+      const awL = wallL - 8, awR = wallR + 8;
+      const awW = awR - awL;
+      const segW = Math.max(10, Math.round(awW / 7));
+      for (let i = 0; i * segW < awW; i++) {
+        const sx = awL + i * segW;
+        const sw = Math.min(segW, awR - sx);
         if (sw <= 0) break;
         c.fillStyle = OUT;
         c.fillRect(sx, awTop - 1, sw, awH + 2);
-        c.fillStyle = i % 2 ? '#e8e2d4' : '#3f6b8a';
+        c.fillStyle = i % 2 ? '#f0e2c0' : '#6b7a3a';
         c.fillRect(sx, awTop, sw, awH);
         // 布褶（每段中间一道暗线 + 底部波浪）
-        c.fillStyle = i % 2 ? 'rgba(120,110,94,.28)' : 'rgba(0,0,0,.22)';
+        c.fillStyle = i % 2 ? 'rgba(120,100,60,.30)' : 'rgba(0,0,0,.22)';
         c.fillRect(sx + Math.round(sw / 2), awTop, 1, awH);
         c.fillRect(sx, awTop + awH - 2, Math.round(sw / 2), 2);
         c.fillStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.16)';

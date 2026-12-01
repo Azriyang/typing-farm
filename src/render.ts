@@ -425,11 +425,150 @@ function drawBuilding(
 }
 
 /**
+ * 温室专用外观（玻璃棚，不是房屋）：
+ * 拱形玻璃顶 + 骨架肋条 + 通体玻璃墙（内含作物轮廓）+ 木框玻璃门。
+ */
+function drawGreenhouse(c: Ctx, b: { ch: string; x: number; y: number; w: number; h: number }): void {
+  const x = b.x * TILE, y = b.y * TILE;
+  const w = b.w * TILE, h = b.h * TILE;
+  const OUT = '#42301f';
+  const FRAME = '#6b5a3e';
+  const FRAME_HI = '#8d7a56';
+  const GLASS = '#bfe0e8';
+  const GLASS_HI = '#e8f6fa';
+  const GLASS_LO = '#8fc4d0';
+
+  const roofH = Math.round(h * 0.5);
+  const wallTop = y + roofH;
+  const wallBot = y + h - 8;
+  const sideW = 5;
+
+  c.fillStyle = 'rgba(48,36,24,.18)';
+  c.fillRect(x + 4, y + h - 4, w - 8, 4);
+
+  // 拱形玻璃顶：逐行按半椭圆收窄
+  const rows = Math.max(10, Math.ceil(roofH / 2));
+  const cx = x + w / 2;
+  for (let i = 0; i < rows; i++) {
+    const t = rows > 1 ? i / (rows - 1) : 1;
+    const k = Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
+    const halfW = Math.round((w / 2) * (0.3 + 0.7 * k));
+    const ry = y + 3 + Math.round((roofH - 3) * t);
+    const rh = Math.max(1, Math.round(roofH / rows) + 1);
+    c.fillStyle = t < 0.4 ? GLASS_HI : t < 0.78 ? GLASS : GLASS_LO;
+    c.fillRect(Math.round(cx - halfW), ry, halfW * 2, rh);
+    // 拱顶外轮廓（1px 硬边）
+    c.fillStyle = OUT;
+    c.fillRect(Math.round(cx - halfW) - 1, ry, 1, rh);
+    c.fillRect(Math.round(cx + halfW), ry, 1, rh);
+  }
+  // 顶部封边
+  c.fillStyle = OUT;
+  c.fillRect(Math.round(cx - (w / 2) * 0.3) - 1, y + 2, Math.round(w * 0.3) + 2, 2);
+  c.fillStyle = FRAME_HI;
+  c.fillRect(Math.round(cx - (w / 2) * 0.3), y + 6, Math.round(w * 0.3), 2);
+
+  // 拱顶横向弧肋（2 道）
+  for (const frac of [0.42, 0.78]) {
+    const k = Math.sqrt(Math.max(0, 1 - (1 - frac) * (1 - frac)));
+    const halfW = Math.round((w / 2) * (0.3 + 0.7 * k));
+    const ry = y + 3 + Math.round((roofH - 3) * frac);
+    c.fillStyle = FRAME;
+    c.fillRect(Math.round(cx - halfW), ry, halfW * 2, 2);
+    c.fillStyle = FRAME_HI;
+    c.fillRect(Math.round(cx - halfW), ry, halfW * 2, 1);
+  }
+  // 拱顶竖向肋（4 道，沿拱面走向）
+  for (let i = 1; i < 5; i++) {
+    const u = i / 5;
+    for (let r = 0; r < rows; r++) {
+      const t = rows > 1 ? r / (rows - 1) : 1;
+      const k = Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
+      const halfW = (w / 2) * (0.3 + 0.7 * k);
+      const px = Math.round(cx - halfW + halfW * 2 * u);
+      const ry = y + 3 + Math.round((roofH - 3) * t);
+      c.fillStyle = 'rgba(107,90,62,.55)';
+      c.fillRect(px, ry, 1, 2);
+    }
+  }
+
+  // 玻璃墙：内部作物 → 玻璃罩 → 反光带
+  const wallH = wallBot - wallTop;
+  c.fillStyle = '#7ba05a';
+  c.fillRect(x + sideW, wallTop, w - sideW * 2, wallH);
+  for (let i = 0; i < Math.floor((w - sideW * 2) / 20); i++) {
+    const px = x + sideW + 8 + i * 20;
+    c.fillStyle = '#4f8a3e';
+    c.fillRect(px, wallBot - 10, 9, 8);
+    c.fillStyle = '#69a850';
+    c.fillRect(px + 1, wallBot - 11, 7, 4);
+  }
+  c.fillStyle = 'rgba(232,246,250,.58)';
+  c.fillRect(x + sideW, wallTop, w - sideW * 2, wallH);
+  for (let i = 0; i < 4; i++) {
+    const gx = x + sideW + 8 + i * Math.round((w - sideW * 2 - 16) / 4);
+    c.fillStyle = 'rgba(255,255,255,.28)';
+    c.fillRect(gx, wallTop + 2, 4, wallH - 4);
+  }
+  // 玻璃框立柱 + 腰梁
+  for (let i = 0; i <= 4; i++) {
+    const px = Math.round(x + sideW + (w - sideW * 2) * (i / 4));
+    c.fillStyle = FRAME;
+    c.fillRect(px - 1, wallTop, 2, wallH);
+    c.fillStyle = 'rgba(141,122,86,.7)';
+    c.fillRect(px - 1, wallTop, 1, wallH);
+  }
+  c.fillStyle = FRAME;
+  c.fillRect(x + sideW, wallTop + Math.round(wallH * 0.5), w - sideW * 2, 2);
+
+  // 墙体轮廓
+  c.fillStyle = OUT;
+  c.fillRect(x + sideW - 1, wallTop, 1, wallH);
+  c.fillRect(x + w - sideW, wallTop, 1, wallH);
+  c.fillRect(x + sideW - 1, wallBot, w - sideW * 2 + 2, 1);
+
+  // 矮砖基座
+  c.fillStyle = '#8d8272';
+  c.fillRect(x + 2, wallBot, w - 4, 8);
+  c.fillStyle = '#a89c86';
+  c.fillRect(x + 2, wallBot, w - 4, 2);
+  c.fillStyle = 'rgba(50,44,36,.26)';
+  for (let px = x + 10; px < x + w - 8; px += 16) c.fillRect(px, wallBot + 2, 1, 5);
+
+  // 门：木框玻璃门
+  const door = mapDoors(getScene()).find(
+    (d) => d.x >= b.x && d.x < b.x + b.w && d.y >= b.y && d.y < b.y + b.h
+  );
+  const doorW = 30;
+  const doorH = Math.min(wallH - 4, 40);
+  const doorX = door
+    ? x + (door.x - b.x) * TILE + Math.round((TILE - doorW) / 2)
+    : x + Math.round(w / 2 - doorW / 2);
+  const doorY = wallBot - doorH;
+  c.fillStyle = OUT;
+  c.fillRect(doorX - 2, doorY - 2, doorW + 4, doorH + 2);
+  c.fillStyle = FRAME;
+  c.fillRect(doorX, doorY, doorW, doorH);
+  c.fillStyle = '#cfe8ee';
+  c.fillRect(doorX + 3, doorY + 3, doorW - 6, doorH - 6);
+  c.fillStyle = 'rgba(255,255,255,.36)';
+  c.fillRect(doorX + 5, doorY + 5, 5, doorH - 12);
+  c.fillStyle = FRAME;
+  c.fillRect(doorX + Math.round(doorW / 2) - 1, doorY + 3, 2, doorH - 6);
+  c.fillStyle = '#a89880';
+  c.fillRect(doorX - 4, wallBot, doorW + 8, 4);
+}
+
+/**
  * 按 ASCII 地图的建筑矩形画一栋房子。
- * 农场/镇子共用 drawBuilding，只用配色区分——符合设计稿"同类共用一套画法"。
+ * 温室（P）是玻璃棚，与房屋不是同一类，走独立画法；其余共用 drawBuilding。
  */
 function drawMapBuilding(c: Ctx, b: { ch: string; x: number; y: number; w: number; h: number }): void {
   const scene = getScene();
+  if (scene === 'farm' && b.ch === 'P') {
+    drawGreenhouse(c, b);
+    return;
+  }
   const pal = (scene === 'farm' ? FARM_PALETTES : TOWN_PALETTES)[b.ch]
     ?? TOWN_PALETTES.R;
   const door = mapDoors(scene).find(

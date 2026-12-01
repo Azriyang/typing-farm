@@ -477,16 +477,26 @@ function cet4For(band: Band): WordEntry[] {
 /**
  * 取候选词，优先级：
  * 1. 用户启用且绑定该分类的自定义词库
- * 2. 启用的四级词汇（默认开启）
- * 3. 农场主题词（内置分类词）
+ * 2. 动作主题词（内置分类词）——保证"砍树给砍树的词、钓鱼给钓鱼的词"
+ * 3. 四级词汇按档补充（主题词不够时掺入，不会盖掉主题词）
+ *
+ * 修复："CET-4 开启时完全替换主题词"导致砍树抽到 city、挖矿抽到 wax，
+ * 词语跟交互逻辑对不上。现在改为"主题词打底 + CET-4 补充"。
  */
 function candidates(cat: WordCategory, band: Band): WordEntry[] {
   if (hasCustom(cat)) return customFor(cat, band);
-  if (cet4Enabled) {
-    const list = cet4For(band);
-    if (list.length > 0) return list;
+  const themed = builtInFor(cat, band);
+  if (!cet4Enabled) return themed;
+  const extra = cet4For(band).filter((e) => !themed.some((t) => t.en === e.en));
+  if (themed.length === 0) return extra;
+  // 主题词打底；CET-4 最多补到主题词的 1.25 倍，保证动作语义占主导
+  const mix: WordEntry[] = [...themed];
+  const cap = Math.round(themed.length * 1.25);
+  for (const e of extra) {
+    if (mix.length >= cap) break;
+    mix.push(e);
   }
-  return builtInFor(cat, band);
+  return mix;
 }
 
 /* ---------------- 取词：按学习进度加权 ---------------- */

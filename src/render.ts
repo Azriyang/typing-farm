@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { CROPS } from './config';
-import { mapBuildings, charAt } from './maps';
+import { mapBuildings, mapDoors, charAt } from './maps';
 import {
   TILE, VIEW_W, VIEW_H, T, tileAt, OBJECTS, GREENHOUSE_SLOTS,
   plotTileOf, facingTile, BUILDINGS, PENS, TOWN_BUILDINGS,
@@ -155,31 +155,279 @@ function drawBaseTerrain(c: Ctx) {
 }
 
 /**
+ * 农场/镇子的统一建筑画法（设计稿 §9 硬规则 1：同类共用一套画法）。
+ * 只用配色 + 细节标志区分功能，不写多套。
+ * 屋顶固定占高度 46%（硬规则 5），檐线与立面之间一条 1px 深色檐线。
+ *
+ * 农场：H 住宅(红陶) / B 畜舍(棕) / C 鸡舍(赭) / M 风车(灰) / P 加工棚(绿灰)
+ */
+interface BuildingPalette {
+  roof: string;
+  roofHi: string;
+  ridge: string;
+  wall: string;
+  wallDark: string;
+  trim: string;
+}
+
+const FARM_PALETTES: Record<string, BuildingPalette> = {
+  // 住宅：红陶瓦 + 白灰墙
+  H: { roof: '#a8583c', roofHi: '#c4764e', ridge: '#6d3a26', wall: '#e8ddc6', wallDark: '#c2b394', trim: '#7a5334' },
+  // 畜舍：棕瓦 + 夯土墙
+  B: { roof: '#7d5a3c', roofHi: '#9a7350', ridge: '#4e3624', wall: '#c8a878', wallDark: '#a88a5e', trim: '#5e422a' },
+  // 鸡舍：赭瓦 + 浅草泥墙
+  C: { roof: '#8e6a3a', roofHi: '#ad8752', ridge: '#5c4424', wall: '#d8c090', wallDark: '#b8a070', trim: '#6b4a2e' },
+  // 风车：灰瓦 + 白灰墙
+  M: { roof: '#6b7480', roofHi: '#879aa8', ridge: '#424a54', wall: '#e2d6bb', wallDark: '#bfae8c', trim: '#5a4030' },
+  // 加工棚：绿灰瓦 + 木墙
+  P: { roof: '#5f6e52', roofHi: '#7a8a68', ridge: '#3c4736', wall: '#c9b48a', wallDark: '#a89470', trim: '#5e422a' }
+};
+
+/** 镇子建筑配色（沿用旧语义，但走同一套画法） */
+const TOWN_PALETTES: Record<string, BuildingPalette> = {
+  G: { roof: '#5b7a8c', roofHi: '#7a99ab', ridge: '#3a4f5c', wall: '#e4dbc6', wallDark: '#c9bda2', trim: '#6b4a2e' },
+  I: { roof: '#8e4a3a', roofHi: '#ab6552', ridge: '#5e2e24', wall: '#e4dbc6', wallDark: '#c9bda2', trim: '#4a3527' },
+  F: { roof: '#57534d', roofHi: '#736e66', ridge: '#33302d', wall: '#b3a894', wallDark: '#93887a', trim: '#3e3a35' },
+  K: { roof: '#7e8e96', roofHi: '#9caaaf', ridge: '#525f66', wall: '#e4dbc6', wallDark: '#c9bda2', trim: '#4e5e64' },
+  E: { roof: '#87603f', roofHi: '#a57a53', ridge: '#553c27', wall: '#b3a894', wallDark: '#93887a', trim: '#6b4a2e' },
+  R: { roof: '#6d5b4e', roofHi: '#8a7566', ridge: '#443a31', wall: '#e4dbc6', wallDark: '#c9bda2', trim: '#5a3c22' },
+  V: { roof: '#6d5b4e', roofHi: '#8a7566', ridge: '#443a31', wall: '#e4dbc6', wallDark: '#c9bda2', trim: '#5a3c22' },
+  X: { roof: '#6f7a86', roofHi: '#8b96a2', ridge: '#454d56', wall: '#e4dbc6', wallDark: '#c9bda2', trim: '#5a3c22' }
+};
+
+/**
+ * 统一建筑绘制。
+ * @param doorOffset 门在建筑内的 tile 偏移（决定门的位置）
+ */
+function drawBuilding(
+  c: Ctx,
+  b: { ch: string; x: number; y: number; w: number; h: number },
+  pal: BuildingPalette,
+  doorOffset: { tx: number; ty: number } | null
+): void {
+  const x = b.x * TILE, y = b.y * TILE;
+  const w = b.w * TILE, h = b.h * TILE;
+  const OUT = '#42301f';
+
+  // 屋顶占 46%（设计稿硬规则 5）
+  const roofH = Math.round(h * 0.46);
+  const wallTop = y + roofH;
+  const wallBot = y + h - 10;
+  const wallH = wallBot - wallTop;
+  const sideW = Math.max(5, Math.round(TILE * 0.2));
+
+  // 地面投影
+  c.fillStyle = 'rgba(48,36,24,.20)';
+  c.fillRect(x + 6, y + h - 5, w - 12, 5);
+
+  // ── 两遍绘制第 1 遍：并集剪影外扩 1px 暖褐轮廓 ──
+  c.fillStyle = OUT;
+  c.fillRect(x - 1, y + 3, w + 2, roofH - 1);
+  c.fillRect(x + sideW - 1, wallTop, w - sideW * 2 + 2, wallH + 10);
+
+  // ── 屋顶：3/4 视角的坡顶 —— 中间一块瓦面 + 左右两个斜面 ──
+  const roofTop = y + 4;
+  const roofBot = wallTop;
+  const faceH = roofBot - roofTop;
+  const slopeW = Math.max(10, Math.round(w * 0.13));   // 两侧斜面宽度
+  const faceL = x + slopeW;
+  const faceR = x + w - slopeW;
+
+  // 瓦面正文（整块，不逐行收窄 → 不会出现台阶锯齿）
+  c.fillStyle = pal.roof;
+  c.fillRect(faceL, roofTop, faceR - faceL, faceH);
+  // 横向瓦楞：均匀 6px 一道，越往下越深
+  const rowPitch = 6;
+  for (let ry = roofTop + rowPitch; ry < roofBot - 2; ry += rowPitch) {
+    const t = (ry - roofTop) / faceH;
+    c.fillStyle = t > 0.66 ? 'rgba(0,0,0,.13)' : 'rgba(0,0,0,.07)';
+    c.fillRect(faceL, ry, faceR - faceL, 1);
+    c.fillStyle = 'rgba(255,255,255,.05)';
+    c.fillRect(faceL, ry + 1, faceR - faceL, 1);
+  }
+  // 筒瓦竖垄：均匀 12px 一道（直上直下，不做透视张开以免糊）
+  for (let xx = faceL + 6; xx < faceR - 2; xx += 12) {
+    c.fillStyle = 'rgba(0,0,0,.11)';
+    c.fillRect(xx, roofTop, 1, faceH);
+    c.fillStyle = 'rgba(255,255,255,.06)';
+    c.fillRect(xx + 1, roofTop, 1, faceH);
+  }
+  // 左侧斜面（背光，压暗）
+  c.fillStyle = shift(pal.roof, -34);
+  c.fillRect(x, roofTop + Math.round(faceH * 0.18), slopeW, faceH - Math.round(faceH * 0.18));
+  // 右侧斜面（受光，提亮）
+  c.fillStyle = shift(pal.roof, 18);
+  c.fillRect(faceR, roofTop + Math.round(faceH * 0.18), slopeW, faceH - Math.round(faceH * 0.18));
+  // 斜面上的竖瓦线（有透视收窄感）
+  for (let k = 0; k < 3; k++) {
+    const lx = x + Math.round(slopeW * (k + 0.5) / 3);
+    const rx = faceR + Math.round(slopeW * (k + 0.5) / 3);
+    c.fillStyle = 'rgba(0,0,0,.10)';
+    c.fillRect(lx, roofTop + Math.round(faceH * 0.2), 1, Math.round(faceH * 0.78));
+    c.fillStyle = 'rgba(255,255,255,.05)';
+    c.fillRect(rx, roofTop + Math.round(faceH * 0.2), 1, Math.round(faceH * 0.78));
+  }
+  // 顶部两角切角（让坡顶起势）
+  c.fillStyle = 'rgba(0,0,0,0)';
+  c.fillStyle = pal.ridge;
+  c.fillRect(x + Math.round(slopeW * 0.5), roofTop - 1, w - slopeW, 2);
+  // 屋脊尖头
+  c.fillStyle = shift(pal.ridge, 20);
+  c.fillRect(faceL - 2, roofTop - 2, faceR - faceL + 4, 3);
+  // 正脊
+  c.fillStyle = pal.ridge;
+  c.fillRect(faceL - 3, roofTop - 3, faceR - faceL + 6, 5);
+  c.fillStyle = 'rgba(255,255,255,.14)';
+  c.fillRect(faceL - 3, roofTop - 3, faceR - faceL + 6, 1);
+  // 檐口 + 1px 深色檐线
+  c.fillStyle = pal.ridge;
+  c.fillRect(x - 2, roofBot - 4, w + 4, 4);
+  c.fillStyle = 'rgba(0,0,0,.45)';
+  c.fillRect(x + sideW, roofBot, w - sideW * 2, 1);
+
+  // ── 墙体 ──
+  c.fillStyle = pal.wall;
+  c.fillRect(x + sideW, wallTop + 1, w - sideW * 2, wallH);
+  // 侧墙压暗（3/4 进深）
+  c.fillStyle = pal.wallDark;
+  c.fillRect(x + sideW, wallTop + 1, 3, wallH);
+  c.fillRect(x + w - sideW - 3, wallTop + 1, 3, wallH);
+  // 檐下阴影 → 干净 → 墙脚返潮
+  const vg = c.createLinearGradient(0, wallTop + 1, 0, wallBot);
+  vg.addColorStop(0, 'rgba(70,54,38,.22)');
+  vg.addColorStop(0.25, 'rgba(70,54,38,.03)');
+  vg.addColorStop(0.75, 'rgba(70,54,38,0)');
+  vg.addColorStop(1, 'rgba(60,46,34,.16)');
+  c.fillStyle = vg;
+  c.fillRect(x + sideW, wallTop + 1, w - sideW * 2, wallH);
+
+  // ── 台基 ──
+  c.fillStyle = '#8d8272';
+  c.fillRect(x + sideW - 2, wallBot, w - sideW * 2 + 4, 10);
+  c.fillStyle = '#a89c86';
+  c.fillRect(x + sideW - 2, wallBot, w - sideW * 2 + 4, 2);
+  c.fillStyle = 'rgba(50,44,36,.28)';
+  for (let xx = x + sideW + 6; xx < x + w - sideW - 4; xx += 16) c.fillRect(xx, wallBot + 2, 1, 7);
+
+  // ── 门（按 doorOffset 定位）──
+  const doorW = Math.min(Math.round(w * 0.16), 42);
+  const doorH = Math.min(Math.round(wallH * 0.72), 46);
+  const doorX = doorOffset
+    ? x + doorOffset.tx * TILE + Math.round((TILE - doorW) / 2)
+    : x + Math.round(w / 2 - doorW / 2);
+  const doorY = wallBot - doorH - 2;
+  c.fillStyle = OUT;
+  c.fillRect(doorX - 2, doorY - 2, doorW + 4, doorH + 2);
+  c.fillStyle = pal.trim;
+  c.fillRect(doorX, doorY, doorW, doorH);
+  c.fillStyle = shift(pal.trim, 28);
+  c.fillRect(doorX + 3, doorY + 3, doorW - 6, doorH - 5);
+  c.fillStyle = 'rgba(0,0,0,.16)';
+  for (let i = 1; i < 4; i++) c.fillRect(doorX + 3 + Math.round((doorW - 6) * i / 4), doorY + 3, 1, doorH - 5);
+  c.fillStyle = pal.trim;
+  c.fillRect(doorX + 3, doorY + Math.round(doorH * 0.3), doorW - 6, 2);
+  c.fillRect(doorX + 3, doorY + Math.round(doorH * 0.7), doorW - 6, 2);
+  c.fillStyle = '#c9a44e';
+  c.fillRect(doorX + Math.round(doorW / 2) - 1, doorY + Math.round(doorH * 0.5), 3, 3);
+  c.fillStyle = '#a89880';
+  c.fillRect(doorX - 4, wallBot, doorW + 8, 4);
+
+  // ── 窗：按"开间"分配——每扇窗占一个开间，门窗各占其一，间距 ≥ 24px ──
+  // 目标窗宽约 34~40px，窗数 = 可用开间数 - 1（门占一间）
+  const winW = Math.max(30, Math.min(52, Math.round(w * 0.13)));
+  const winH = Math.max(22, Math.min(34, Math.round(wallH * 0.48)));
+  const winY = wallTop + Math.round((wallH - winH) * 0.18);
+  const margin = sideW + 16;
+  const innerW = w - margin * 2;
+  const bays = Math.max(2, Math.round(innerW / (winW + 34)));
+  const wins: number[] = [];
+  if (winH >= 14 && innerW > winW * 1.5) {
+    // 开间均匀切分；含门的那个开间跳过 → 门窗间距自然一致
+    const bayW = innerW / bays;
+    for (let i = 0; i < bays; i++) {
+      const bayCx = x + margin + (i + 0.5) * bayW;   // 开间中心
+      const wx = Math.round(bayCx - winW / 2);
+      if (wx + winW > doorX - 6 && wx < doorX + doorW + 6) continue;
+      drawPeriodWindow(c, wx, winY, winW, winH);
+      wins.push(wx);
+    }
+  }
+  // 住宅/民居：窗台花箱（设计稿：主角小屋应有花草细节）
+  if (b.ch === 'H' || b.ch === 'R' || b.ch === 'V') {
+    for (const wx of wins) {
+      c.fillStyle = OUT;
+      c.fillRect(wx - 3, winY + winH + 3, winW + 6, 9);
+      c.fillStyle = '#7a5334';
+      c.fillRect(wx - 2, winY + winH + 4, winW + 4, 7);
+      c.fillStyle = '#9b7350';
+      c.fillRect(wx - 2, winY + winH + 4, winW + 4, 1);
+      for (let i = 0; i < 4; i++) {
+        const px = wx + 3 + Math.round(i * (winW - 8) / 3);
+        c.fillStyle = i % 2 ? '#4a8a4a' : '#5a9a52';
+        c.fillRect(px, winY + winH + 1, 4, 4);
+        c.fillStyle = i % 3 ? '#e86a9a' : '#f2d45c';
+        c.fillRect(px + 1, winY + winH, 2, 2);
+      }
+    }
+    // 门两侧壁灯
+    for (const side of [-1, 1]) {
+      const lx = doorX + (side < 0 ? -12 : doorW + 4);
+      c.fillStyle = '#3a2a1c';
+      c.fillRect(lx + 3, doorY + 4, 2, 7);
+      c.fillStyle = '#c9563f';
+      c.fillRect(lx, doorY + 11, 9, 11);
+      c.fillStyle = '#f0c66a';
+      c.fillRect(lx + 2, doorY + 14, 5, 5);
+    }
+  }
+
+  // ── 功能标志（只加细节，不改画法）──
+  if (b.ch === 'M') {
+    // 风车：正面装四叶风轮
+    const cx = x + Math.round(w / 2), cy = roofTop + Math.round((roofBot - roofTop) * 0.5);
+    const bladeLen = Math.round(Math.min(w, h) * 0.26);
+    c.fillStyle = '#d8c9a8';
+    c.fillRect(cx - 2, cy - bladeLen, 4, bladeLen * 2);
+    c.fillRect(cx - bladeLen, cy - 2, bladeLen * 2, 4);
+    c.fillStyle = OUT;
+    c.fillRect(cx - bladeLen, cy - 2, bladeLen * 2, 1);
+    c.fillRect(cx - 2, cy - bladeLen, 1, bladeLen * 2);
+    c.fillStyle = '#8a6a3a';
+    c.fillRect(cx - 4, cy - 4, 9, 9);
+  } else if (b.ch === 'B' || b.ch === 'C') {
+    // 畜舍/鸡舍：门上方通风口 + 门侧草料
+    c.fillStyle = OUT;
+    c.fillRect(doorX + Math.round(doorW / 2) - 4, doorY - 11, 9, 8);
+    c.fillStyle = '#3a2a1c';
+    c.fillRect(doorX + Math.round(doorW / 2) - 3, doorY - 10, 7, 6);
+    c.fillStyle = '#c8a848';
+    c.fillRect(doorX - 14, wallBot - 7, 9, 5);
+    c.fillRect(doorX + doorW + 5, wallBot - 7, 9, 5);
+  } else if (b.ch === 'P') {
+    // 加工棚：立面开一扇工作窗
+    const pw = Math.round((w - sideW * 2) * 0.34);
+    c.fillStyle = OUT;
+    c.fillRect(x + sideW + 6, winY - 1, pw + 2, winH + 3);
+    c.fillStyle = '#cfe0e8';
+    c.fillRect(x + sideW + 7, winY, pw, winH + 1);
+    c.fillStyle = 'rgba(0,0,0,.12)';
+    c.fillRect(x + sideW + 7, winY + Math.round(winH * 0.5), pw, 1);
+  }
+}
+
+/**
  * 按 ASCII 地图的建筑矩形画一栋房子。
- * 复用重构前的精细绘制（青瓦坡顶 + 瓦当 + 墙裙 + 木格窗 + 内凹门）：
- * - 镇子建筑走 drawPeriodBuilding（按字母映射到 store/tavern/smith/clinic/school/house 形制）
- * - 农场建筑走同一套形制，只是配色偏农舍（红瓦）
+ * 农场/镇子共用 drawBuilding，只用配色区分——符合设计稿"同类共用一套画法"。
  */
 function drawMapBuilding(c: Ctx, b: { ch: string; x: number; y: number; w: number; h: number }): void {
-  // 字母 → 形制
-  const KIND_OF: Record<string, string> = {
-    G: 'store', I: 'tavern', F: 'smith', K: 'clinic', E: 'school',
-    R: 'house', V: 'house', X: 'house',
-    H: 'house', B: 'house', C: 'house', M: 'house', P: 'house', S: 'house'
-  };
-  const kind = KIND_OF[b.ch] ?? 'house';
-  // 农场棚舍用红瓦，镇上用形制自带瓦色
-  const farmShed = b.ch === 'B' || b.ch === 'C' || b.ch === 'P';
-  const style = TOWN_BUILD_STYLE[kind] ?? TOWN_BUILD_STYLE.house;
-  const roof = farmShed ? '#9c5a3c' : style.roof;
-  const ridge = farmShed ? '#6e3c28' : style.ridge;
-  const fake: TownBuilding = {
-    x: b.x, y: b.y, w: b.w, h: b.h,
-    kind: kind as TownBuildingKind,
-    roof
-  };
-  void ridge;
-  drawPeriodBuilding(c, fake, b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE);
+  const scene = getScene();
+  const pal = (scene === 'farm' ? FARM_PALETTES : TOWN_PALETTES)[b.ch]
+    ?? TOWN_PALETTES.R;
+  const door = mapDoors(scene).find(
+    (d) => d.x >= b.x && d.x < b.x + b.w && d.y >= b.y && d.y < b.y + b.h
+  );
+  const doorOffset = door ? { tx: door.x - b.x, ty: door.y - b.y } : null;
+  drawBuilding(c, b, pal, doorOffset);
 }
 
 // B3：旧建筑绘制函数保留供回滚，ASCII 场景不再调用；用 void 引用避免 noUnusedLocals

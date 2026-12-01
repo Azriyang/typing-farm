@@ -3,7 +3,7 @@
    ============================================================ */
 
 import { CROPS } from './config';
-import { mapBuildings } from './maps';
+import { mapBuildings, charAt } from './maps';
 import {
   TILE, VIEW_W, VIEW_H, T, tileAt, OBJECTS, GREENHOUSE_SLOTS,
   plotTileOf, facingTile, BUILDINGS, PENS, TOWN_BUILDINGS,
@@ -155,79 +155,31 @@ function drawBaseTerrain(c: Ctx) {
 }
 
 /**
- * 按 ASCII 地图的建筑矩形画一栋像素风房子。
- * 硬边整数坐标、1px 暖褐轮廓、base/hi/lo 三档、瓦顶 + 墙 + 窗 + 台基。
- * 不调用 c.scale()，1px 仍是 1px。
+ * 按 ASCII 地图的建筑矩形画一栋房子。
+ * 复用重构前的精细绘制（青瓦坡顶 + 瓦当 + 墙裙 + 木格窗 + 内凹门）：
+ * - 镇子建筑走 drawPeriodBuilding（按字母映射到 store/tavern/smith/clinic/school/house 形制）
+ * - 农场建筑走同一套形制，只是配色偏农舍（红瓦）
  */
 function drawMapBuilding(c: Ctx, b: { ch: string; x: number; y: number; w: number; h: number }): void {
-  const x = b.x * TILE, y = b.y * TILE;
-  const w = b.w * TILE, h = b.h * TILE;
-  const OUT = '#42301f';
-  const roofBase = b.ch === 'B' || b.ch === 'C' ? '#9c5a3c' : '#6b7480'; // 农舍红瓦 / 镇上青瓦
-  const roofHi = b.ch === 'B' || b.ch === 'C' ? '#c47a52' : '#939ca6';
-  const roofLo = b.ch === 'B' || b.ch === 'C' ? '#6e3c28' : '#424a54';
-  const wallBase = '#e2d6bb', wallLo = '#bfae8c';
-
-  // 投影
-  c.fillStyle = 'rgba(48,36,24,.22)';
-  c.fillRect(x + 4, y + h - 5, w - 8, 5);
-
-  // 轮廓：外扩 1px 的整块硬边（一遍画，不分部件描边）
-  c.fillStyle = OUT;
-  c.fillRect(x - 1, y + 8, w + 2, h - 6);
-  c.fillRect(x + 4, y + 3, w - 8, h - 1);
-
-  // 石砌台基
-  c.fillStyle = '#8d8272';
-  c.fillRect(x + 2, y + h - 14, w - 4, 12);
-  c.fillStyle = '#a89c86';
-  c.fillRect(x + 2, y + h - 14, w - 4, 2);
-  c.fillStyle = OUT;
-  for (let sx = x + 10; sx < x + w - 4; sx += 18) c.fillRect(sx, y + h - 12, 1, 8);
-
-  // 墙体
-  c.fillStyle = wallBase;
-  c.fillRect(x + 3, y + Math.round(h * 0.5), w - 6, Math.round(h * 0.5) - 12);
-  c.fillStyle = wallLo;
-  c.fillRect(x + 3, y + h - 18, w - 6, 4);
-  // 墙脚斑驳纹理（确定性 hash，不用 Math.random）
-  for (let i = 0; i < Math.floor(w / 20); i++) {
-    const px = x + 6 + ((i * 37) % (w - 12));
-    c.fillStyle = i % 2 ? '#d3c4a4' : '#eee3cb';
-    c.fillRect(px, y + Math.round(h * 0.62), 6, 3);
-  }
-
-  // 瓦顶：梯形（收窄 + 切角，各层宽度不等），三档明暗
-  const roofTop = y + 4;
-  const roofBot = y + Math.round(h * 0.52);
-  const inset = Math.max(4, Math.floor(TILE * 0.18));
-  for (let ry = roofTop; ry < roofBot; ry += 4) {
-    const t = (ry - roofTop) / Math.max(1, roofBot - roofTop);
-    const shrink = Math.floor(inset * (1 - t));
-    c.fillStyle = ry % 8 === 0 ? roofLo : roofBase;
-    c.fillRect(x + shrink, ry, w - shrink * 2, 4);
-    c.fillStyle = roofHi;
-    c.fillRect(x + shrink, ry, w - shrink * 2, 1);
-  }
-  // 屋脊（两端起翘）
-  c.fillStyle = roofLo;
-  c.fillRect(x + inset - 2, roofTop - 2, w - inset * 2 + 4, 3);
-  c.fillRect(x + inset - 4, roofTop - 4, 4, 2);
-  c.fillRect(x + w - inset, roofTop - 4, 4, 2);
-
-  // 窗（木格 + 暖光），每栋至少一扇，按宽度分布
-  const wy = y + Math.round(h * 0.66);
-  const winCount = Math.max(1, Math.floor(w / (TILE * 2)));
-  for (let i = 0; i < winCount; i++) {
-    const wx = x + Math.round((i + 1) * w / (winCount + 1)) - 8;
-    c.fillStyle = OUT;
-    c.fillRect(wx - 1, wy - 1, 18, 16);
-    c.fillStyle = '#f0c66a';
-    c.fillRect(wx, wy, 16, 14);
-    c.fillStyle = '#8a5a30';
-    c.fillRect(wx + 7, wy, 2, 14);
-    c.fillRect(wx, wy + 6, 16, 2);
-  }
+  // 字母 → 形制
+  const KIND_OF: Record<string, string> = {
+    G: 'store', I: 'tavern', F: 'smith', K: 'clinic', E: 'school',
+    R: 'house', V: 'house', X: 'house',
+    H: 'house', B: 'house', C: 'house', M: 'house', P: 'house', S: 'house'
+  };
+  const kind = KIND_OF[b.ch] ?? 'house';
+  // 农场棚舍用红瓦，镇上用形制自带瓦色
+  const farmShed = b.ch === 'B' || b.ch === 'C' || b.ch === 'P';
+  const style = TOWN_BUILD_STYLE[kind] ?? TOWN_BUILD_STYLE.house;
+  const roof = farmShed ? '#9c5a3c' : style.roof;
+  const ridge = farmShed ? '#6e3c28' : style.ridge;
+  const fake: TownBuilding = {
+    x: b.x, y: b.y, w: b.w, h: b.h,
+    kind: kind as TownBuildingKind,
+    roof
+  };
+  void ridge;
+  drawPeriodBuilding(c, fake, b.x * TILE, b.y * TILE, b.w * TILE, b.h * TILE);
 }
 
 // B3：旧建筑绘制函数保留供回滚，ASCII 场景不再调用；用 void 引用避免 noUnusedLocals
@@ -444,9 +396,21 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       break;
     }
     case T.HEDGE: {
-      // 边界灌木带：铺满整格，不留缝
+      // 先按原始地图字符分辨道具：路灯/信箱/出货箱/井/水槽/花坛
+      const ch = charAt(getScene(), tx, ty);
       c.fillStyle = pal.grass;
       c.fillRect(x, y, TILE, TILE);
+      if (ch === 'l') { drawLamp(c, x, y); break; }
+      if (ch === 'm') { drawMailbox(c, x, y); break; }
+      if (ch === 'o') { drawShippingBin(c, x, y); break; }
+      if (ch === 'W' && getScene() === 'farm') { drawWellTile(c, x, y); break; }
+      if (ch === 'w') { drawWaterTrough(c, x, y); break; }
+      if (ch === 'g') { drawFlowerBed(c, x, y, tx, ty); break; }
+      if (ch === 'n') { drawNoticeBoard(c, x, y); break; }
+      if (ch === 'h') { drawHayRack(c, x, y); break; }
+      // `+` 是木栅栏（畜栏/围栏），不能画成灌木丛——这正是"草乱摆"的主因
+      if (ch === '+') { drawFence(c, x, y, tx, ty); break; }
+      // 其余（边界灌木带）走灌木
       drawHedge(c, x, y, tx * 131 + ty * 17);
       break;
     }
@@ -1151,6 +1115,264 @@ function drawHedge(c: Ctx, x: number, y: number, seed: number) {
  *   顶层一团（高度按哈希起伏）→ 天际线不是一条直线
  * 最后在底部压一条暗带，把地面封死，视觉上"钻不过去"。
  */
+/* ---------------- 地图装饰道具（像素风，硬边，不缩放） ---------------- */
+
+/** 木栅栏：立柱 + 横梁，按四邻是否也是栅栏决定连接方向，能连成围栏 */
+function drawFence(c: Ctx, x: number, y: number, tx: number, ty: number): void {
+  const OUT = '#42301f';
+  const scene = getScene();
+  const isFence = (dx: number, dy: number) => charAt(scene, tx + dx, ty + dy) === '+';
+  const L = isFence(-1, 0), R = isFence(1, 0), U = isFence(0, -1), D = isFence(0, 1);
+  const cx = Math.round(x + TILE / 2);
+  const cy = Math.round(y + TILE / 2);
+
+  // 影子
+  c.fillStyle = 'rgba(48,36,24,.16)';
+  c.fillRect(x + 3, y + TILE - 5, TILE - 6, 3);
+
+  // ── 横向连接：两道横梁（上下各一），从本格边到另一边 ──
+  if (L || R) {
+    const bx0 = L ? x : cx - 3;
+    const bx1 = R ? x + TILE : cx + 3;
+    for (const by of [y + 12, y + 26]) {
+      c.fillStyle = OUT;
+      c.fillRect(bx0, by - 1, bx1 - bx0, 6);
+      c.fillStyle = '#8a5a30';
+      c.fillRect(bx0, by, bx1 - bx0, 4);
+      c.fillStyle = '#a9743f';
+      c.fillRect(bx0, by, bx1 - bx0, 1);
+    }
+  }
+
+  // ── 纵向连接：中间一道竖梁（栅栏是"一柱一梁"的竖排观感）──
+  if (U || D) {
+    const by0 = U ? y : cy - 3;
+    const by1 = D ? y + TILE : cy + 3;
+    c.fillStyle = OUT;
+    c.fillRect(cx - 4, by0, 8, by1 - by0);
+    c.fillStyle = '#8a5a30';
+    c.fillRect(cx - 3, by0, 6, by1 - by0);
+    c.fillStyle = '#a9743f';
+    c.fillRect(cx - 3, by0, 2, by1 - by0);
+  }
+
+  // ── 立柱（压在所有横梁之上，形成"木桩串起横梁"的正确观感）──
+  c.fillStyle = OUT;
+  c.fillRect(cx - 5, y + 5, 11, TILE - 8);
+  c.fillStyle = '#8a5a30';
+  c.fillRect(cx - 4, y + 6, 9, TILE - 10);
+  c.fillStyle = '#b07a44';
+  c.fillRect(cx - 4, y + 6, 2, TILE - 10);
+  // 柱顶斜切（封头）
+  c.fillStyle = OUT;
+  c.fillRect(cx - 5, y + 4, 11, 3);
+  c.fillStyle = '#c9955a';
+  c.fillRect(cx - 4, y + 4, 9, 1);
+  // 钉眼
+  c.fillStyle = OUT;
+  c.fillRect(cx - 1, y + 13, 1, 1);
+  c.fillRect(cx - 1, y + 27, 1, 1);
+}
+
+/** 路灯：石座 + 木杆 + 灯罩 + 暖光 */
+function drawLamp(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  const cx = x + TILE / 2;
+  // 影子
+  c.fillStyle = 'rgba(48,36,24,.20)';
+  c.fillRect(cx - 7, y + TILE - 5, 14, 4);
+  // 石座
+  c.fillStyle = OUT;
+  c.fillRect(cx - 5, y + TILE - 11, 10, 8);
+  c.fillStyle = '#9a9488';
+  c.fillRect(cx - 4, y + TILE - 10, 8, 6);
+  c.fillStyle = '#b5afa2';
+  c.fillRect(cx - 4, y + TILE - 10, 8, 1);
+  // 木杆
+  c.fillStyle = OUT;
+  c.fillRect(cx - 2, y + 10, 4, TILE - 20);
+  c.fillStyle = '#7a5334';
+  c.fillRect(cx - 1, y + 11, 2, TILE - 22);
+  // 灯罩
+  c.fillStyle = OUT;
+  c.fillRect(cx - 7, y + 3, 14, 11);
+  c.fillStyle = '#3a2a1c';
+  c.fillRect(cx - 6, y + 4, 12, 9);
+  // 灯芯（暖光）
+  c.fillStyle = '#f0c66a';
+  c.fillRect(cx - 4, y + 6, 8, 5);
+  c.fillStyle = '#fff2c0';
+  c.fillRect(cx - 2, y + 7, 4, 3);
+}
+
+/** 信箱：木柱 + 箱体 + 红标志 */
+function drawMailbox(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  const cx = x + TILE / 2;
+  c.fillStyle = 'rgba(48,36,24,.18)';
+  c.fillRect(cx - 5, y + TILE - 5, 10, 3);
+  // 立柱
+  c.fillStyle = OUT;
+  c.fillRect(cx - 2, y + TILE - 22, 4, 20);
+  c.fillStyle = '#8a5a30';
+  c.fillRect(cx - 1, y + TILE - 21, 2, 18);
+  // 箱体
+  c.fillStyle = OUT;
+  c.fillRect(cx - 9, y + 12, 18, 13);
+  c.fillStyle = '#4a7ab8';
+  c.fillRect(cx - 8, y + 13, 16, 11);
+  c.fillStyle = '#6a9ad8';
+  c.fillRect(cx - 8, y + 13, 16, 2);
+  // 投信口
+  c.fillStyle = OUT;
+  c.fillRect(cx - 5, y + 17, 10, 2);
+  // 小红旗
+  c.fillStyle = '#c94a3a';
+  c.fillRect(cx + 8, y + 9, 2, 7);
+  c.fillRect(cx + 10, y + 9, 5, 4);
+}
+
+/** 出货箱：木箱 + 铜边 + 投入口 */
+function drawShippingBin(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  c.fillStyle = 'rgba(48,36,24,.22)';
+  c.fillRect(x + 3, y + TILE - 6, TILE - 6, 5);
+  // 箱体
+  c.fillStyle = OUT;
+  c.fillRect(x + 3, y + 9, TILE - 6, TILE - 13);
+  c.fillStyle = '#a9743f';
+  c.fillRect(x + 4, y + 10, TILE - 8, TILE - 15);
+  // 顶面
+  c.fillStyle = '#c9955a';
+  c.fillRect(x + 4, y + 10, TILE - 8, 7);
+  // 木板缝
+  c.fillStyle = '#8b5c30';
+  c.fillRect(x + 4, y + 20, TILE - 8, 2);
+  c.fillRect(x + 4, y + 28, TILE - 8, 2);
+  // 投入口
+  c.fillStyle = OUT;
+  c.fillRect(x + 9, y + 12, TILE - 18, 4);
+  c.fillStyle = '#3a2a1c';
+  c.fillRect(x + 10, y + 13, TILE - 20, 2);
+  // 铜角
+  c.fillStyle = '#d8a84a';
+  c.fillRect(x + 4, y + 10, 3, 3);
+  c.fillRect(x + TILE - 7, y + 10, 3, 3);
+  c.fillRect(x + 4, y + TILE - 8, 3, 3);
+  c.fillRect(x + TILE - 7, y + TILE - 8, 3, 3);
+}
+
+/** 井：石砌井圈 + 水面 + 木架 */
+function drawWellTile(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  const cx = x + TILE / 2;
+  c.fillStyle = 'rgba(48,36,24,.20)';
+  c.fillRect(cx - 14, y + TILE - 6, 28, 5);
+  // 井圈
+  c.fillStyle = OUT;
+  c.fillRect(cx - 13, y + 10, 26, TILE - 14);
+  c.fillStyle = '#9a9488';
+  c.fillRect(cx - 12, y + 11, 24, TILE - 16);
+  // 石块横缝
+  c.fillStyle = '#7a7468';
+  c.fillRect(cx - 12, y + 17, 24, 1);
+  c.fillRect(cx - 12, y + 24, 24, 1);
+  c.fillRect(cx - 12, y + 30, 24, 1);
+  // 井口（深色 + 水面微光）
+  c.fillStyle = '#1a1614';
+  c.fillRect(cx - 8, y + 13, 16, 9);
+  c.fillStyle = '#4a93b8';
+  c.fillRect(cx - 6, y + 16, 12, 4);
+  c.fillStyle = '#78b8d8';
+  c.fillRect(cx - 4, y + 17, 5, 1);
+  // 木架
+  c.fillStyle = OUT;
+  c.fillRect(cx - 11, y + 2, 2, 10);
+  c.fillRect(cx + 9, y + 2, 2, 10);
+  c.fillRect(cx - 12, y + 1, 24, 2);
+  c.fillStyle = '#7a5334';
+  c.fillRect(cx - 11, y + 2, 1, 8);
+  c.fillRect(cx + 9, y + 2, 1, 8);
+}
+
+/** 水槽：石沿 + 水面 */
+function drawWaterTrough(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  c.fillStyle = 'rgba(48,36,24,.20)';
+  c.fillRect(x + 2, y + TILE - 5, TILE - 4, 4);
+  c.fillStyle = OUT;
+  c.fillRect(x + 2, y + 14, TILE - 4, 18);
+  c.fillStyle = '#9a9488';
+  c.fillRect(x + 3, y + 15, TILE - 6, 16);
+  c.fillStyle = '#4a93b8';
+  c.fillRect(x + 5, y + 18, TILE - 10, 10);
+  c.fillStyle = '#78b8d8';
+  c.fillRect(x + 7, y + 20, 8, 2);
+}
+
+/** 花坛：木框 + 花 */
+function drawFlowerBed(c: Ctx, x: number, y: number, tx: number, ty: number): void {
+  const OUT = '#42301f';
+  c.fillStyle = OUT;
+  c.fillRect(x + 2, y + 10, TILE - 4, TILE - 12);
+  c.fillStyle = '#7a5334';
+  c.fillRect(x + 3, y + 11, TILE - 6, TILE - 14);
+  c.fillStyle = '#5a3c22';
+  c.fillRect(x + 5, y + 14, TILE - 10, TILE - 18);
+  const cols = ['#f2d45c', '#e86a9a', '#fffdf7', '#e8933a'];
+  for (let i = 0; i < 5; i++) {
+    const px = x + 7 + Math.floor(hash(tx * 13 + i, ty * 7) * (TILE - 16));
+    const py = y + 17 + Math.floor(hash(tx + i * 3, ty * 11 + i) * (TILE - 24));
+    c.fillStyle = cols[Math.floor(hash(i, tx + ty) * cols.length)];
+    c.fillRect(px, py, 3, 3);
+    c.fillStyle = '#5a9a48';
+    c.fillRect(px + 1, py + 3, 1, 3);
+  }
+}
+
+/** 公告板：木柱 + 板面 + 纸条 */
+function drawNoticeBoard(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  const cx = x + TILE / 2;
+  c.fillStyle = 'rgba(48,36,24,.18)';
+  c.fillRect(cx - 10, y + TILE - 5, 20, 4);
+  c.fillStyle = OUT;
+  c.fillRect(cx - 9, y + 12, 2, TILE - 16);
+  c.fillRect(cx + 7, y + 12, 2, TILE - 16);
+  c.fillRect(cx - 13, y + 6, 26, 22);
+  c.fillStyle = '#8a5a30';
+  c.fillRect(cx - 12, y + 7, 24, 20);
+  c.fillStyle = '#d8c49a';
+  c.fillRect(cx - 10, y + 9, 20, 16);
+  c.fillStyle = '#fffdf7';
+  c.fillRect(cx - 8, y + 11, 7, 5);
+  c.fillRect(cx + 1, y + 12, 7, 6);
+  c.fillRect(cx - 6, y + 18, 8, 4);
+  c.fillStyle = '#7a5334';
+  c.fillRect(cx - 10, y + 9, 20, 1);
+}
+
+/** 草料架：木框 + 干草 */
+function drawHayRack(c: Ctx, x: number, y: number): void {
+  const OUT = '#42301f';
+  c.fillStyle = 'rgba(48,36,24,.18)';
+  c.fillRect(x + 3, y + TILE - 5, TILE - 6, 4);
+  c.fillStyle = OUT;
+  c.fillRect(x + 3, y + 10, TILE - 6, TILE - 14);
+  c.fillStyle = '#8a6a3a';
+  c.fillRect(x + 4, y + 11, TILE - 8, TILE - 16);
+  // 干草
+  c.fillStyle = '#e0c070';
+  for (let i = 0; i < 12; i++) {
+    const px = x + 6 + Math.floor(hash(i * 7, 3) * (TILE - 14));
+    const py = y + 14 + Math.floor(hash(3, i * 5) * (TILE - 24));
+    c.fillRect(px, py, 5, 2);
+  }
+  c.fillStyle = OUT;
+  c.fillRect(x + 4, y + 20, TILE - 8, 1);
+  c.fillRect(x + 4, y + 27, TILE - 8, 1);
+}
+
 function drawThicket(c: Ctx, cx: number, baseY: number, seed: number, scale: number) {
   const R = 23 * scale;
   const draw = (x: number, yOff: number, r: number, s: number) => {
@@ -1634,63 +1856,83 @@ function mixHex(a: string, b: string, t: number): string {
  * 一片瓦顶。
  * ridgeAtBottom = true 表示屋脊在下、檐口在上（北向门、看见的是北面）。
  */
+/**
+ * 瓦顶（2.5D 坡顶）：屋脊在上且比檐口窄，两侧向外斜出成梯形。
+ * top=脊线，bottom=檐口。ridgeAtBottom 用于倒置的视角（暂未用）。
+ */
 function drawTileRoof(
   c: Ctx, roofL: number, roofR: number, top: number, bottom: number,
   ridgeAtBottom: boolean, tile: string, ridge: string
 ) {
   const hgt = bottom - top;
-  if (hgt <= 4) return;
+  const fullW = roofR - roofL;
+  if (hgt <= 6 || fullW <= 8) return;
 
-  // 瓦面
-  c.fillStyle = tile;
-  c.fillRect(roofL, top, roofR - roofL, hgt);
+  // 屋脊比檐口窄：每侧内收 slopeInset，形成坡面
+  const slopeInset = Math.min(Math.round(fullW * 0.14), Math.round(hgt * 0.85));
+  const ridgeL = roofL + slopeInset;
+  const ridgeR = roofR - slopeInset;
 
-  // 瓦垄（竖向筒瓦）：每条左亮右暗，间距 7px
-  for (let xx = roofL + 2; xx < roofR - 2; xx += 7) {
-    c.fillStyle = 'rgba(255,255,255,.09)';
-    c.fillRect(xx, top + 2, 2, hgt - 4);
-    c.fillStyle = 'rgba(0,0,0,.12)';
-    c.fillRect(xx + 4, top + 2, 2, hgt - 4);
+  // 逐行画梯形瓦面（每行左右边界随深度线性外扩）
+  // 用小步长（3px/级）让坡边台阶细密，接近斜线而不糊
+  const STEP = 3;
+  const steps = Math.max(3, Math.ceil(hgt / STEP));
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps;
+    const inset = Math.round(slopeInset * (1 - t0));
+    const y0 = Math.round(top + hgt * t0);
+    const y1 = Math.round(top + hgt * ((i + 1) / steps));
+    const rowH = Math.max(1, y1 - y0);
+    // 瓦片底色：越往下越暗一点，模拟背光
+    c.fillStyle = i % 2 === 0 ? tile : shift(tile, -5);
+    c.fillRect(roofL + inset, y0, fullW - inset * 2, rowH);
+    // 每行底部的浅横楞
+    if (rowH >= 2) {
+      c.fillStyle = `rgba(0,0,0,${0.04 + t0 * 0.08})`;
+      c.fillRect(roofL + inset, y1 - 1, fullW - inset * 2, 1);
+    }
   }
 
-  // 横向瓦楞：越靠檐越深
-  for (let i = 1; i < 7; i++) {
-    const ly = top + (hgt * i) / 7;
-    c.fillStyle = `rgba(0,0,0,${0.04 + i * 0.013})`;
-    c.fillRect(roofL + 2, Math.round(ly), roofR - roofL - 4, 1);
-  }
-
-  // 檐口：瓦当半圆 + 檐板
-  const eaveEdge = ridgeAtBottom ? top : bottom;
-  const dir = ridgeAtBottom ? 1 : -1;
-  c.fillStyle = shift(tile, -52);
-  c.fillRect(roofL, ridgeAtBottom ? top : bottom - 4, roofR - roofL, 4);
-  for (let xx = roofL + 3; xx < roofR - 4; xx += 7) {
-    const cy = eaveEdge + dir * 3.4;
-    c.fillStyle = shift(tile, -30);
-    c.beginPath(); c.arc(xx + 3, cy, 3.3, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.16)';
-    c.beginPath(); c.arc(xx + 3, cy - dir, 1.5, 0, Math.PI * 2); c.fill();
-  }
-
-  // 正脊
-  const ridgeY = ridgeAtBottom ? bottom - 5 : top - 5;
-  c.fillStyle = ridge;
-  c.fillRect(roofL - 3, ridgeY, roofR - roofL + 6, 10);
-  c.fillStyle = shift(ridge, 30);
-  c.fillRect(roofL - 3, ridgeY, roofR - roofL + 6, 2);
-
-  // 脊端起翘（鸱吻的简化）
-  const tip = ridgeAtBottom ? 1 : -1;
-  for (const ex of [roofL - 2, roofR + 2]) {
-    const out = ex < roofL ? -7 : 7;
-    c.fillStyle = ridge;
+  // 竖向瓦垄（筒瓦）：从脊到檐向外张开
+  for (let k = 1; k < Math.floor(fullW / 8); k++) {
+    const u = k / Math.floor(fullW / 8);
+    const xTop = Math.round(ridgeL + (ridgeR - ridgeL) * u);
+    const xBot = Math.round(roofL + fullW * u);
+    c.strokeStyle = 'rgba(0,0,0,.13)';
+    c.lineWidth = 1;
     c.beginPath();
-    c.moveTo(ex, ridgeY + (tip > 0 ? 10 : 0));
-    c.lineTo(ex + out, ridgeY + (tip > 0 ? 15 : -5));
-    c.lineTo(ex, ridgeY + (tip > 0 ? 1 : 9));
-    c.closePath(); c.fill();
+    c.moveTo(xTop + 0.5, top);
+    c.lineTo(xBot + 0.5, bottom);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.07)';
+    c.beginPath();
+    c.moveTo(xTop + 1.5, top);
+    c.lineTo(xBot + 1.5, bottom);
+    c.stroke();
   }
+
+  // 檐口：向外挑出的檐板 + 滴水瓦当
+  const eaveY = ridgeAtBottom ? top : bottom - 5;
+  c.fillStyle = shift(tile, -46);
+  c.fillRect(roofL - 2, eaveY, fullW + 4, 5);
+  c.fillStyle = 'rgba(255,255,255,.10)';
+  c.fillRect(roofL - 2, eaveY, fullW + 4, 1);
+  // 瓦当半圆（沿檐口一排）
+  for (let xx = roofL; xx < roofR - 5; xx += 9) {
+    c.fillStyle = shift(tile, -22);
+    c.beginPath(); c.arc(xx + 4, eaveY + 5, 3.2, 0, Math.PI); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.14)';
+    c.beginPath(); c.arc(xx + 3, eaveY + 5, 1.4, 0, Math.PI); c.fill();
+  }
+
+  // 正脊：压在脊线上，两端出挑
+  const ridgeY = ridgeAtBottom ? bottom - 8 : top - 6;
+  c.fillStyle = ridge;
+  c.fillRect(ridgeL - 5, ridgeY, ridgeR - ridgeL + 10, 9);
+  c.fillStyle = shift(ridge, 34);
+  c.fillRect(ridgeL - 5, ridgeY, ridgeR - ridgeL + 10, 2);
+  c.fillStyle = shift(ridge, -20);
+  c.fillRect(ridgeL - 5, ridgeY + 7, ridgeR - ridgeL + 10, 2);
 }
 
 /** 木格窗：内凹窗洞 + 暖光 + 木棂 + 窗楣窗台 */
@@ -1833,11 +2075,13 @@ function drawPeriodBuilding(c: Ctx, b: TownBuilding, x: number, y: number, w: nu
   c.fillStyle = 'rgba(48,36,24,.20)';
   c.beginPath(); c.ellipse(x + w / 2, y + h - 3, w * 0.55, 11, 0, 0, Math.PI * 2); c.fill();
 
-  // 版面：墙区与瓦顶区
+  // 版面：墙区与瓦顶区（大房子降低屋顶占比，避免头重脚轻）
   const sideW = 8;
   const wallL = x + sideW;
   const wallR = x + w - sideW;
-  const wallTop = y + Math.round(h * 0.52);
+  const big = w >= TILE * 6;
+  const roofRatio = big ? 0.36 : 0.52;
+  const wallTop = y + Math.round(h * roofRatio);
   const wallBottom = y + h - 16;
   const wallH = Math.max(16, wallBottom - wallTop);
 
@@ -1888,6 +2132,15 @@ function drawPeriodBuilding(c: Ctx, b: TownBuilding, x: number, y: number, w: nu
   for (let xx = x + 13; xx < x + w - 6; xx += 17) c.fillRect(Math.round(xx), plinthY + 1, 1, 9);
   c.fillRect(x + 2, plinthY + 9, w - 4, 1);
 
+  // 大房子加一道腰线（把空墙面分层，不至于一大片空白）
+  if (big) {
+    const bandY = plinthY - 8;
+    c.fillStyle = 'rgba(122,104,80,.22)';
+    c.fillRect(wallL, bandY, wallR - wallL, 3);
+    c.fillStyle = 'rgba(255,250,235,.12)';
+    c.fillRect(wallL, bandY + 3, wallR - wallL, 1);
+  }
+
   // 墙角隅石（白灰墙上压深色条，做出"转角是石头砌的"）
   c.fillStyle = 'rgba(90,78,62,.30)';
   c.fillRect(wallL, wallTop, 4, wallH + 12);
@@ -1896,39 +2149,99 @@ function drawPeriodBuilding(c: Ctx, b: TownBuilding, x: number, y: number, w: nu
   c.fillRect(wallL, wallTop, 1, wallH + 12);
   c.fillRect(wallR - 1, wallTop, 1, wallH + 12);
 
-  // ── 瓦顶（统一：屋脊在上，檐口压在墙顶）──
+  // ── 瓦顶（坡顶：脊窄檐宽）── 顶部留 8px 给正脊
   const roofL = x - 7;
   const roofR = x + w + 7;
-  drawTileRoof(c, roofL, roofR, y + 4, wallTop, false, tile, ridge);
+  drawTileRoof(c, roofL, roofR, y + 10, wallTop, false, tile, ridge);
   c.fillStyle = 'rgba(40,30,20,.30)';
   c.fillRect(roofL + 3, wallTop, roofR - roofL - 6, 7);
+
+  // ── 大房子的砖砌烟囱（从坡面穿出，顶部高出正脊）──
+  if (big) {
+    const chX = x + Math.round(w * 0.74);
+    const chW = 16;
+    const chTop = y + 1;               // 收在建筑格内，不越界到上一格
+    const chBot = y + Math.round((wallTop - y) * 0.45);  // 落到坡面中部
+    c.fillStyle = '#5a3f32';
+    c.fillRect(chX - 1, chTop - 1, chW + 2, chBot - chTop + 2);
+    c.fillStyle = '#7d5a48';
+    c.fillRect(chX, chTop, chW, chBot - chTop);
+    c.fillStyle = '#9a7260';
+    c.fillRect(chX, chTop, chW, 3);
+    c.fillStyle = 'rgba(0,0,0,.22)';
+    for (let yy = chTop + 10; yy < chBot - 2; yy += 8) c.fillRect(chX + 2, yy, chW - 4, 1);
+    // 烟囱口
+    c.fillStyle = '#3a2a22';
+    c.fillRect(chX + 3, chTop - 4, chW - 6, 5);
+    // 落在瓦面上的影子
+    c.fillStyle = 'rgba(30,22,16,.28)';
+    c.fillRect(chX + chW, chBot - 3, 6, 3);
+  }
+
+  // ── 正脊两端起翘（鸱吻）：从脊端起，向上外挑 ──
+  {
+    const capY = y + 10 - 6;   // 与 drawTileRoof 的正脊同高
+    const capL = roofL + Math.min(Math.round((roofR - roofL) * 0.14), 30);
+    const capR = roofR - Math.min(Math.round((roofR - roofL) * 0.14), 30);
+    c.fillStyle = shift(ridge, -14);
+    c.beginPath();
+    c.moveTo(capL, capY + 9); c.lineTo(capL - 10, capY - 9); c.lineTo(capL + 4, capY - 2);
+    c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(capR, capY + 9); c.lineTo(capR + 10, capY - 9); c.lineTo(capR - 4, capY - 2);
+    c.closePath(); c.fill();
+  }
 
   // ── 墙上元素统一排版：雨棚 → 招牌 → 窗 → 门，互不重叠 ──
   const hasSign = !!TOWN_SIGN[b.kind];
   const awningH = b.kind === 'store' ? 8 : 0;
   const topPad = 4 + awningH + (hasSign ? 22 : 0);
   const winY = wallTop + topPad + 2;
-  const doorDH = Math.min(34, Math.max(20, wallH - topPad - 10));
+  // 大房子（≥6 格宽）门要更高大，否则比例失调
+  const doorDH = big
+    ? Math.min(52, Math.max(30, wallH - topPad - 6))
+    : Math.min(34, Math.max(20, wallH - topPad - 10));
   const doorTop = wallTop + wallH - doorDH + 10;
-  const winH = Math.min(22, doorTop - winY - 6);
+  const winH = Math.min(big ? 28 : 22, doorTop - winY - 6);
 
-  // ── 窗 ──
+  // ── 窗 ── 大房子墙上空，排两排窗
   if (winH >= 12) {
     const cols = Math.max(2, Math.floor((w - 34) / 44));
-    const winW = 25;
+    const winW = big ? 30 : 25;
     const gap = (wallR - wallL - cols * winW) / (cols + 1);
-    for (let i = 0; i < cols; i++) {
-      const wx = Math.round(wallL + gap + i * (winW + gap));
-      // 门所在的位置留空
-      if (i === Math.floor(cols / 2)) continue;
-      drawPeriodWindow(c, wx, winY, winW, winH);
+    const rows = big && wallH >= 120 ? 2 : 1;
+    for (let r = 0; r < rows; r++) {
+      const ry = winY + r * (winH + 14);
+      for (let i = 0; i < cols; i++) {
+        const wx = Math.round(wallL + gap + i * (winW + gap));
+        // 门所在的列留空（仅下排中间）
+        if (r === rows - 1 && i === Math.floor(cols / 2)) continue;
+        if (ry + winH > doorTop - 4) continue;
+        drawPeriodWindow(c, wx, ry, winW, winH);
+      }
     }
   }
 
-  // ── 门：一律在正面（南侧）下方居中，玩家走到下方按空格进门 ──
-  const dw = 26;
+  // ── 门：正面下方居中 ──
+  const dw = big ? 40 : 26;
   const dx = Math.round(x + w / 2 - dw / 2);
   drawPeriodDoor(c, dx, Math.round(doorTop), dw, doorDH, 'down');
+
+  // ── 大房子的门两侧挂灯 / 门楣石牌 ──
+  if (big) {
+    for (const side of [-1, 1]) {
+      const lx = dx + (side < 0 ? -14 : dw + 10);
+      c.fillStyle = '#3a2a1c';
+      c.fillRect(lx + 4, doorTop + 4, 2, 8);
+      c.fillStyle = '#c9563f';
+      c.fillRect(lx, doorTop + 11, 10, 12);
+      c.fillStyle = '#f0c66a';
+      c.fillRect(lx + 2, doorTop + 14, 6, 6);
+      c.fillStyle = '#8a3a2e';
+      c.fillRect(lx - 1, doorTop + 11, 12, 2);
+      c.fillRect(lx - 1, doorTop + 21, 12, 2);
+    }
+  }
 
   // ── 招牌 ──
   const sign = TOWN_SIGN[b.kind];

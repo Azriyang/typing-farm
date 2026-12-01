@@ -20,8 +20,8 @@ test('B14：温室 24 个种植位，室内 25×15', () => {
 
 test('B14：农场温室外壳与门', () => {
   buildScene('farm');
-  eq(tileAt(FARM_DOORS.green.tx, FARM_DOORS.green.ty), T.DOOR, '温室门 (15,27) 可交互');
+  eq(tileAt(FARM_DOORS.green.tx, FARM_DOORS.green.ty), T.DOOR, '温室门 (14,19) 可交互');
   // 外壳格是 ROOF（阻挡），门前 (15,28) 可站
-  ok(isBlockedTile(13, 22), '温室墙阻挡');
-  ok(!isBlockedTile(15, 28), '温室门前可站');
+  ok(isBlockedTile(13, 17), '温室墙阻挡');
+  ok(!isBlockedTile(14, 20), '温室门前可站');
 });

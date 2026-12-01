@@ -481,7 +481,7 @@ export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'green' | 'mine', { 
   house: { tx: 19, ty: 7 },
   coop: { tx: 7, ty: 5 },
   barn: { tx: 31, ty: 5 },
-  green: { tx: 15, ty: 27 },
+  green: { tx: 14, ty: 19 },
   // 矿洞入口已迁到山林北口 (13,1)(14,1)，农场不设入口（R9/R10）
   mine: { tx: 13, ty: 1 }
 };

@@ -124,6 +124,17 @@ export function mapDoors(scene: string): Array<{ ch: string; x: number; y: numbe
   return out;
 }
 
+/** 装饰道具字符：路灯 / 信箱 / 出货箱 / 井 / 水槽 / 花坛 / 树桩 / 果树 */
+export const PROP_CHARS = new Set(['l', 'm', 'o', 'W', 'w', 'g', 's', 'A', 'n', 'h', 'F', 'G', 'R']);
+
+/** 某格上的原始字符（用于分辨同一种 TileId 下的不同道具） */
+export function charAt(scene: string, x: number, y: number): string {
+  const raw = SCENE_MAP_TEXT[scene];
+  if (!raw) return '';
+  const rows = raw.split(/\r?\n/).filter((r) => r.length > 0);
+  return rows[y]?.[x] ?? '';
+}
+
 /** 字符 → TileId（按场景）。未列出的字符默认 GRASS（可走） */
 export function charToTile(ch: string, scene: SceneId | string): TileId {
   // 通用地形（所有场景一致）

@@ -392,37 +392,275 @@ function drawBuilding(
     }
   }
 
-  // ── 功能标志（只加细节，不改画法）──
-  if (b.ch === 'M') {
-    // 风车：正面装四叶风轮
-    const cx = x + Math.round(w / 2), cy = roofTop + Math.round((roofBot - roofTop) * 0.5);
-    const bladeLen = Math.round(Math.min(w, h) * 0.26);
-    c.fillStyle = '#d8c9a8';
-    c.fillRect(cx - 2, cy - bladeLen, 4, bladeLen * 2);
-    c.fillRect(cx - bladeLen, cy - 2, bladeLen * 2, 4);
-    c.fillStyle = OUT;
-    c.fillRect(cx - bladeLen, cy - 2, bladeLen * 2, 1);
-    c.fillRect(cx - 2, cy - bladeLen, 1, bladeLen * 2);
-    c.fillStyle = '#8a6a3a';
-    c.fillRect(cx - 4, cy - 4, 9, 9);
-  } else if (b.ch === 'B' || b.ch === 'C') {
-    // 畜舍/鸡舍：门上方通风口 + 门侧草料
-    c.fillStyle = OUT;
-    c.fillRect(doorX + Math.round(doorW / 2) - 4, doorY - 11, 9, 8);
-    c.fillStyle = '#3a2a1c';
-    c.fillRect(doorX + Math.round(doorW / 2) - 3, doorY - 10, 7, 6);
-    c.fillStyle = '#c8a848';
-    c.fillRect(doorX - 14, wallBot - 7, 9, 5);
-    c.fillRect(doorX + doorW + 5, wallBot - 7, 9, 5);
-  } else if (b.ch === 'P') {
-    // 加工棚：立面开一扇工作窗
-    const pw = Math.round((w - sideW * 2) * 0.34);
-    c.fillStyle = OUT;
-    c.fillRect(x + sideW + 6, winY - 1, pw + 2, winH + 3);
-    c.fillStyle = '#cfe0e8';
-    c.fillRect(x + sideW + 7, winY, pw, winH + 1);
-    c.fillStyle = 'rgba(0,0,0,.12)';
-    c.fillRect(x + sideW + 7, winY + Math.round(winH * 0.5), pw, 1);
+  // ── 各建筑的功能化形制（每类建筑有自己的建筑语言，不只是换色）──
+  drawBuildingFeature(c, b, x, y, w, h, {
+    roofTop, roofBot, wallTop, wallBot, wallH, sideW, doorX, doorY, doorW,
+    winY, winH, OUT, pal
+  });
+}
+
+/** drawBuilding 所需的几何与配色上下文 */
+interface BldCtx {
+  roofTop: number; roofBot: number; wallTop: number; wallBot: number; wallH: number;
+  sideW: number; doorX: number; doorY: number; doorW: number;
+  winY: number; winH: number; OUT: string; pal: BuildingPalette;
+}
+
+/** 各建筑专属细节：按功能设计，不只是换配色 */
+function drawBuildingFeature(
+  c: Ctx,
+  b: { ch: string; x: number; y: number; w: number; h: number },
+  x: number, y: number, w: number, h: number,
+  g: BldCtx
+): void {
+  void h;
+  const { OUT } = g;
+  switch (b.ch) {
+    /* ---------- 农场 ---------- */
+    case 'H': {
+      // 住宅：烟囱 + 门侧壁灯
+      const chW = 14, chX = x + Math.round(w * 0.74), chTop = Math.max(y + 1, y - 12);
+      c.fillStyle = OUT;
+      c.fillRect(chX - 1, chTop - 1, chW + 2, g.roofTop - chTop + 8);
+      c.fillStyle = '#7d5a48';
+      c.fillRect(chX, chTop, chW, Math.max(2, g.roofTop - chTop + 7));
+      c.fillStyle = '#9a7260';
+      c.fillRect(chX, chTop, chW, 3);
+      c.fillStyle = 'rgba(0,0,0,.20)';
+      for (let yy = chTop + 9; yy < g.roofTop; yy += 7) c.fillRect(chX + 2, yy, chW - 4, 1);
+      c.fillStyle = '#3a2a22';
+      c.fillRect(chX + 3, chTop - 4, chW - 6, 5);
+      for (const side of [-1, 1]) {
+        const lx = g.doorX + (side < 0 ? -13 : g.doorW + 5);
+        c.fillStyle = '#3a2a1c';
+        c.fillRect(lx + 3, g.doorY + 5, 2, 7);
+        c.fillStyle = '#c9563f';
+        c.fillRect(lx, g.doorY + 12, 9, 11);
+        c.fillStyle = '#f0c66a';
+        c.fillRect(lx + 2, g.doorY + 15, 5, 5);
+      }
+      break;
+    }
+    case 'B': {
+      // 畜舍：深挑檐 + 草料堆 + 高窗通风
+      c.fillStyle = OUT;
+      c.fillRect(x - 4, g.wallTop - 10, w + 8, 6);
+      c.fillStyle = '#6b4a30';
+      c.fillRect(x - 3, g.wallTop - 9, w + 6, 4);
+      for (const side of [-1, 1]) {
+        const hx = side < 0 ? x + g.sideW + 6 : x + w - g.sideW - 26;
+        c.fillStyle = OUT;
+        c.fillRect(hx - 1, g.wallBot - 24, 22, 20);
+        c.fillStyle = '#c8a848';
+        c.fillRect(hx, g.wallBot - 23, 20, 18);
+        c.fillStyle = '#e0c070';
+        for (let i = 0; i < 6; i++) {
+          c.fillRect(hx + 2 + (i % 3) * 6, g.wallBot - 21 + Math.floor(i / 3) * 7, 5, 2);
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const wx = x + g.sideW + 20 + i * Math.round((w - g.sideW * 2 - 40) / 3);
+        if (wx + 16 > g.doorX - 6 && wx < g.doorX + g.doorW + 6) continue;
+        c.fillStyle = OUT;
+        c.fillRect(wx - 1, g.winY - 14, 18, 14);
+        c.fillStyle = '#3a2a1c';
+        c.fillRect(wx, g.winY - 13, 16, 12);
+      }
+      break;
+    }
+    case 'C': {
+      // 鸡舍：小鸡梯 + 巢箱窗口
+      const ladderX = Math.min(g.doorX + g.doorW + 10, x + w - 34);
+      c.fillStyle = OUT;
+      for (let i = 0; i < 9; i++) c.fillRect(ladderX + i * 3, g.wallBot - 26 + i * 3, 5, 3);
+      c.fillStyle = '#a9743f';
+      for (let i = 0; i < 8; i++) c.fillRect(ladderX + 1 + i * 3, g.wallBot - 25 + i * 3, 3, 2);
+      const nestX = x + g.sideW + 8;
+      c.fillStyle = OUT;
+      c.fillRect(nestX - 1, g.winY - 2, 42, 30);
+      c.fillStyle = '#3a2a1c';
+      c.fillRect(nestX, g.winY - 1, 40, 28);
+      c.fillStyle = '#5a3c22';
+      c.fillRect(nestX + 2, g.winY + 1, 17, 12);
+      c.fillRect(nestX + 21, g.winY + 1, 17, 12);
+      c.fillRect(nestX + 2, g.winY + 15, 17, 11);
+      c.fillRect(nestX + 21, g.winY + 15, 17, 11);
+      c.fillStyle = '#d8b868';
+      c.fillRect(nestX + 5, g.winY + 9, 11, 3);
+      c.fillRect(nestX + 24, g.winY + 9, 11, 3);
+      break;
+    }
+    case 'M': {
+      // 风车：大四叶风轮
+      const cx = x + Math.round(w / 2);
+      const cy = g.roofTop + Math.round((g.roofBot - g.roofTop) * 0.42);
+      const bladeLen = Math.round(Math.min(w, h) * 0.3);
+      c.fillStyle = '#e8dcc0';
+      c.fillRect(cx - 3, cy - bladeLen, 6, bladeLen * 2);
+      c.fillRect(cx - bladeLen, cy - 3, bladeLen * 2, 6);
+      c.fillStyle = OUT;
+      c.fillRect(cx - bladeLen, cy - 3, bladeLen * 2, 1);
+      c.fillRect(cx - 3, cy - bladeLen, 1, bladeLen * 2);
+      c.fillStyle = '#8a6a3a';
+      c.fillRect(cx - 5, cy - 5, 11, 11);
+      c.fillStyle = '#a8863a';
+      c.fillRect(cx - 3, cy - 3, 7, 7);
+      break;
+    }
+    case 'P': {
+      // 加工棚：外露工作台面 + 工具
+      c.fillStyle = OUT;
+      c.fillRect(x + g.sideW, g.wallTop + 6, w - g.sideW * 2, 6);
+      c.fillStyle = '#a9743f';
+      c.fillRect(x + g.sideW + 1, g.wallTop + 7, w - g.sideW * 2 - 2, 4);
+      const toolY = Math.max(y + 1, g.wallTop - 8);
+      c.fillStyle = '#6e6a62';
+      c.fillRect(x + g.sideW + 8, toolY, 3, 5);
+      c.fillRect(x + g.sideW + 14, toolY + 1, 8, 2);
+      c.fillStyle = '#8a5a30';
+      c.fillRect(x + w - g.sideW - 22, toolY - 1, 2, 6);
+      break;
+    }
+    /* ---------- 镇子 ---------- */
+    case 'G': {
+      // 杂货店：条纹遮阳篷 + 招牌
+      const awY = Math.max(g.wallTop + 2, g.winY - 16);
+      const segW = Math.max(6, Math.round((w - g.sideW * 2) / 7));
+      for (let i = 0; i < 7; i++) {
+        c.fillStyle = i % 2 ? '#d8d2c4' : '#3f6b8a';
+        c.fillRect(x + g.sideW + i * segW, awY, segW + 1, 11);
+      }
+      c.fillStyle = OUT;
+      c.fillRect(x + g.sideW, awY - 2, w - g.sideW * 2, 2);
+      c.fillStyle = '#4a3018';
+      c.fillRect(x + Math.round(w / 2) - 34, g.roofBot - 2, 68, 13);
+      c.fillStyle = '#e8d8b0';
+      c.fillRect(x + Math.round(w / 2) - 33, g.roofBot - 1, 66, 11);
+      break;
+    }
+    case 'I': {
+      // 酒馆：挑檐 + 酒桶 + 门侧灯笼
+      c.fillStyle = OUT;
+      c.fillRect(x - 3, g.wallTop - 4, w + 6, 5);
+      c.fillStyle = '#5e2e24';
+      c.fillRect(x - 2, g.wallTop - 3, w + 4, 3);
+      const bx = x + g.sideW + 8;
+      c.fillStyle = OUT;
+      c.fillRect(bx - 1, g.wallBot - 26, 20, 24);
+      c.fillStyle = '#8a5a30';
+      c.fillRect(bx, g.wallBot - 25, 18, 22);
+      c.fillStyle = '#6e6a62';
+      c.fillRect(bx, g.wallBot - 21, 18, 3);
+      c.fillRect(bx, g.wallBot - 9, 18, 3);
+      for (const side of [-1, 1]) {
+        const lx = g.doorX + (side < 0 ? -12 : g.doorW + 4);
+        c.fillStyle = '#3a2a1c';
+        c.fillRect(lx + 3, g.doorY + 2, 2, 6);
+        c.fillStyle = '#c9563f';
+        c.fillRect(lx, g.doorY + 8, 9, 10);
+        c.fillStyle = '#f0c66a';
+        c.fillRect(lx + 2, g.doorY + 10, 5, 5);
+      }
+      break;
+    }
+    case 'F': {
+      // 铁匠铺：大烟囱 + 炉火光
+      const chW = 18, chX = x + Math.round(w * 0.68), chTop = Math.max(y + 1, y - 16);
+      c.fillStyle = OUT;
+      c.fillRect(chX - 1, chTop - 1, chW + 2, g.roofTop - chTop + 6);
+      c.fillStyle = '#57534d';
+      c.fillRect(chX, chTop, chW, Math.max(2, g.roofTop - chTop + 5));
+      c.fillStyle = '#736e66';
+      c.fillRect(chX, chTop, chW, 3);
+      c.fillStyle = '#2a2220';
+      c.fillRect(chX + 3, chTop - 4, chW - 6, 5);
+      c.fillStyle = OUT;
+      c.fillRect(x + g.sideW + 10, g.winY, 20, 18);
+      c.fillStyle = '#8a2a1a';
+      c.fillRect(x + g.sideW + 11, g.winY + 1, 18, 16);
+      c.fillStyle = '#e07a30';
+      c.fillRect(x + g.sideW + 13, g.winY + 8, 14, 7);
+      c.fillStyle = '#f5c04a';
+      c.fillRect(x + g.sideW + 16, g.winY + 11, 8, 4);
+      break;
+    }
+    case 'K': {
+      // 诊所：绿十字
+      const cx = x + Math.round(w / 2), cy = g.winY + Math.round(g.winH / 2) - 2;
+      c.fillStyle = OUT;
+      c.fillRect(cx - 11, cy - 11, 23, 23);
+      c.fillStyle = '#f2efe8';
+      c.fillRect(cx - 10, cy - 10, 21, 21);
+      c.fillStyle = '#3a9a5a';
+      c.fillRect(cx - 3, cy - 8, 7, 17);
+      c.fillRect(cx - 8, cy - 3, 17, 7);
+      break;
+    }
+    case 'E': {
+      // 学校：屋顶小钟楼
+      const bellsX = x + Math.round(w / 2) - 12;
+      const bellY = Math.max(y + 1, y - 10);
+      c.fillStyle = OUT;
+      c.fillRect(bellsX - 1, bellY - 1, 26, 16);
+      c.fillStyle = '#87603f';
+      c.fillRect(bellsX, bellY, 24, 14);
+      c.fillStyle = '#553c27';
+      c.fillRect(bellsX + 3, bellY + 3, 18, 8);
+      c.fillStyle = '#c9a44e';
+      c.fillRect(bellsX + 9, bellY + 4, 6, 6);
+      break;
+    }
+    case 'X': {
+      // 教堂：尖塔 + 十字架 + 玫瑰窗
+      const cx = x + Math.round(w / 2);
+      const spireTop = Math.max(y + 1, y - 26);
+      c.fillStyle = OUT;
+      c.fillRect(cx - 9, spireTop, 19, g.roofTop - spireTop + 4);
+      c.fillStyle = '#6f7a86';
+      c.fillRect(cx - 8, spireTop + 1, 17, Math.max(2, g.roofTop - spireTop + 2));
+      c.fillStyle = OUT;
+      for (let i = 0; i < 10; i++) c.fillRect(cx - 8 + i, spireTop - 10 + i, 17 - i * 2, 2);
+      c.fillStyle = '#8b96a2';
+      for (let i = 0; i < 9; i++) c.fillRect(cx - 7 + i, spireTop - 9 + i, 15 - i * 2, 1);
+      c.fillStyle = '#c9a44e';
+      c.fillRect(cx, spireTop - 18, 2, 9);
+      c.fillRect(cx - 4, spireTop - 15, 10, 2);
+      const ry = g.winY + 6;
+      c.fillStyle = OUT;
+      c.fillRect(cx - 10, ry - 10, 21, 21);
+      c.fillStyle = '#7a9ac0';
+      c.fillRect(cx - 9, ry - 9, 19, 19);
+      c.fillStyle = '#b8d8f0';
+      c.fillRect(cx - 3, ry - 7, 7, 15);
+      c.fillRect(cx - 7, ry - 3, 15, 7);
+      break;
+    }
+    case 'V': {
+      // 村长家：石柱门廊 + 阳台栏杆
+      for (const side of [-1, 1]) {
+        const px = g.doorX + (side < 0 ? -16 : g.doorW + 8);
+        c.fillStyle = OUT;
+        c.fillRect(px - 1, g.wallTop + 8, 12, g.wallBot - g.wallTop - 8);
+        c.fillStyle = '#d8d2c4';
+        c.fillRect(px, g.wallTop + 9, 10, g.wallBot - g.wallTop - 10);
+        c.fillStyle = '#f2efe8';
+        c.fillRect(px, g.wallTop + 9, 3, g.wallBot - g.wallTop - 10);
+        c.fillStyle = OUT;
+        c.fillRect(px - 2, g.wallTop + 5, 14, 5);
+        c.fillStyle = '#e8e2d4';
+        c.fillRect(px - 1, g.wallTop + 6, 12, 3);
+      }
+      c.fillStyle = OUT;
+      c.fillRect(x + g.sideW + 6, g.winY + g.winH + 6, w - g.sideW * 2 - 12, 2);
+      c.fillStyle = '#e8e2d4';
+      for (let i = 0; i < 8; i++) {
+        c.fillRect(x + g.sideW + 10 + i * Math.round((w - g.sideW * 2 - 20) / 8), g.winY + g.winH + 8, 2, 6);
+      }
+      break;
+    }
+    default:
+      // 民居 R：最简，不加附件
+      break;
   }
 }
 

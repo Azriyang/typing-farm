@@ -3813,7 +3813,7 @@ function renderEnglishWords(): void {
       </div>
       <button class="btn tiny ${isCet4Enabled() ? '' : 'ghost'}" id="cet4-toggle">${isCet4Enabled() ? '停用' : '启用'}</button>
     </div>
-    <p class="dim cov-note">四级词汇启用时，所有动作都从它取词；停用后回到农场主题词（耕作/砍树/挖矿…）。自定义词库优先级最高。</p>`;
+    <p class="dim cov-note">四级词汇作为补充混入（约 2 成），动作主题词仍占主导（耕作/砍树/挖矿/钓鱼各用各的词）；停用后只出主题词。自定义词库优先级最高。</p>`;
 
   UI.showModal(
     '词库',

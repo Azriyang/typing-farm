@@ -489,9 +489,11 @@ function candidates(cat: WordCategory, band: Band): WordEntry[] {
   if (!cet4Enabled) return themed;
   const extra = cet4For(band).filter((e) => !themed.some((t) => t.en === e.en));
   if (themed.length === 0) return extra;
-  // 主题词打底；CET-4 最多补到主题词的 1.25 倍，保证动作语义占主导
+  // 主题词打底 + CET-4 按约 18% 补充（至少 1 个）：
+  // 动作语义占主导，同时保留四级词汇的学习价值
   const mix: WordEntry[] = [...themed];
-  const cap = Math.round(themed.length * 1.25);
+  const want = Math.max(1, Math.round(themed.length * 0.22));
+  const cap = themed.length + want;
   for (const e of extra) {
     if (mix.length >= cap) break;
     mix.push(e);

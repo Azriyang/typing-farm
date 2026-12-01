@@ -5,12 +5,12 @@ tt,,BBBBBBB,,,,,HHHHHHHH,,,,CCCCCCC,,,tt
 tt,,BBBBBBB,,,,,HHHHHHHH,,,,CCCCCCC,,,tt
 tt,,BBBbBBB,,,,,HHHHHHHH,,,,CCCcCCC,,,tt
 tt,++++,++++,g,,HHHHHHHH,,g++++,++++,,tt
-tt,+,,,,,,,+,,,,HHHDHHHH,,,+,,,,,,,+,,tt
-tt,+,,,,,,,+,=o==========m=+,,,,,,,+,,tt
-tt,++++,++++,==========W===++++,++++,,tt
-tt,..............l....l..............,tt
+tt,+,,,,,,,+,o,,HHHDHHHH,m,+,,,,,,,+,,tt
+tt,+,,,,,,,+,==============+,,,,,,,+,,tt
+tt,++++,++++,=============W++++,++++,,tt
 tt,..................................,tt
-tt,,,,,,,,,,,ffffff..,,,,,,,,,,,,,,,,,tt
+tt,..................................,tt
+tt,,,,,,,,,,,ffffff..l,,,,l,,,,,,,,,,,tt
 tt,,,ffffff,,ffffff..,,,,ffffff,,MMMM,tt
 tt,,,ffffff,,ffffff..,,,,ffffff,,MMMM,tt
 tt,,,ffffff,,,,,,,,..,,,,ffffff,,MMMM,tt

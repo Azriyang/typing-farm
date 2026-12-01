@@ -8,7 +8,7 @@ import { getDef } from '../src/items';
 // B13：放置预检——草地 2×2，门前 2 格可站，连通性保持
 test('放置预检：(21,12) 合法，断图点被拒', () => {
   buildScene('farm');
-  ok(canPlaceFacility(21, 12), '首台工作台落点 (21,12) 合法');
+  ok(canPlaceFacility(15, 22), '首台工作台落点 (15,22) 合法');
   ok(!canPlaceFacility(0, 0), '墙体上不能放');
   const { w, h } = sceneSize('farm');
   ok(!canPlaceFacility(w - 1, h - 1), '边界外不能放');

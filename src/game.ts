@@ -514,7 +514,7 @@ function normalizeState(s: GameState): void {
   if (s.crafting === undefined) s.crafting = null;
   // B13：设施字段不存在时赠送一台工作台（用户要求存档无需迁移，旧 task 保留在 crafting）
   if (!Array.isArray(s.facilities)) {
-    const starter: Facility = { id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: s.crafting ?? null };
+    const starter: Facility = { id: 'f1', kind: 'workbench', tx: 15, ty: 22, job: s.crafting ?? null };
     s.facilities = [starter];
   }
   // B11：矿洞刷矿记录
@@ -574,7 +574,7 @@ function newState(): GameState {
     difficulty: 'normal',
     crafting: null,
     // B13：开局赠送一台工作台，放在 (21,12)（已验合法）
-    facilities: [{ id: 'f1', kind: 'workbench', tx: 21, ty: 12, job: null }],
+    facilities: [{ id: 'f1', kind: 'workbench', tx: 15, ty: 22, job: null }],
     mineLoot: {},
     shaftUnlocked: [],
     greenhouseBuild: 0,

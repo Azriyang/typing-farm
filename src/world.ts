@@ -360,10 +360,10 @@ export const PASTURE_PROPS: WorldObject[] = [
 ];
 
 export const OBJECTS: WorldObject[] = [
-  { kind: 'bin', tx: 14, ty: 8, label: '出货箱' },      // o
-  { kind: 'order', tx: 13, ty: 10, label: '订购箱' },  // 出货箱旁的空地（地图无 order 字符，由 drawObject 画）
-  { kind: 'well', tx: 23, ty: 9, label: '水井' },        // W
-  { kind: 'mailbox', tx: 25, ty: 8, label: '信箱' }      // m
+  { kind: 'bin', tx: 13, ty: 7, label: '出货箱' },      // o：房子左侧草地，不占庭院通道
+  { kind: 'order', tx: 12, ty: 9, label: '订购箱' },  // 庭院左端外侧草地（地图无 order 字符，由 drawObject 画）
+  { kind: 'well', tx: 26, ty: 9, label: '水井' },        // W：庭院最右端
+  { kind: 'mailbox', tx: 25, ty: 7, label: '信箱' }      // m：房子右侧草地
 ];
 
 /**

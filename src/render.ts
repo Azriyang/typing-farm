@@ -3816,31 +3816,69 @@ function drawObject(c: Ctx, kind: ObjectKind, x: number, y: number, nowMs: numbe
   c.fill();
 
   if (kind === 'bin') {
-    // 出货箱
-    c.fillStyle = '#a9743f';
-    c.fillRect(x + 5, y + 16, TILE - 10, 26);
-    c.fillStyle = '#8b5c30';
-    c.fillRect(x + 5, y + 16, TILE - 10, 5);
-    c.fillStyle = '#c08a4e';
-    c.fillRect(x + 8, y + 24, TILE - 16, 3);
-    c.fillRect(x + 8, y + 32, TILE - 16, 3);
-    c.fillStyle = '#6b4a2b';
-    c.fillRect(x + 5, y + 16, 3, 26);
-    c.fillRect(x + TILE - 8, y + 16, 3, 26);
-    // 箱盖
-    c.fillStyle = '#b9803f';
-    c.fillRect(x + 2, y + 9, TILE - 4, 8);
-    c.fillStyle = '#d9a55e';
-    c.fillRect(x + 2, y + 9, TILE - 4, 3);
-    // 标识
-    c.fillStyle = '#f7e9c4';
-    c.fillRect(x + 18, y + 25, 12, 9);
-    c.fillStyle = '#8b5c30';
-    c.fillRect(x + 21, y + 28, 6, 3);
-    // 闪烁
+    // 出货箱：木箱 + 铁包角 + 斜面投料口 + 木板纹理（浅色木质，与围栏/家具区分）
+    const OUT = '#42301f';
+    const WOOD = '#c08b52', WOOD_HI = '#d9a668', WOOD_LO = '#9a6a3a';
+    // 固定在地面的投影
+    c.fillStyle = 'rgba(48,36,24,.24)';
+    c.fillRect(x + 4, y + TILE - 5, TILE - 8, 4);
+
+    // 箱体轮廓（整块 1px 暖褐硬边）
+    c.fillStyle = OUT;
+    c.fillRect(x + 5, y + 14, TILE - 10, 30);
+    // 箱体木面
+    c.fillStyle = WOOD;
+    c.fillRect(x + 6, y + 15, TILE - 12, 28);
+    // 木板竖纹（4 块板 + 板缝）
+    c.fillStyle = WOOD_LO;
+    for (let i = 1; i < 4; i++) c.fillRect(x + 6 + i * 7, y + 15, 1, 28);
+    // 左亮右暗（体积感）
+    c.fillStyle = 'rgba(255,235,190,.20)';
+    c.fillRect(x + 6, y + 15, 4, 28);
+    c.fillStyle = 'rgba(60,36,20,.18)';
+    c.fillRect(x + TILE - 12, y + 15, 6, 28);
+
+    // 投料口：向内凹的斜面（上沿亮、内里暗），一眼能看出"往里放东西"
+    c.fillStyle = OUT;
+    c.fillRect(x + 11, y + 19, TILE - 22, 13);
+    c.fillStyle = '#5a3c22';                     // 内腔（暗）
+    c.fillRect(x + 12, y + 20, TILE - 24, 12);
+    c.fillStyle = '#3a2616';                     // 内腔深处
+    c.fillRect(x + 13, y + 23, TILE - 26, 8);
+    c.fillStyle = WOOD_HI;                       // 口沿（受光）
+    c.fillRect(x + 11, y + 18, TILE - 22, 2);
+
+    // 箱盖（略微外挑，形成屋檐感）
+    c.fillStyle = OUT;
+    c.fillRect(x + 3, y + 10, TILE - 6, 7);
+    c.fillStyle = WOOD_HI;
+    c.fillRect(x + 4, y + 11, TILE - 8, 5);
+    c.fillStyle = '#e8bb82';
+    c.fillRect(x + 4, y + 11, TILE - 8, 1);
+
+    // 铁箍（细横条，只在箱体上下沿，不压住投料口）
+    c.fillStyle = '#6e6a62';
+    c.fillRect(x + 6, y + 15, TILE - 12, 2);      // 上沿铁箍
+    c.fillRect(x + 6, y + 38, TILE - 12, 3);      // 下沿铁箍
+    // 四角小护角（只 3×3，不抢眼）
+    c.fillStyle = '#7a766e';
+    for (const [cx2, cy2] of [[6, 15], [TILE - 9, 15], [6, TILE - 12], [TILE - 9, TILE - 12]]) {
+      c.fillRect(x + cx2, y + cy2, 3, 3);
+    }
+
+    // 铆钉
+    c.fillStyle = OUT;
+    c.fillRect(x + 8, y + 16, 1, 1);
+    c.fillRect(x + TILE - 9, y + 16, 1, 1);
+    c.fillRect(x + 8, y + TILE - 12, 1, 1);
+    c.fillRect(x + TILE - 9, y + TILE - 12, 1, 1);
+
+    // 箱内闪烁（表示可交货）
     const tw = (Math.sin(nowMs / 500) + 1) / 2;
-    c.fillStyle = `rgba(255,240,180,${tw * 0.5})`;
-    c.fillRect(x + 32, y + 12, 3, 3);
+    if (tw > 0.35) {
+      c.fillStyle = `rgba(255,240,180,${(tw - 0.35) * 0.75})`;
+      c.fillRect(x + 14, y + 24, TILE - 28, 6);
+    }
   } else if (kind === 'order') {
     // 订购箱（信箱）
     c.fillStyle = '#6b4a2b';

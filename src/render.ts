@@ -780,11 +780,16 @@ function drawBuildingFeature(
       c.fillStyle = '#4a3018';
       c.fillRect(signX + Math.round(signW * 0.28) + 2, iconY + 4, 2, 2);
 
-      // ③ 大玻璃橱窗（门左侧）：内里摆货
-      const shopWinY = g.wallTop + 22;
-      const shopWinH = Math.min(38, Math.max(24, g.wallBot - shopWinY - 16));
-      const shopWinW = Math.round(innerW * 0.36);
-      const shopWinX = wallL + 8;
+      // ③ 大玻璃橱窗（门左侧）：与门齐平、落地，不做成"二楼窗"
+      // 底边贴台基上沿（同门底），顶边留布篷下摆空间
+      const shopWinBot = g.wallBot - 6;
+      const shopWinTop = Math.max(g.wallTop + 20, shopWinBot - 52);
+      const shopWinY = shopWinTop;
+      const shopWinH = Math.max(24, shopWinBot - shopWinTop);
+      // 宽度占满门左侧（留 12px 边距），避免右侧大片空墙
+      const maxWinW = Math.max(40, g.doorX - wallL - 10);
+      const shopWinW = Math.min(Math.round(innerW * 0.52), maxWinW);
+      const shopWinX = wallL + 6;
       // 窗框
       c.fillStyle = OUT;
       c.fillRect(shopWinX - 2, shopWinY - 2, shopWinW + 4, shopWinH + 4);
@@ -810,7 +815,35 @@ function drawBuildingFeature(
       c.fillRect(shopWinX + 6, shopWinY + 5, 4, shopWinH - 12);
       c.fillRect(shopWinX + 12, shopWinY + 8, 2, shopWinH - 18);
 
-      // ④ 门口两侧货箱（陈列）
+      // ④ 门右侧：今日特价小黑板（填掉大片空墙，也更像商店）
+      const boardW = Math.min(46, Math.max(30, (x + w - g.sideW) - (g.doorX + g.doorW) - 16));
+      const boardX = g.doorX + g.doorW + 12;
+      const boardH = Math.min(40, Math.max(26, shopWinH - 8));
+      const boardY = shopWinBot - boardH;
+      if (boardW >= 24 && boardX + boardW < x + w - g.sideW - 4) {
+        // 木框
+        c.fillStyle = OUT;
+        c.fillRect(boardX - 2, boardY - 2, boardW + 4, boardH + 4);
+        c.fillStyle = '#8a5f38';
+        c.fillRect(boardX, boardY, boardW, boardH);
+        // 黑板面
+        c.fillStyle = '#2f3a34';
+        c.fillRect(boardX + 3, boardY + 3, boardW - 6, boardH - 6);
+        // 粉笔字（三行短划线 + 一个价签）
+        c.fillStyle = '#e8e8dc';
+        for (let k = 0; k < 3; k++) {
+          c.fillRect(boardX + 6, boardY + 8 + k * 6, Math.round((boardW - 14) * (k === 2 ? 0.6 : 1)), 1);
+        }
+        // 右下角红价签
+        c.fillStyle = '#c9563f';
+        c.fillRect(boardX + boardW - 14, boardY + boardH - 12, 9, 6);
+        // 支脚
+        c.fillStyle = OUT;
+        c.fillRect(boardX + 4, boardY + boardH + 2, 2, 4);
+        c.fillRect(boardX + boardW - 6, boardY + boardH + 2, 2, 4);
+      }
+
+      // ⑤ 门口两侧货箱（陈列）
       const crateY = g.wallBot - 12;
       for (const side of [-1, 1]) {
         const cx2 = g.doorX + (side < 0 ? -18 : g.doorW + 6);

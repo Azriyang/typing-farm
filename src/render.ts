@@ -585,8 +585,8 @@ function drawBuilding(
       drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
       drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
     }
-  } else if (b.ch !== 'G') {
-    // 杂货店已有大玻璃橱窗，不再叠加通用窗
+  } else if (b.ch !== 'G' && b.ch !== 'K') {
+    // 杂货店已有大玻璃橱窗、诊所有落地候诊窗，不再叠加通用窗
     drawWindowRow(wallTop + Math.round((wallH - winH) * 0.24), true);
   }
 
@@ -1129,6 +1129,99 @@ function drawBuildingFeature(
         c.fillStyle = '#5a4a3a';
         c.fillRect(bx + 1, barrelY + 5, 11, 1);
         c.fillRect(bx + 1, barrelY + 10, 11, 1);
+      }
+      break;
+    }
+    case 'K': {
+      // 诊所：平顶 + 女儿墙 + 屋顶红十字 + 落地候诊玻璃窗 + 门前长椅
+      // 5×4 很紧（墙高仅 106px，门占 46px），细节只做四件事，不堆。
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+      void wallR;
+
+      // ① 女儿墙：平顶自带前缘女儿墙（drawFlatRoof 画在 roofBot-4..roofBot）。
+      // 这里只把它加高 4px + 压一圈浅色台面和立柱，不另起一层（否则中间露出屋顶面）。
+      const parapetTop = g.roofBot - 8;
+      c.fillStyle = OUT;
+      c.fillRect(x - 2, parapetTop - 1, w + 4, 6);
+      c.fillStyle = '#d8d4ca';
+      c.fillRect(x - 1, parapetTop, w + 2, 4);
+      c.fillStyle = '#f2efe8';
+      c.fillRect(x - 1, parapetTop, w + 2, 1);
+      c.fillStyle = '#b8b2a6';
+      for (let px = x + 8; px < x + w - 8; px += 16) c.fillRect(px, parapetTop + 1, 2, 3);
+
+      // ② 屋顶十字标：红十字，白底（医馆的通用符号，象形不写字）
+      const ccx = x + Math.round(w / 2);
+      const ccy = g.roofTop - 16;
+      c.fillStyle = OUT;
+      c.fillRect(ccx - 10, ccy - 10, 20, 20);
+      c.fillStyle = '#f4f2ec';
+      c.fillRect(ccx - 9, ccy - 9, 18, 18);
+      c.fillStyle = '#c8443c';
+      c.fillRect(ccx - 2, ccy - 7, 4, 14);       // 竖
+      c.fillRect(ccx - 7, ccy - 2, 14, 4);       // 横
+
+      // ③ 落地候诊玻璃窗：门左侧一整片（诊所标志性的"亮堂堂"）
+      // 不顶屋檐：顶边留 18px 墙带，底边贴台基上沿
+      const winBot = g.wallBot - 6;
+      const winTop = Math.max(g.wallTop + 18, winBot - 62);
+      const winH2 = Math.max(28, winBot - winTop);
+      const winW2 = Math.max(30, g.doorX - wallL - 12);
+      const winX = wallL + 5;
+      // 窗框
+      c.fillStyle = OUT;
+      c.fillRect(winX - 2, winTop - 2, winW2 + 4, winH2 + 4);
+      c.fillStyle = '#cfd8dc';
+      c.fillRect(winX, winTop, winW2, winH2);
+      // 玻璃（比住宅窗更亮更冷，像消毒过的诊室）
+      c.fillStyle = '#8fb6c4';
+      c.fillRect(winX + 2, winTop + 2, winW2 - 4, winH2 - 4);
+      c.fillStyle = 'rgba(232,246,250,.55)';
+      c.fillRect(winX + 2, winTop + 2, winW2 - 4, Math.round(winH2 * 0.34));
+      // 竖向窗棂两道
+      c.fillStyle = '#7a8e96';
+      c.fillRect(winX + Math.round(winW2 / 3), winTop + 2, 2, winH2 - 4);
+      c.fillRect(winX + Math.round(winW2 * 2 / 3), winTop + 2, 2, winH2 - 4);
+      // 玻璃反光
+      c.fillStyle = 'rgba(255,255,255,.30)';
+      c.fillRect(winX + 5, winTop + 4, 3, winH2 - 10);
+      // 窗台
+      c.fillStyle = '#b8b2a6';
+      c.fillRect(winX - 3, winBot, winW2 + 6, 3);
+
+      // ④ 门右侧：一块小白牌 + 门前的候诊长椅
+      const plateW = Math.min(44, Math.max(26, (x + w - g.sideW) - (g.doorX + g.doorW) - 14));
+      if (plateW >= 24) {
+        const plateX = g.doorX + g.doorW + 10;
+        const plateY = g.wallTop + 20;
+        c.fillStyle = OUT;
+        c.fillRect(plateX - 1, plateY - 1, plateW + 2, 13);
+        c.fillStyle = '#f4f2ec';
+        c.fillRect(plateX, plateY, plateW, 11);
+        // 牌上的红十字（小号）
+        const mx = plateX + Math.round(plateW / 2);
+        c.fillStyle = '#c8443c';
+        c.fillRect(mx - 1, plateY + 2, 3, 7);
+        c.fillRect(mx - 3, plateY + 4, 7, 3);
+      }
+
+      // 门前长椅：靠墙外侧，避开玩家站位（玩家站在门前一格，会把中间挡住）
+      const benchW = 30;
+      const benchX = g.doorX + g.doorW + 8;
+      const benchY = g.wallBot + 4;
+      if (benchX + benchW < x + w - 6) {
+        c.fillStyle = OUT;
+        c.fillRect(benchX - 1, benchY - 1, benchW + 2, 5);
+        c.fillStyle = '#a8763f';
+        c.fillRect(benchX, benchY, benchW, 3);
+        c.fillStyle = '#c9955a';
+        c.fillRect(benchX, benchY, benchW, 1);
+        for (const lx2 of [benchX + 3, benchX + benchW - 5]) {
+          c.fillStyle = OUT;
+          c.fillRect(lx2 - 1, benchY + 3, 5, 6);
+          c.fillStyle = '#8a5f38';
+          c.fillRect(lx2, benchY + 3, 3, 5);
+        }
       }
       break;
     }

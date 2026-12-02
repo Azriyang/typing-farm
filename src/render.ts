@@ -581,8 +581,10 @@ function drawBuilding(
   };
   if (form.storeys === 2) {
     // 二层楼：上层 2 扇，下层 1 扇（避开门的开间），保持楼层感又不堆窗
-    drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
-    drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
+    if (b.ch !== 'I') {
+      drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
+      drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
+    }
   } else if (b.ch !== 'G') {
     // 杂货店已有大玻璃橱窗，不再叠加通用窗
     drawWindowRow(wallTop + Math.round((wallH - winH) * 0.24), true);
@@ -966,6 +968,168 @@ function drawBuildingFeature(
       c.fillStyle = '#b8d8f0';
       c.fillRect(cx - 3, ry - 7, 7, 15);
       c.fillRect(cx - 7, ry - 3, 15, 7);
+      break;
+    }
+    case 'I': {
+      // 酒馆：两层楼。特征 = 阁楼窗 + 灶房烟囱 + 门前木雨篷 + 悬挂双灯笼 + 店招 + 酒桶
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+      const innerW = wallR - wallL;
+
+      // 0) 灶房烟囱：立在坡顶右坡（动态层从这里冒炊烟）
+      const chW = 15;
+      const chX = x + Math.round(w * 0.70);
+      const chTop = Math.max(y + 1, g.roofTop - 14);
+      c.fillStyle = OUT;
+      c.fillRect(chX - 1, chTop - 1, chW + 2, g.roofBot - chTop + 4);
+      c.fillStyle = '#8a6a52';
+      c.fillRect(chX, chTop, chW, g.roofBot - chTop + 3);
+      c.fillStyle = '#a8816a';
+      c.fillRect(chX, chTop, chW, 3);
+      // 砖缝
+      c.fillStyle = 'rgba(0,0,0,.18)';
+      for (let yy = chTop + 8; yy < g.roofBot; yy += 7) c.fillRect(chX + 2, yy, chW - 4, 1);
+      // 烟囱口
+      c.fillStyle = '#3a2a22';
+      c.fillRect(chX + 2, chTop - 4, chW - 4, 5);
+
+      // ① 山墙阁楼窗：坡顶正中偏下（t≈0.62 处梯形仍有 215px 宽），开一扇小方窗
+      const atticCx = x + Math.round(w / 2);
+      const atticY = g.roofTop + Math.round((g.roofBot - g.roofTop) * 0.62);
+      const atticW = 18, atticH = 14;
+      c.fillStyle = OUT;
+      c.fillRect(atticCx - atticW / 2 - 2, atticY - 2, atticW + 4, atticH + 4);
+      c.fillStyle = '#4a3a30';
+      c.fillRect(atticCx - atticW / 2, atticY, atticW, atticH);
+      c.fillStyle = '#6d8290';
+      c.fillRect(atticCx - atticW / 2 + 2, atticY + 2, atticW - 4, atticH - 4);
+      // 拱形顶：顶部两行收窄（不用曲线，硬边）
+      c.fillStyle = '#4a3a30';
+      c.fillRect(atticCx - atticW / 2 + 3, atticY - 1, atticW - 6, 2);
+      // 窗棂十字
+      c.fillStyle = '#4a3a30';
+      c.fillRect(atticCx - 1, atticY + 2, 2, atticH - 4);
+      c.fillRect(atticCx - atticW / 2 + 2, atticY + Math.round(atticH / 2) - 1, atticW - 4, 2);
+      // 透出的暖光
+      c.fillStyle = 'rgba(226,168,92,.42)';
+      c.fillRect(atticCx - atticW / 2 + 2, atticY + atticH - 7, atticW - 4, 5);
+
+      // ② 二层窗：两扇窄窗，落在墙面上半部（通用窗已让位，这里自己排）
+      const winW2 = 24, winH2 = 27;
+      const winY2 = g.wallTop + Math.round(g.wallH * 0.14);
+      for (const side of [-1, 1]) {
+        const wx = side < 0
+          ? wallL + 14
+          : wallR - 14 - winW2;
+        drawPeriodWindow(c, wx, winY2, winW2, winH2);
+      }
+
+      // ③ 一层：门前木雨篷（从门楣挑出，比门宽，遮住门口）
+      // 立面竖向分带（6×6 楼实测 wallH=140）：
+      //   二层窗 592..619 / 招牌 624..637 / 雨篷 645..659 / 门 664..710
+      const canW = Math.min(innerW - 24, 92);
+      const canX = g.doorX + Math.round((g.doorW - canW) / 2);
+      const canY = g.doorY - 12;
+      // 篷面：上窄下宽的梯形（像从墙里挑出来的斜篷），逐行加宽
+      const canH = 10;
+      for (let i = 0; i < canH; i++) {
+        const grow = i;                          // 每行左右各外扩 1px
+        const lx = canX - grow, rx = canX + canW + grow;
+        const ry = canY - canH + i;
+        c.fillStyle = OUT;
+        c.fillRect(lx - 1, ry, rx - lx + 2, 1);
+        c.fillStyle = i < 2 ? '#8a563a' : i < 6 ? '#7a4a32' : '#6b4a2e';
+        c.fillRect(lx, ry, rx - lx, 1);
+      }
+      // 篷面木条（沿斜向的浅色分缝）
+      for (let k = 1; k < 6; k++) {
+        const bx = canX + Math.round(canW * k / 6);
+        c.fillStyle = 'rgba(0,0,0,.18)';
+        for (let i = 0; i < canH; i++) c.fillRect(bx - Math.round(i / 2), canY - canH + i, 1, 1);
+      }
+      // 下摆：波浪边（硬像素锯齿）
+      const hemY = canY - 1;
+      c.fillStyle = OUT;
+      for (let bx = canX - canH; bx < canX + canW + canH; bx += 8) {
+        c.fillRect(bx, hemY, 4, 3);
+      }
+      c.fillStyle = '#8a563a';
+      for (let bx = canX - canH; bx < canX + canW + canH; bx += 8) {
+        c.fillRect(bx + 1, hemY, 2, 2);
+      }
+      // 篷底阴影
+      c.fillStyle = 'rgba(40,28,18,.42)';
+      c.fillRect(canX - 4, canY + 1, canW + 8, 3);
+      // 两根斜撑（从墙面斜到篷尖）
+      for (const side of [0, 1]) {
+        const ax = side === 0 ? canX + 5 : canX + canW - 5;
+        for (let i = 0; i < 9; i++) {
+          c.fillStyle = '#4a3222';
+          c.fillRect(ax + (side === 0 ? i : -i), canY + 2 + i, 2, 1);
+        }
+      }
+
+      // ④ 悬挂双灯笼：挂在雨篷下沿的吊杆上（避免和雨篷重叠）
+      const lampTop = canY + 4;            // 雨篷底部
+      for (const side of [-1, 1]) {
+        const lx = g.doorX + (side < 0 ? -12 : g.doorW + 7);
+        const ly = lampTop + 7;
+        // 吊绳（从雨篷底挂下）
+        c.fillStyle = '#3a2a1c';
+        c.fillRect(lx + 4, lampTop, 1, 6);
+        // 灯体：六角灯笼（硬边）
+        c.fillStyle = OUT;
+        c.fillRect(lx + 1, ly - 3, 8, 12);
+        c.fillStyle = '#c9563f';
+        c.fillRect(lx + 2, ly - 2, 6, 10);
+        c.fillStyle = '#e8a050';
+        c.fillRect(lx + 3, ly, 4, 6);
+        c.fillStyle = '#fff0c0';
+        c.fillRect(lx + 4, ly + 2, 2, 2);
+        // 上下箍
+        c.fillStyle = '#8a6a3a';
+        c.fillRect(lx + 1, ly - 4, 8, 2);
+        c.fillRect(lx + 1, ly + 9, 8, 2);
+        // 流苏
+        c.fillStyle = '#c9563f';
+        c.fillRect(lx + 4, ly + 11, 2, 4);
+      }
+
+      // ⑤ 店招：二层窗与雨篷之间的一整条横木招牌（不压雨篷、不压窗）
+      const signW = Math.min(innerW - 40, 84);
+      const signX = x + Math.round((w - signW) / 2);
+      const signY = g.wallTop + Math.round(g.wallH * 0.37);
+      c.fillStyle = OUT;
+      c.fillRect(signX - 2, signY - 2, signW + 4, 15);
+      c.fillStyle = '#5e3a24';
+      c.fillRect(signX - 1, signY - 1, signW + 2, 13);
+      c.fillStyle = '#7a4e2e';
+      c.fillRect(signX, signY, signW, 11);
+      c.fillStyle = 'rgba(255,236,200,.16)';
+      c.fillRect(signX, signY, signW, 1);
+      // 招牌图案：一只酒杯 + 一滴酒（象形，不写字）
+      const gx = signX + Math.round(signW / 2) - 5;
+      c.fillStyle = '#e8d8a8';
+      c.fillRect(gx, signY + 3, 7, 5);          // 杯身
+      c.fillRect(gx + 1, signY + 7, 5, 1);
+      c.fillRect(gx + 3, signY + 8, 1, 2);      // 杯脚
+      c.fillRect(gx + 1, signY + 10, 5, 1);     // 杯底
+      c.fillStyle = '#c99a4a';
+      c.fillRect(gx + 1, signY + 4, 5, 2);      // 酒液
+
+      // ⑥ 门口酒桶：左右各一只（酒馆的"能喝一杯"暗示）
+      const barrelY = g.wallBot - 14;
+      for (const side of [-1, 1]) {
+        const bx = g.doorX + (side < 0 ? -19 : g.doorW + 7);
+        c.fillStyle = OUT;
+        c.fillRect(bx, barrelY, 13, 14);
+        c.fillStyle = '#8a5f38';
+        c.fillRect(bx + 1, barrelY + 1, 11, 12);
+        c.fillStyle = '#a8763f';
+        c.fillRect(bx + 2, barrelY + 2, 9, 4);
+        c.fillStyle = '#5a4a3a';
+        c.fillRect(bx + 1, barrelY + 5, 11, 1);
+        c.fillRect(bx + 1, barrelY + 10, 11, 1);
+      }
       break;
     }
     case 'V': {
@@ -3618,22 +3782,69 @@ function drawTownAnimated(c: Ctx, nowMs: number) {
     }
   }
 
-  // ── 酒馆灯笼的光晕：双频正弦模拟"跳动" ──
+  // ── 酒馆灶房的炊烟：比铁匠铺更淡更慢（做饭的烟，不是炉火） ──
+  // 烟囱位置与静态层 case 'I' 的 chX 一致：x + w*0.70，顶在 roofTop-14
   for (const b of townBuildings) {
     if (b.ch !== 'I') continue;
-    const x = b.x * TILE, y = b.y * TILE, h = b.h * TILE;
-    const wallTop = y + Math.round(h * 0.52);
-    const lx = x + 15, ly = wallTop + 15;
+    const x = b.x * TILE, y = b.y * TILE, w = b.w * TILE, h = b.h * TILE;
+    const form = TOWN_FORMS.I;
+    const roofTop = y + 4;
+    const roofBot = y + Math.round(h * form.roofRatio);
+    const chX = x + Math.round(w * 0.70);
+    const chTop = Math.max(y + 1, roofTop - 14);
+    for (let i = 0; i < 4; i++) {
+      const t = ((nowMs / 3400) + i * 0.25) % 1;
+      const sway = Math.sin(t * Math.PI * 1.8 + i * 2.1) * (2 + t * 9);
+      const sx = chX + 7 + sway;
+      const sy = chTop - 6 - t * 44;
+      const rr = 2.5 + t * 6.5;
+      const a = 0.26 * (1 - t) * (1 - t);
+      c.fillStyle = `rgba(210,208,202,${a})`;
+      c.beginPath(); c.arc(sx, sy, rr, 0, Math.PI * 2); c.fill();
+    }
+    void roofBot;
+  }
+
+  // ── 酒馆灯笼的光晕：双频正弦模拟"跳动" ──
+  // 光晕必须跟着**灯体**走：灯体在静态层 drawBuildingFeature 的 case 'I' 里，
+  // 位置是门口两侧、doorY-18 附近。旧实现用 0.52 的屋顶比例（实际 0.34），
+  // 算出来的光晕浮在墙中间，和灯体对不上。
+  for (const b of townBuildings) {
+    if (b.ch !== 'I') continue;
+    const scene = 'town';
+    const door = mapDoors(scene).find(
+      (d) => d.x >= b.x && d.x < b.x + b.w && d.y >= b.y && d.y < b.y + b.h
+    );
+    const x = b.x * TILE, y = b.y * TILE, w = b.w * TILE, h = b.h * TILE;
+    const form = TOWN_FORMS.I;
+    const roofH = Math.round(h * form.roofRatio);
+    const wallTop = y + roofH;
+    const wallBot = y + h - 10;
+    const wallH = wallBot - wallTop;
+    const sideW = Math.max(5, Math.round(TILE * 0.2));
+    const doorW = Math.min(Math.round(w * 0.16), 42);
+    const doorH = Math.min(Math.round(wallH * 0.56), 46);
+    const doorX = door ? x + (door.x - b.x) * TILE + Math.round((TILE - doorW) / 2)
+                       : x + Math.round(w / 2 - doorW / 2);
+    const doorY = wallBot - doorH - 2;
+
     const flick = 0.5 + 0.5 * Math.sin(nowMs / 163) * Math.sin(nowMs / 71 + 1.3);
-    const g = c.createRadialGradient(lx, ly, 1, lx, ly, 24);
-    g.addColorStop(0, `rgba(255,198,104,${0.30 + flick * 0.26})`);
-    g.addColorStop(0.55, `rgba(255,180,90,${0.10 + flick * 0.10})`);
-    g.addColorStop(1, 'rgba(255,180,90,0)');
-    c.fillStyle = g;
-    c.beginPath(); c.arc(lx, ly, 24, 0, Math.PI * 2); c.fill();
-    // 灯芯
-    c.fillStyle = `rgba(255,240,190,${0.45 + flick * 0.5})`;
-    c.beginPath(); c.ellipse(lx, ly, 2.3, 3.4, 0, 0, Math.PI * 2); c.fill();
+    // 灯笼挂在雨篷下沿：canY = doorY-12 → 灯心 ly = canY+4+7+3
+    const canY = doorY - 12;
+    for (const side of [-1, 1]) {
+      const lx = doorX + (side < 0 ? -12 : doorW + 7) + 5;   // 灯体中心
+      const ly = canY + 4 + 7 + 3;
+      const g = c.createRadialGradient(lx, ly, 1, lx, ly, 26);
+      g.addColorStop(0, `rgba(255,198,104,${0.26 + flick * 0.24})`);
+      g.addColorStop(0.55, `rgba(255,180,90,${0.09 + flick * 0.09})`);
+      g.addColorStop(1, 'rgba(255,180,90,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(lx, ly, 26, 0, Math.PI * 2); c.fill();
+      // 灯芯
+      c.fillStyle = `rgba(255,240,190,${0.40 + flick * 0.45})`;
+      c.beginPath(); c.ellipse(lx, ly, 2.2, 3.2, 0, 0, Math.PI * 2); c.fill();
+    }
+    void sideW;
   }
 
   // ── 水井：水面微光 + 绳与桶轻轻摆 ──（新地图镇子已无水井，跳过）

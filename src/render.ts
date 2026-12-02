@@ -185,7 +185,8 @@ const TOWN_FORMS: Record<string, BuildingForm> = {
   F: { roof: 'shed', roofRatio: 0.3, storeys: 1, surface: 'brick' },      // 铁匠铺：单坡砖房
   I: { roof: 'gable', roofRatio: 0.34, storeys: 2, surface: 'plaster' },  // 酒馆：二层楼
   E: { roof: 'flat', roofRatio: 0.24, storeys: 1, surface: 'brick' },     // 学校：平顶长楼
-  X: { roof: 'spire', roofRatio: 0.56, storeys: 1, surface: 'stone' },    // 教堂：高尖顶
+  // 教堂：陡坡顶（不是金字塔——7×6 楼体用 spire 会变成上宽下窄的大漏斗）+ 屋脊钟楼
+  X: { roof: 'gable', roofRatio: 0.46, storeys: 1, surface: 'stone' },
   K: { roof: 'flat', roofRatio: 0.24, storeys: 1, surface: 'plaster' },   // 诊所：平顶小楼
   V: { roof: 'gable', roofRatio: 0.34, storeys: 2, surface: 'plaster' },  // 村长家：二层
   R: { roof: 'gable', roofRatio: 0.42, storeys: 1, surface: 'plaster' }   // 民居：标准坡顶
@@ -585,8 +586,8 @@ function drawBuilding(
       drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
       drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
     }
-  } else if (b.ch !== 'G' && b.ch !== 'K' && b.ch !== 'E') {
-    // 杂货店/诊所/学校各自有专属窗列，不再叠加通用窗
+  } else if (b.ch !== 'G' && b.ch !== 'K' && b.ch !== 'E' && b.ch !== 'X') {
+    // 杂货店/诊所/学校/教堂各自有专属窗，不再叠加通用窗
     drawWindowRow(wallTop + Math.round((wallH - winH) * 0.24), true);
   }
 
@@ -1020,28 +1021,137 @@ function drawBuildingFeature(
       break;
     }
     case 'X': {
-      // 教堂：尖塔 + 十字架 + 玫瑰窗
+      // 教堂：钟楼（拱形钟窗 + 层叠尖顶 + 金十字）+ 圆形玫瑰窗 + 尖拱长窗 + 石拱门
       const cx = x + Math.round(w / 2);
-      const spireTop = Math.max(y + 1, y - 26);
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+      // BldCtx 没有 doorH，按 drawBuilding 同一公式推一次（教堂单层，0.72 系数）
+      const doorH = Math.min(Math.round(g.wallH * 0.72), 46);
+
+      // ① 钟楼：立在屋脊上（gable 的 roofTop 就是脊线），向上 40px
+      const twW = 36;
+      const twX = cx - Math.round(twW / 2);
+      const twTop = g.roofTop - 40;        // 塔身顶
+      const twBot = g.roofTop + 12;        // 底部压进屋顶，避免悬空
       c.fillStyle = OUT;
-      c.fillRect(cx - 9, spireTop, 19, g.roofTop - spireTop + 4);
-      c.fillStyle = '#6f7a86';
-      c.fillRect(cx - 8, spireTop + 1, 17, Math.max(2, g.roofTop - spireTop + 2));
-      c.fillStyle = OUT;
-      for (let i = 0; i < 10; i++) c.fillRect(cx - 8 + i, spireTop - 10 + i, 17 - i * 2, 2);
-      c.fillStyle = '#8b96a2';
-      for (let i = 0; i < 9; i++) c.fillRect(cx - 7 + i, spireTop - 9 + i, 15 - i * 2, 1);
+      c.fillRect(twX - 1, twTop - 1, twW + 2, twBot - twTop + 1);
+      c.fillStyle = '#7a8490';
+      c.fillRect(twX, twTop, twW, twBot - twTop);
+      // 塔身石缝
+      c.fillStyle = 'rgba(0,0,0,.16)';
+      for (let yy = twTop + 9; yy < twBot - 4; yy += 8) c.fillRect(twX + 2, yy, twW - 4, 1);
+      c.fillStyle = 'rgba(255,255,255,.10)';
+      c.fillRect(twX, twTop, twW, 1);
+
+      // ② 钟窗：尖拱形开口（上两行收窄）+ 铜钟
+      const opW = 18, opX = cx - Math.round(opW / 2);
+      const opY = twTop + 9, opH = 16;
+      c.fillStyle = '#2e2a30';
+      c.fillRect(opX + 3, opY, opW - 6, 2);
+      c.fillRect(opX + 1, opY + 2, opW - 2, 2);
+      c.fillRect(opX, opY + 4, opW, opH - 4);
       c.fillStyle = '#c9a44e';
-      c.fillRect(cx, spireTop - 18, 2, 9);
-      c.fillRect(cx - 4, spireTop - 15, 10, 2);
-      const ry = g.winY + 6;
-      c.fillStyle = OUT;
-      c.fillRect(cx - 10, ry - 10, 21, 21);
-      c.fillStyle = '#7a9ac0';
-      c.fillRect(cx - 9, ry - 9, 19, 19);
+      c.fillRect(cx - 4, opY + 6, 8, 8);
+      c.fillStyle = '#e8c87a';
+      c.fillRect(cx - 4, opY + 6, 8, 2);
+      c.fillStyle = '#8a6a2a';
+      c.fillRect(cx - 5, opY + 14, 10, 1);
+
+      // ③ 层叠尖顶：**上窄下宽**（i=0 是塔尖、i 越大越宽）
+      const spireH = 24;
+      for (let i = 0; i < spireH; i++) {
+        const t = i / (spireH - 1);                    // 0 = 尖, 1 = 檐
+        const halfW = Math.max(1, Math.round((twW / 2) * t));
+        const ry = twTop - spireH + i;
+        c.fillStyle = OUT;
+        c.fillRect(cx - halfW - 1, ry, halfW * 2 + 2, 1);
+        c.fillStyle = i < spireH * 0.45 ? '#8b96a2' : '#6f7a86';
+        c.fillRect(cx - halfW, ry, halfW * 2, 1);
+      }
+      // 檐口压边
+      c.fillStyle = '#4a525a';
+      c.fillRect(twX - 3, twTop - 3, twW + 6, 4);
+
+      // ④ 金十字：立在塔尖
+      const crossY = twTop - spireH - 2;
+      c.fillStyle = '#c9a44e';
+      c.fillRect(cx - 1, crossY - 14, 2, 16);
+      c.fillRect(cx - 6, crossY - 10, 12, 2);
+      c.fillStyle = '#e8c87a';
+      c.fillRect(cx - 1, crossY - 14, 1, 16);
+
+      // ⑤ 玫瑰窗：门正上方的圆窗（硬边十字分割，不用 arc 描边）
+      // gable 后墙顶 599、门顶 664，中间 65px；窗心放在两者中点
+      const roseR = 14;
+      const roseY = Math.round((g.wallTop + g.doorY) / 2);
+      // 先挖出深色圆洞（逐行收窄），再填玻璃，避免方框感
+      for (let dy = -roseR - 2; dy <= roseR + 2; dy++) {
+        const hw = Math.round(Math.sqrt(Math.max(0, (roseR + 2) * (roseR + 2) - dy * dy)));
+        c.fillStyle = OUT;
+        c.fillRect(cx - hw, roseY + dy, hw * 2 + 1, 1);
+      }
+      for (let dy = -roseR; dy <= roseR; dy++) {
+        const hw = Math.round(Math.sqrt(Math.max(0, roseR * roseR - dy * dy)));
+        c.fillStyle = '#7a9ac0';
+        c.fillRect(cx - hw, roseY + dy, hw * 2 + 1, 1);
+      }
+      // 十字分割 + 高光
+      c.fillStyle = '#4a5a6a';
+      c.fillRect(cx - 1, roseY - roseR, 2, roseR * 2 + 1);
+      c.fillRect(cx - roseR, roseY - 1, roseR * 2 + 1, 2);
       c.fillStyle = '#b8d8f0';
-      c.fillRect(cx - 3, ry - 7, 7, 15);
-      c.fillRect(cx - 7, ry - 3, 15, 7);
+      c.fillRect(cx - roseR + 4, roseY - roseR + 4, 3, 3);
+      c.fillRect(cx + 3, roseY + 3, 3, 3);
+
+      // ⑥ 尖拱长窗：门左右各两扇（下沿对齐门底，顶做尖拱）
+      const lancW = 22, lancH = 44;
+      const lancY = g.wallBot - lancH - 2;
+      for (const sideX of [
+        wallL + 12, wallL + 12 + lancW + 14,
+        wallR - 12 - lancW - 14 - lancW, wallR - 12 - lancW
+      ]) {
+        if (sideX + lancW > g.doorX - 8 && sideX < g.doorX + g.doorW + 8) continue;
+        c.fillStyle = OUT;
+        c.fillRect(sideX - 2, lancY - 2, lancW + 4, lancH + 4);
+        c.fillStyle = '#6a7a8a';
+        c.fillRect(sideX, lancY, lancW, lancH);
+        // 尖拱顶：上三行收窄
+        c.fillStyle = OUT;
+        c.fillRect(sideX + 7, lancY, lancW - 14, 2);
+        c.fillRect(sideX + 4, lancY + 2, lancW - 8, 2);
+        c.fillStyle = '#8fb0c8';
+        c.fillRect(sideX + 3, lancY + 4, lancW - 6, lancH - 7);
+        // 竖棂
+        c.fillStyle = '#5a6a7a';
+        c.fillRect(sideX + Math.round(lancW / 2) - 1, lancY + 5, 2, lancH - 8);
+        // 玻璃暖光
+        c.fillStyle = 'rgba(232,196,120,.30)';
+        c.fillRect(sideX + 3, lancY + Math.round(lancH * 0.55), lancW - 6, Math.round(lancH * 0.35));
+      }
+
+      // ⑦ 石拱门框：把门包进一道拱形石框（教堂的门比民居更厚）
+      const archW = g.doorW + 16;
+      const archX = g.doorX - 8;
+      c.fillStyle = OUT;
+      c.fillRect(archX - 2, g.doorY - 14, archW + 4, doorH + 16);
+      c.fillStyle = '#b8b2a6';
+      c.fillRect(archX, g.doorY - 12, archW, doorH + 14);
+      // 拱顶：上两行收窄
+      c.fillStyle = OUT;
+      c.fillRect(archX + 6, g.doorY - 18, archW - 12, 4);
+      c.fillStyle = '#b8b2a6';
+      c.fillRect(archX + 7, g.doorY - 17, archW - 14, 3);
+      // 内层门洞（露出原来的木门）
+      c.fillStyle = OUT;
+      c.fillRect(g.doorX - 2, g.doorY - 2, g.doorW + 4, doorH + 2);
+
+      // ⑧ 门前石阶：两级
+      const stW = g.doorW + 30;
+      for (let i = 0; i < 2; i++) {
+        c.fillStyle = OUT;
+        c.fillRect(g.doorX - 15 - (2 - i) * 4 - 1, g.wallBot + 2 + i * 4, stW + (2 - i) * 8 + 2, 5);
+        c.fillStyle = i === 0 ? '#d8d4ca' : '#c8c2b6';
+        c.fillRect(g.doorX - 15 - (2 - i) * 4, g.wallBot + 3 + i * 4, stW + (2 - i) * 8, 3);
+      }
       break;
     }
     case 'I': {

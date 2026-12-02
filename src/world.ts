@@ -496,11 +496,13 @@ export const ROOMS: Record<IndoorScene, Room> = {
 };
 
 /** 农场建筑门位置（B3：坐标来自 farm-40x30.txt；house/coop/barn 门内格，green 温室预留） */
-export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'green' | 'mine', { tx: number; ty: number }> = {
+export const FARM_DOORS: Record<'house' | 'coop' | 'barn' | 'green' | 'mill' | 'mine', { tx: number; ty: number }> = {
   house: { tx: 19, ty: 7 },
   coop: { tx: 7, ty: 5 },
   barn: { tx: 31, ty: 5 },
   green: { tx: 14, ty: 19 },
+  // 风车在农场东侧 (33..36, 13..17)，门字符 w 在 (34,17)
+  mill: { tx: 34, ty: 17 },
   // 矿洞入口已迁到山林北口 (13,1)(14,1)，农场不设入口（R9/R10）
   mine: { tx: 13, ty: 1 }
 };
@@ -637,7 +639,7 @@ export function mineOrePlan(floor: number): Array<{ kind: OreKind; count: number
 }
 
 /** 从室内出来时站在门外哪里（新地图的门都开在建筑下沿，落点在门下方一格） */
-export function farmExitSpot(id: 'house' | 'coop' | 'barn' | 'green'): { tx: number; ty: number; dir: Dir } {
+export function farmExitSpot(id: 'house' | 'coop' | 'barn' | 'green' | 'mill'): { tx: number; ty: number; dir: Dir } {
   const d = FARM_DOORS[id];
   return { tx: d.tx, ty: d.ty + 1, dir: 'down' };
 }

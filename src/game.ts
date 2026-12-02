@@ -1268,11 +1268,12 @@ function targetAtSafe(tx: number, ty: number) {
 /** 门：在农场走进建筑，在室内走回农场；在室外出口格按朝向切换场景 */
 function useDoor(tx: number, ty: number): void {
   const s = state.scene;
-  if (s === 'town' && tx === 18 && ty === 22) { enterScene('mill'); return; }
   if (s === 'farm') {
     if (tx === FARM_DOORS.house.tx && ty === FARM_DOORS.house.ty) { enterScene('house'); return; }
     if (tx === FARM_DOORS.coop.tx && ty === FARM_DOORS.coop.ty) { enterScene('coop'); return; }
     if (tx === FARM_DOORS.barn.tx && ty === FARM_DOORS.barn.ty) { enterScene('barn'); return; }
+    // 风车：农场东侧那栋，门字符 w (34,17)
+    if (tx === FARM_DOORS.mill.tx && ty === FARM_DOORS.mill.ty) { enterScene('mill'); return; }
     // B14：温室门 (15,27)——未完工时显示建造面板
     if (tx === FARM_DOORS.green.tx && ty === FARM_DOORS.green.ty) {
       if ((state.greenhouseBuild ?? 0) < 4) { openGreenhouseBuild(); return; }
@@ -1435,8 +1436,9 @@ function enterScene(id: 'house' | 'coop' | 'barn' | 'greenhouse' | 'mill'): void
 }
 
 function exitToFarm(): void {
-  const from = state.scene === 'greenhouse' ? 'green' : state.scene as 'house' | 'coop' | 'barn';
-  if (state.scene === 'mill') { enterWorldScene('town', { tx: 18, ty: 23, dir: 'down' }); return; }
+  const from = state.scene === 'greenhouse' ? 'green'
+    : state.scene === 'mill' ? 'mill'
+    : state.scene as 'house' | 'coop' | 'barn';
   state.scene = 'farm';
   buildScene('farm');
   // 恢复已解锁的耕地与动态阻挡（树/岩石）

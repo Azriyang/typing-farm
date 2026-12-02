@@ -119,7 +119,7 @@ export function mapDoors(scene: string): Array<{ ch: string; x: number; y: numbe
   const out: Array<{ ch: string; x: number; y: number }> = [];
   for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
     const ch = map.rows[y][x];
-    if (DOOR_CHARS.has(ch)) out.push({ ch, x, y });
+    if (isDoorChar(scene, ch)) out.push({ ch, x, y });
   }
   return out;
 }
@@ -153,7 +153,7 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
     case '%': case '#': return T.CLIFF; // 山壁：独立岩体 tile，与树区分
     case 'g': return T.HEDGE;     // 花坛：实体道具，可走数口径不含它
     case 'A': return T.TREE;      // 果树
-    case 'l': case 'm': case 'o': case 'W': case 'w': return T.HEDGE; // 装饰道具：实体阻挡
+    case 'l': case 'm': case 'o': case 'W': return T.HEDGE; // 装饰道具：实体阻挡（w 在草场是水槽，在农场是风车门）
     case 's': return T.TREE;      // 树桩（阻挡）
   }
 
@@ -161,6 +161,7 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
     switch (ch) {
       case 'H': return T.ROOF;             // 小屋墙体
       case 'D': case 'b': case 'c': case 'p': return T.DOOR;  // 住宅/鸡舍/牛棚/温室门
+      case 'w': return T.DOOR;             // 风车门（2026-12-02：原先误归入"水槽"道具，导致风车进不去）
       case 'B': case 'C': case 'M': case 'P': return T.ROOF;
     }
   }
@@ -170,7 +171,8 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
       case 'R': case 'V': case 'X': return T.ROOF;
       case 'Q': return T.HEDGE;  // 喷泉：阻挡（本体由 drawFountain 画在建筑层，不画灌木）
       case 'd': return T.DOOR;
-      case 'M': return T.DOOR;   // 风车入口（镇子 (18,22)）
+      // 2026-12-02：删掉 `M` 入口。它原先落在镇子主路正中、周围没有建筑，
+      // 渲染成一扇"浮空门"。风车入口改到农场东侧那栋的门 w (34,17)。
       case 'n': return T.HEDGE;   // 公告板：实体阻挡
     }
   }
@@ -184,6 +186,7 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
       case 'S': return T.ROOF;
       case 'd': return T.DOOR;
       case 'h': return T.HEDGE;
+      case 'w': return T.HEDGE;  // 水槽：草场专属道具（农场里的 w 是风车门，见上）
       case 'F': return T.HEDGE;  // 野花丛：装饰阻挡（D5）
       case 'G': return T.TREE;
       case 'R': return T.TREE;   // 岩石：纯装饰，阻挡（D5）
@@ -201,3 +204,9 @@ export function charToTile(ch: string, scene: SceneId | string): TileId {
 
 /** 门字符（需要单独识别，用于场景切换落点） */
 export const DOOR_CHARS = new Set(['D', 'b', 'c', 'p', 'd']);
+
+/** 场景专属门字符：`w` 在农场是风车门，在草场是水槽 —— 不能混进全局表 */
+export function isDoorChar(scene: string, ch: string): boolean {
+  if (DOOR_CHARS.has(ch)) return true;
+  return scene === 'farm' && ch === 'w';
+}

@@ -21,6 +21,7 @@ import './systems.test';
 import './extras.test';
 import './maprender.test';
 import './scene-exits.test';
+import './floating-door.test';
 import { report } from './harness';
 
 report();

@@ -6,7 +6,7 @@ import {
 // B3：新地图的每扇门都站得住，门前一格可走
 test('新地图门与门前格可站', () => {
   buildScene('farm');
-  const farmDoors = [FARM_DOORS.house, FARM_DOORS.coop, FARM_DOORS.barn, FARM_DOORS.green];
+  const farmDoors = [FARM_DOORS.house, FARM_DOORS.coop, FARM_DOORS.barn, FARM_DOORS.green, FARM_DOORS.mill];
   for (const d of farmDoors) {
     ok(tileAt(d.tx, d.ty) === T.DOOR, `farm 门 (${d.tx},${d.ty}) 仍是 DOOR`);
     ok(!isBlockedTile(d.tx, d.ty + 1), `farm 门前 (${d.tx},${d.ty + 1}) 可走`);
@@ -23,7 +23,8 @@ test('新地图门与门前格可站', () => {
 // 附录 D 11：全场景连通性（可走 = 可达、孤立 0）
 test('场景连通：farm/town/forest/pasture 可走=可达、孤立 0', () => {
   // B10：农场北山口 +1；住宅缩到 8×5 → 754
-  const expected: Record<string, number> = { farm: 754, town: 667, forest: 208, pasture: 229 };
+  // 2026-12-02：镇子路中间的假风车门删除，667 → 668
+  const expected: Record<string, number> = { farm: 754, town: 668, forest: 208, pasture: 229 };
   for (const id of ['farm', 'town', 'forest', 'pasture'] as const) {
     buildScene(id);
     const { w, h } = sceneSize(id);

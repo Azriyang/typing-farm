@@ -585,8 +585,8 @@ function drawBuilding(
       drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
       drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
     }
-  } else if (b.ch !== 'G' && b.ch !== 'K') {
-    // 杂货店已有大玻璃橱窗、诊所有落地候诊窗，不再叠加通用窗
+  } else if (b.ch !== 'G' && b.ch !== 'K' && b.ch !== 'E') {
+    // 杂货店/诊所/学校各自有专属窗列，不再叠加通用窗
     drawWindowRow(wallTop + Math.round((wallH - winH) * 0.24), true);
   }
 
@@ -932,17 +932,91 @@ function drawBuildingFeature(
       break;
     }
     case 'E': {
-      // 学校：屋顶小钟楼
-      const bellsX = x + Math.round(w / 2) - 12;
-      const bellY = Math.max(y + 1, y - 10);
+      // 学校：长条平顶楼。特征 = 屋顶钟塔 + 成排教室窗 + 门前石阶 + 旗杆
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+      const innerW = wallR - wallL;
+
+      // ① 屋顶钟塔：立在平顶正中偏右，砖柱 + 拱形开口 + 铜钟 + 尖顶
+      const twW = 34;
+      const twX = x + Math.round(w * 0.62 - twW / 2);
+      const twTop = g.roofTop - 30;
+      const twBot = g.roofTop + 2;
+      // 塔身
       c.fillStyle = OUT;
-      c.fillRect(bellsX - 1, bellY - 1, 26, 16);
-      c.fillStyle = '#87603f';
-      c.fillRect(bellsX, bellY, 24, 14);
-      c.fillStyle = '#553c27';
-      c.fillRect(bellsX + 3, bellY + 3, 18, 8);
+      c.fillRect(twX - 1, twTop - 1, twW + 2, twBot - twTop + 1);
+      c.fillStyle = '#a8785a';
+      c.fillRect(twX, twTop, twW, twBot - twTop);
+      c.fillStyle = '#c08e6a';
+      c.fillRect(twX, twTop, twW, 3);
+      // 砖缝
+      c.fillStyle = 'rgba(0,0,0,.16)';
+      for (let yy = twTop + 8; yy < twBot - 3; yy += 6) c.fillRect(twX + 2, yy, twW - 4, 1);
+      // 拱形开口（硬边：上两行收窄）
+      const opW = 18, opX = twX + Math.round((twW - opW) / 2);
+      const opY = twTop + 8, opH = 14;
+      c.fillStyle = '#3a2e26';
+      c.fillRect(opX + 2, opY, opW - 4, 2);
+      c.fillRect(opX + 1, opY + 2, opW - 2, 2);
+      c.fillRect(opX, opY + 4, opW, opH - 4);
+      // 铜钟
       c.fillStyle = '#c9a44e';
-      c.fillRect(bellsX + 9, bellY + 4, 6, 6);
+      c.fillRect(opX + 6, opY + 5, 6, 7);
+      c.fillStyle = '#e8c87a';
+      c.fillRect(opX + 6, opY + 5, 6, 2);
+      c.fillStyle = '#8a6a2a';
+      c.fillRect(opX + 5, opY + 12, 8, 1);
+      // 尖顶
+      for (let i = 0; i < 8; i++) {
+        c.fillStyle = OUT;
+        c.fillRect(twX + 6 + i, twTop - 8 + i, twW - 12 - i * 2, 1);
+        c.fillStyle = '#6f7a86';
+        c.fillRect(twX + 7 + i, twTop - 8 + i, twW - 14 - i * 2, 1);
+      }
+      c.fillStyle = '#c9a44e';
+      c.fillRect(twX + Math.round(twW / 2) - 1, twTop - 14, 2, 6);
+
+      // ② 成排教室窗：上下两排，每排按开间等分（学校的标志是"一排排窗"）
+      const rows2 = [
+        { y: g.wallTop + 14, h: 26 },
+        { y: g.wallTop + Math.round(g.wallH * 0.60), h: 24 }
+      ];
+      const cols = 4;
+      const slotW = innerW / cols;
+      const cw = Math.min(34, Math.round(slotW * 0.56));
+      for (const row of rows2) {
+        for (let k = 0; k < cols; k++) {
+          const cx2 = x + g.sideW + Math.round(slotW * (k + 0.5) - cw / 2);
+          // 下排避开门的开间
+          if (row === rows2[1] && cx2 + cw > g.doorX - 8 && cx2 < g.doorX + g.doorW + 8) continue;
+          drawPeriodWindow(c, cx2, row.y, cw, row.h);
+        }
+      }
+
+      // ③ 门前石阶：三级硬边台阶（学校门口比民居气派）
+      const stepW = g.doorW + 22;
+      const stepX = g.doorX - 11;
+      for (let i = 0; i < 3; i++) {
+        c.fillStyle = OUT;
+        c.fillRect(stepX - (3 - i) * 3 - 1, g.wallBot + 2 + i * 3, stepW + (3 - i) * 6 + 2, 4);
+        c.fillStyle = i === 0 ? '#d8d4ca' : '#c8c2b6';
+        c.fillRect(stepX - (3 - i) * 3, g.wallBot + 3 + i * 3, stepW + (3 - i) * 6, 2);
+      }
+
+      // ④ 旗杆：立在最左窗左侧，旗面朝左展开（往右会盖住第一扇窗）
+      const fpX = wallL + 6;
+      const fpBase = g.wallBot + 4;
+      const fpTop = g.roofTop + 10;
+      c.fillStyle = '#8a8278';
+      c.fillRect(fpX, fpTop, 2, fpBase - fpTop);
+      c.fillStyle = '#b8b2a6';
+      c.fillRect(fpX, fpTop, 1, fpBase - fpTop);
+      // 旗（挂在杆左侧）
+      c.fillStyle = OUT;
+      c.fillRect(fpX - 14, fpTop + 2, 14, 10);
+      c.fillStyle = '#c9563f';
+      c.fillRect(fpX - 13, fpTop + 3, 12, 8);
+      c.fillStyle = '#e8d8a8';
+      c.fillRect(fpX - 13, fpTop + 3, 12, 1);
       break;
     }
     case 'X': {

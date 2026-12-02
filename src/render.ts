@@ -3921,8 +3921,6 @@ export function render(state: GameState, dt: number, nowMs: number) {
 
   // 耕地与作物（只在农场；未解锁的地块不画）
   if (sceneId === 'farm') {
-    // 小镇里会动的东西（烟、灯笼、井水、喷泉）：必须在动态层，否则永远静止
-    drawTownAnimated(ctx, nowMs);
     for (let i = 0; i < state.plots.length; i++) {
       if (!areaUnlocked(plotAreaOf(i), state.farmUnlocked)) continue;
       const { tx, ty } = plotTileOf(i);
@@ -3930,18 +3928,26 @@ export function render(state: GameState, dt: number, nowMs: number) {
     }
     drawWaterShimmer(ctx, nowMs);
   }
+  // 镇子里会动的东西（烟、灯笼、喷泉）：必须在动态层，否则永远静止。
+  // 以前这段误挂在 farm 分支下，镇子里反而看不到烟和灯火。
+  if (sceneId === 'town') drawTownAnimated(ctx, nowMs);
 
   // 需要按 y 排序的实体
   interface Entity { y: number; draw: () => void }
   const ents: Entity[] = [];
 
   if (!indoor) {
-    for (const node of state.nodes) {
-      if (node.hp <= 0 && node.regrowDay <= 0) continue;
-      ents.push({
-        y: node.ty * TILE + TILE,
-        draw: () => drawNode(ctx, node, nowMs)
-      });
+    // 资源节点按场景隔离：农场节点（树桩/果树/岩石）只在农场画，
+    // 矿点（key 以 m 开头）只在矿洞画。之前不分场景，树会跟到镇子/山林里。
+    if (sceneId === 'farm' || sceneId === 'mine') {
+      for (const node of state.nodes) {
+        if (node.hp <= 0 && node.regrowDay <= 0) continue;
+        if (node.key.startsWith('m') !== (sceneId === 'mine')) continue;
+        ents.push({
+          y: node.ty * TILE + TILE,
+          draw: () => drawNode(ctx, node, nowMs)
+        });
+      }
     }
 
     // 出货箱/订购箱/加工设施都属于农场，只在 farm 场景绘制（草场/镇子/山林不该出现）
@@ -3971,15 +3977,19 @@ export function render(state: GameState, dt: number, nowMs: number) {
         const pos = grazingPos(a.kind, i);
         ents.push({ y: pos.y + 2, draw: () => drawAnimal(ctx, a, nowMs, pos) });
       });
-    } else {
+    } else if (sceneId === 'farm') {
+      // 动物坐标是农场像素坐标，只在农场画；镇子/山林里画出来会变成"随机位置的鸡"
       for (const a of state.animals) {
         ents.push({ y: a.y + 2, draw: () => drawAnimal(ctx, a, nowMs) });
       }
     }
 
-    for (const v of state.villagers ?? []) {
-      if (v.active === false) continue;
-      ents.push({ y: v.y + 2, draw: () => drawVillager(ctx, v, nowMs) });
+    // 村民坐标是镇子像素坐标，只在镇子画
+    if (sceneId === 'town') {
+      for (const v of state.villagers ?? []) {
+        if (v.active === false) continue;
+        ents.push({ y: v.y + 2, draw: () => drawVillager(ctx, v, nowMs) });
+      }
     }
   } else {
     // 室内：只显示住在这个棚里的动物，位置按序号排布
@@ -4351,7 +4361,8 @@ function drawCrop(c: Ctx, cx: number, baseY: number, plot: Plot, cropId: CropId,
 
 /* ---------------- 水波 ---------------- */
 
-function drawWaterShimmer(c: Ctx, nowMs: number) {
+/** 农场池塘的水面波光（动态层；底图里画会永远静止） */
+function drawWaterShimmer(c: Ctx, nowMs: number): void {
   const t = nowMs / 1000;
   c.fillStyle = 'rgba(255,255,255,.22)';
   for (let i = 0; i < 14; i++) {

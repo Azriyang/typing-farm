@@ -516,27 +516,36 @@ export interface SceneExit {
 
 /**
  * B3：场景切换表（唯一的出口事实源，坐标来自 docs/maps/*.txt）。
- * - farm (19,28)(20,28) 朝下 → town (19,29) 朝上
- * - town (19,29)(20,29) 朝下 → farm (19,28) 朝下；town (19,0)(20,0) 朝上 → forest (11,17) 朝上
- * - forest (11,17)(12,17) 朝下 → town (19,0) 朝下
- * - forest (13,1)(14,1) 梯子 → 矿洞（在 useLadder 里单独处理）
+ *
+ * 世界是一条南北直线（2026-12-02 拓扑修正）：
+ *   草场 ↑ 农场 ↑ 镇子 ↑ 山林 ↑ 矿洞
+ * 一路向南走就能从牧场走到矿洞，不需要绕路或回头。
+ *
+ * 落点规则：**永远落在目的地门内一格、背对门**，绝不落在出口格上。
+ * 旧实现把落点直接放在目的地的出口格上，于是农场南门↓ 落在镇子
+ * (19,29)——40×30 地图的最底行。玩家从农场往下走，却从镇子底部钻出来，
+ * 而且脚下就是南出口格，再往下一动又弹回农场。镇子↔山林同样如此。
  */
 export const SCENE_EXITS: Record<string, SceneExit[]> = {
   farm: [
-    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 29, dir: 'up' } },
-    // B10：北面山口 (12,1) 通往草场，站 (12,2) 朝上触发
-    { dir: 'up', to: 'pasture', spawn: { tx: 11, ty: 16, dir: 'down' } }
+    // 农场南门 (19,28)(20,28) ↓ → 镇子北门内一格 (19,1)，面朝镇内
+    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 1, dir: 'down' } },
+    // B10：北面山口 (12,1) ↑ → 草场南口内一格 (11,16)，面朝草场内
+    { dir: 'up', to: 'pasture', spawn: { tx: 11, ty: 16, dir: 'up' } }
   ],
   pasture: [
-    // 草场南口 (11,17)(12,17) 回农场 (12,2)
+    // 草场南口 (11,17)(12,17) ↓ → 农场北山口内一格 (12,2)
     { dir: 'down', to: 'farm', spawn: { tx: 12, ty: 2, dir: 'down' } }
   ],
   town: [
-    { dir: 'down', to: 'farm', spawn: { tx: 19, ty: 28, dir: 'down' } },
-    { dir: 'up', to: 'forest', spawn: { tx: 11, ty: 17, dir: 'up' } }
+    // 镇子北门 (19,0)(20,0) ↑ → 农场南门内一格 (19,27)，面朝农场内
+    { dir: 'up', to: 'farm', spawn: { tx: 19, ty: 27, dir: 'up' } },
+    // 镇子南门 (19,29)(20,29) ↓ → 山林北口内一格 (11,1)，面朝山林内
+    { dir: 'down', to: 'forest', spawn: { tx: 11, ty: 1, dir: 'down' } }
   ],
   forest: [
-    { dir: 'down', to: 'town', spawn: { tx: 19, ty: 0, dir: 'down' } }
+    // 山林北口 (11,0)(12,0) ↑ → 镇子南门内一格 (19,28)，面朝镇内
+    { dir: 'up', to: 'town', spawn: { tx: 19, ty: 28, dir: 'up' } }
   ]
 };
 
@@ -587,8 +596,10 @@ export const EXIT_TILES: Record<string, Array<{ tx: number; ty: number; dir: Dir
     { tx: 12, ty: 1, dir: 'up' }   // B10：北山口（站 (12,2) 朝上触发）
   ],
   pasture: [{ tx: 11, ty: 17, dir: 'down' }, { tx: 12, ty: 17, dir: 'down' }],
+  // 2026-12-02 拓扑修正：镇子北门 → 农场，南门 → 山林
   town: [{ tx: 19, ty: 0, dir: 'up' }, { tx: 20, ty: 0, dir: 'up' }, { tx: 19, ty: 29, dir: 'down' }, { tx: 20, ty: 29, dir: 'down' }],
-  forest: [{ tx: 11, ty: 17, dir: 'down' }, { tx: 12, ty: 17, dir: 'down' }]
+  // 山林已上下翻转：北口 (11,0)(12,0) 接镇子，南端 (13,16)(14,16) 是矿洞入口
+  forest: [{ tx: 11, ty: 0, dir: 'up' }, { tx: 12, ty: 0, dir: 'up' }]
 };
 
 /* ---------------- 矿洞 ---------------- */
@@ -626,7 +637,7 @@ export function mineOrePlan(floor: number): Array<{ kind: OreKind; count: number
 }
 
 /** 从室内出来时站在门外哪里（新地图的门都开在建筑下沿，落点在门下方一格） */
-export function farmExitSpot(id: 'house' | 'coop' | 'barn' | 'green' | 'mine'): { tx: number; ty: number; dir: Dir } {
+export function farmExitSpot(id: 'house' | 'coop' | 'barn' | 'green'): { tx: number; ty: number; dir: Dir } {
   const d = FARM_DOORS[id];
   return { tx: d.tx, ty: d.ty + 1, dir: 'down' };
 }

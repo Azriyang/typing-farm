@@ -445,22 +445,12 @@ function useRope(): void {
   exitMine();
 }
 
-/** 出矿洞回农场 */
+/** 出矿洞回山林洞口（矿洞入口在山林南端 (13,16)(14,16)，农场没有入口） */
 function exitMine(): void {
-  state.scene = 'farm';
+  // 2026-12-02 拓扑修正：矿洞在镇子→山林→矿洞这条线的末端，出洞应当回到山林
+  enterWorldScene('forest', { tx: 13, ty: 15, dir: 'up' });
   state.nodes = state.nodes.filter((n) => !n.key.startsWith('m'));
   setMineFloor(0);
-  buildScene('farm');
-  syncBlockers(state);
-  applySeason(seasonOfDay(state.day));
-  rebuildSceneBase();
-  const spot = farmExitSpot('mine');
-  state.player.x = spot.tx * TILE + TILE / 2;
-  state.player.y = spot.ty * TILE + TILE / 2;
-  state.player.dir = spot.dir;
-  state.player.moving = false;
-  Sound.play('click');
-  UI.resetHotbarCache();
   save();
 }
 

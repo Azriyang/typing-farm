@@ -20,6 +20,7 @@ import './windmill.test';
 import './systems.test';
 import './extras.test';
 import './maprender.test';
+import './scene-exits.test';
 import { report } from './harness';
 
 report();

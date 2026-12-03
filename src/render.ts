@@ -2149,6 +2149,40 @@ function drawTile(c: Ctx, tx: number, ty: number, t: number) {
       break;
     }
     case T.LADDER: {
+      // 矿洞口的 `u`：在森林里是**山壁上的洞口**（两侧是 % 山壁），不是地上的木梯。
+      // 其余场景（矿洞内部的上下梯）仍按木梯画。
+      if (getScene() === 'forest') {
+        // 岩壁底
+        c.fillStyle = '#6b6052';
+        c.fillRect(x, y, TILE, TILE);
+        // 每格一个独立洞口，左右各留 8px 岩柱 → 两个 u 之间自然形成一根石柱
+        const openW = TILE - 16, openX = x + 8;
+        const archH = 9;
+        // 拱边石：画在洞口**外侧**（先画，再让洞口盖住内侧）
+        c.fillStyle = '#a39680';
+        for (let i = 0; i < archH; i++) {
+          const inset = Math.round((archH - i) * 1.5);
+          c.fillRect(openX + inset - 3, y + i, 3, 1);
+          c.fillRect(openX + openW - inset, y + i, 3, 1);
+        }
+        c.fillRect(openX - 3, y + archH, 3, TILE - archH);
+        c.fillRect(openX + openW, y + archH, 3, TILE - archH);
+        // 洞口内膛（黑）：上窄下宽的拱形，逐行画硬边
+        c.fillStyle = '#141010';
+        for (let i = 0; i < TILE; i++) {
+          const inset = i < archH ? Math.round((archH - i) * 1.5) : 0;
+          c.fillRect(openX + inset, y + i, openW - inset * 2, 1);
+        }
+        // 洞口里的梯子（提示"可以下去"）：两根细梁 + 三道横档
+        c.fillStyle = '#7a5a34';
+        c.fillRect(x + Math.round(TILE / 2) - 7, y + 21, 3, TILE - 21);
+        c.fillRect(x + Math.round(TILE / 2) + 4, y + 21, 3, TILE - 21);
+        c.fillStyle = '#a8844e';
+        for (let i = 0; i < 3; i++) {
+          c.fillRect(x + Math.round(TILE / 2) - 7, y + 24 + i * 5, TILE - 28, 2);
+        }
+        break;
+      }
       c.fillStyle = '#4a4038';
       c.fillRect(x, y, TILE, TILE);
       // 梯子：两根竖梁 + 横档

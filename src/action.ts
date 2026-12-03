@@ -4,7 +4,7 @@
    ============================================================ */
 
 import { CROPS } from './config';
-import { targetAt, T, tileAt, isIndoor } from './world';
+import { targetAt, T, tileAt, isIndoor, getScene } from './world';
 import { TOOLS } from './tools';
 import type { GameState, ResNode, ToolId } from './types';
 import { isWoodKind } from './types';
@@ -86,7 +86,8 @@ export function resolveTarget(state: GameState, tx: number, ty: number): ActionI
   const t = targetAt(tx, ty);
   if (!t) return null;
   if (t.kind === 'door') return base('door', isIndoor() ? '出门' : '进屋', null);
-  if (t.kind === 'ladder') return base('ladder', '上下楼', null);
+  // 森林里的 `u` 是矿洞入口，提示用"进矿洞"；矿洞内部才是"上下楼"
+  if (t.kind === 'ladder') return base('ladder', getScene() === 'forest' ? '进矿洞' : '上下楼', null);
   if (t.kind === 'bed') return base('sleep', '睡觉', null);
   if (t.kind === 'shelf') return base('dex', '图鉴', null);
   if (t.kind === 'bench') return base('craft', '加工', null);

@@ -1494,8 +1494,110 @@ function drawBuildingFeature(
       }
       break;
     }
+    case 'R': {
+      // 民居 ×4 共用同一套画法，按**位置与门位**做三种变体，避免南巷三栋完全一样。
+      // 变体不是随机：由 (b.x, b.y) 决定，同一栋每次绘制都一致。
+      //   0 = 带院墙小栅门（北面两栋 4×4）
+      //   1 = 带柴棚（南巷左栋 6×4）
+      //   2 = 带花架（南巷右栋 6×4）
+      const variant = b.y < 12 ? 0 : (b.x < 20 ? 1 : 2);
+
+      if (variant === 0) {
+        // 院墙：门两侧各一段矮墙 + 中间一扇小栅门（北面两栋）
+        const gwY = g.wallBot + 8;
+        for (const side of [-1, 1]) {
+          const gx0 = side < 0 ? x + 6 : g.doorX + g.doorW + 8;
+          const gx1 = side < 0 ? g.doorX - 8 : x + w - 6;
+          if (gx1 <= gx0) continue;
+          c.fillStyle = OUT;
+          c.fillRect(gx0, gwY, gx1 - gx0, 5);
+          c.fillStyle = '#c8c2b6';
+          c.fillRect(gx0, gwY + 1, gx1 - gx0, 3);
+          c.fillStyle = 'rgba(255,255,255,.18)';
+          c.fillRect(gx0, gwY + 1, gx1 - gx0, 1);
+        }
+        // 小栅门：门正前方的矮门（两扇，中间留缝）
+        const gateW = Math.min(30, g.doorW + 4);
+        const gateX = g.doorX + Math.round((g.doorW - gateW) / 2);
+        c.fillStyle = OUT;
+        c.fillRect(gateX - 1, gwY - 3, gateW + 2, 8);
+        c.fillStyle = '#8a6a48';
+        c.fillRect(gateX, gwY - 2, Math.round(gateW / 2) - 1, 6);
+        c.fillRect(gateX + Math.round(gateW / 2) + 1, gwY - 2, Math.round(gateW / 2) - 1, 6);
+        c.fillStyle = '#a8845e';
+        c.fillRect(gateX, gwY - 2, gateW, 1);
+      } else if (variant === 1) {
+        // 柴棚：门右侧贴墙一个斜顶小棚 + 堆柴（南巷左栋）
+        const shW = 38, shH = 26;
+        const shX = x + w - g.sideW - shW - 10;
+        const shY = g.wallBot - shH;
+        if (shX > g.doorX + g.doorW + 6) {
+          // 棚顶（单坡，向左低）
+          for (let i = 0; i < 6; i++) {
+            c.fillStyle = OUT;
+            c.fillRect(shX - 2 + i, shY - 6 + i, shW + 4 - i * 2, 2);
+            c.fillStyle = '#6b4a2e';
+            c.fillRect(shX - 1 + i, shY - 5 + i, shW + 2 - i * 2, 1);
+          }
+          // 棚柱
+          c.fillStyle = OUT;
+          c.fillRect(shX + 2, shY + 2, 3, shH - 2);
+          c.fillRect(shX + shW - 5, shY + 2, 3, shH - 2);
+          c.fillStyle = '#8a5f38';
+          c.fillRect(shX + 3, shY + 2, 1, shH - 4);
+          c.fillRect(shX + shW - 4, shY + 2, 1, shH - 4);
+          // 柴堆：交叉堆叠的圆木（硬边小矩形）
+          for (let r = 0; r < 3; r++) {
+            for (let k = 0; k * 11 < shW - 12; k++) {
+              const lx = shX + 5 + k * 11 + (r % 2 ? 5 : 0);
+              const ly = g.wallBot - 7 - r * 6;
+              if (lx + 10 > shX + shW - 3) continue;
+              c.fillStyle = OUT;
+              c.fillRect(lx, ly, 10, 6);
+              c.fillStyle = r % 2 ? '#a8763f' : '#8a5f38';
+              c.fillRect(lx + 1, ly + 1, 8, 4);
+              c.fillStyle = '#c9955a';
+              c.fillRect(lx + 2, ly + 1, 5, 1);
+            }
+          }
+        }
+      } else {
+        // 花架：门左侧木架 + 斜撑 + 垂下的藤（南巷右栋）
+        const perW = 52;
+        const perX = x + g.sideW + 8;
+        const perTop = g.wallTop + 20;
+        if (perX + perW < g.doorX - 6) {
+          // 架顶横木（两根）
+          c.fillStyle = OUT;
+          c.fillRect(perX - 1, perTop - 1, perW + 2, 5);
+          c.fillStyle = '#8a5f38';
+          c.fillRect(perX, perTop, perW, 3);
+          c.fillStyle = '#a8763f';
+          c.fillRect(perX, perTop, perW, 1);
+          // 两根斜撑：从墙上的锚点斜到架外端（2px 宽，硬边步进）
+          for (const side of [0, 1]) {
+            const ax = side === 0 ? perX + perW - 6 : perX + 4;
+            const dir = side === 0 ? 1 : -1;
+            for (let i = 0; i < 16; i++) {
+              c.fillStyle = '#6b4a2e';
+              c.fillRect(ax + dir * Math.round(i * 0.55), perTop + 4 + i, 2, 1);
+            }
+          }
+          // 藤蔓：从横木垂下的绿条 + 花点
+          for (let k = 0; k * 8 < perW - 4; k++) {
+            const vx = perX + 4 + k * 8;
+            const len = 10 + ((k * 13) % 14);
+            c.fillStyle = k % 2 ? '#4a7a3a' : '#5a8a46';
+            c.fillRect(vx, perTop + 3, 2, len);
+            c.fillStyle = k % 3 ? '#e86a9a' : '#f2d45c';
+            c.fillRect(vx - 1, perTop + 3 + len, 4, 3);
+          }
+        }
+      }
+      break;
+    }
     default:
-      // 民居 R：最简，不加附件
+      // 其它字符（暂未设计）：最简，不加附件
       break;
   }
 }

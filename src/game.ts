@@ -2747,7 +2747,6 @@ function tryInteract(): void {
 
   const info = resolveTarget(state, tx, ty);
   if (!info) return;
-
   if (info.kind === 'bin') { openBin(); return; }
   if (info.kind === 'board') { openBoard(); return; }
   if (info.kind === 'order') { openShop(); return; }
@@ -2771,7 +2770,12 @@ function tryInteract(): void {
   }
 
   if (info.needsSeed) {
-    if (!ensureSeedInHand()) return;
+    // 2026-12-03：只有'刚自动从背包取出种子'这一种情况要中断——
+    // 那时手里本来是别的工具，不该把这次按键算成一次完整的播种劳作
+    // （以前会出现"扣了体力但什么都没种"）。切到快捷栏里已有的种子则直接播种。
+    const seedState = ensureSeedInHand();
+    if (seedState === null) return;
+    if (seedState === 'fetched') return;
   }
 
   if (info.kind === 'fish') {
@@ -2795,10 +2799,18 @@ function tryInteract(): void {
   startAction(info);
 }
 
-/** 保证手里拿着可用的种子 */
-function ensureSeedInHand(): boolean {
+/**
+ * 保证手里拿着可用的种子。
+ * 返回：
+ *   'ready'   —— 手里已经是种子，可以直接播种
+ *   'switched'—— 快捷栏里有别的种子，已切过去，可以直接播种
+ *   'fetched' —— 刚从背包取出一份放进快捷栏：**这次不算劳作**，
+ *                让玩家再按一次空格播种（避免"扣了体力却没种下去"）
+ *   null      —— 没有种子
+ */
+function ensureSeedInHand(): 'ready' | 'switched' | 'fetched' | null {
   const ref = state.hotbar[state.equipSlot];
-  if (ref && ref.type === 'seed' && Bag.countInBag(state.bag, ref.id) > 0) return true;
+  if (ref && ref.type === 'seed' && Bag.countInBag(state.bag, ref.id) > 0) return 'ready';
 
   // 快捷栏里是否有别的种子
   for (let i = 0; i < state.hotbar.length; i++) {
@@ -2806,7 +2818,7 @@ function ensureSeedInHand(): boolean {
     if (r && r.type === 'seed' && Bag.countInBag(state.bag, r.id) > 0) {
       state.equipSlot = i;
       UI.resetHotbarCache();
-      return true;
+      return 'switched';
     }
   }
 
@@ -2814,7 +2826,7 @@ function ensureSeedInHand(): boolean {
   const seed = state.bag.find((s) => s && s.kind === 'seed');
   if (!seed) {
     UI.toast('没有种子了，去订购箱买一些', 'bad');
-    return false;
+    return null;
   }
   const slot = state.hotbar.findIndex((r) => r === null);
   const refNew: HotbarRef = { type: 'seed', id: seed.id };
@@ -2825,8 +2837,8 @@ function ensureSeedInHand(): boolean {
     state.hotbar[state.equipSlot] = refNew;
   }
   UI.resetHotbarCache();
-  UI.toast(`把${getDef(seed.id)?.name ?? '种子'}放到手上`);
-  return true;
+  UI.toast(`把${getDef(seed.id)?.name ?? '种子'}放到手上，再按一次空格播种`);
+  return 'fetched';
 }
 
 /* ---------------- 动物照料 ---------------- */
@@ -5038,6 +5050,8 @@ export function boot(): void {
     get state() { return state; },
     get pending() { return pending; },
     get fishing() { return fishing; },
+    /** 调试：主循环是否在跑（false 时所有按键/交互都会被 onKeyDown / tryInteract 挡掉） */
+    get running() { return running; },
     session,
     interact: tryInteract,
     save,

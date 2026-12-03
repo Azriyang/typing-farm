@@ -1,7 +1,7 @@
 import { test, ok, eq } from './harness';
 import { TypingSession, EN_ALLOWED } from '../src/typing';
 import type { TypingResult } from '../src/typing';
-import { normalizeEntries, difficulty, formatEntry } from '../src/words';
+import { normalizeEntries, difficulty, formatEntry, makeWords } from '../src/words';
 
 function session() {
   let result: TypingResult | null = null;
@@ -93,4 +93,15 @@ test('词库存取往返：编辑回显后再保存，命令不被拆碎', () =>
   const angular = normalizeEntries('<select>｜查询语句');
   const again = normalizeEntries(angular.map(formatEntry).join('\n'));
   eq(again[0].en, '<select>', '尖括号词条往返不丢');
+});
+
+// 2026-12-03：收获/多词动作要求连打 n 个词。以前 makeWords 是独立随机抽取，
+// 可能出现 ["blast","blast"] 这种连打同一个词。改为同组内去重。
+test('makeWords：同一组内的词不重复', () => {
+  for (const band of [0, 1, 2, 3]) {
+    for (let round = 0; round < 30; round++) {
+      const ws = makeWords('farm', band, '农活', 3).map((w) => w.text);
+      eq(new Set(ws).size, ws.length, `band ${band} 第 ${round} 轮无重复：${ws.join('/')}`);
+    }
+  }
 });

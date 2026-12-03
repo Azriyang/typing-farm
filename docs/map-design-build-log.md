@@ -895,3 +895,32 @@ window.dispatchEvent(new KeyboardEvent('keydown', { code:'KeyS', key:'s', bubble
 ### 未修（记录）
 
 - `__farm` 新增 `running` 只读字段与 `debugPickFish`，都只用于调试，不是玩法入口。
+
+### 发现并修复：多词动作连打同一个词
+
+**现象**：收获要打 2 个词，实测出现过 `["blast","blast"]`。
+
+**根因**：`makeWords` 的注释写"洗牌袋保证不重复"，但实现是**循环调用 `makeWord`
+各自独立随机**。`pickByProgress` 虽有 `recent` 缓冲（最近 12 个），但当学习状态
+把可选范围压到极少几个词时（新档只认得一两个词），仍会连着抽到同一个。
+
+**修法**：`makeWords` 组内去重——撞词先重抽 8 次；仍撞则从同档候选里挑一个
+没用过的（词库真只有 1 个词时才会允许重复）。
+
+**验证**：tsc 全绿；87/87；构建 363KB。
+浏览器连开 6 次收获面板，词对分别为
+blast/water、blast/bundle、blast/bundle、blast/shade、blast/water、blast/bundle，
+**6/6 无重复**。
+
+### 完整玩法闭环实测（键盘真输入）
+
+用页面内 `dispatchEvent` 驱动（与真实按键同一条代码路径），完整跑通：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 走出畜栏（(7,9) 缺口） | ✅ 精确移动到缺口后穿出 |
+| 开垦 | 题目 `grow` → 地块 `tilled: true`，体力 100→96 |
+| 自动取种子 | 手持锄头按空格 → 种子入快捷栏，**体力不变**，提示再按一次 |
+| 播种 | 题目 `husk` → `crop: turnip`，种子 6→5，体力 100→97 |
+| 浇水 | 自动换水壶 → 题目 `weed` → `watered: true`，体力 97→95 |
+| 收获（2 词） | `blast`+`water` → `crop: null`，背包 +`crop.turnip×1`，体力 92→87 |

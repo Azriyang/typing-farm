@@ -601,10 +601,26 @@ export function makeWord(cat: WordCategory, bandIndex: number, zh: string): Word
   };
 }
 
-/** 取 n 个词（洗牌袋保证不重复） */
+/** 取 n 个词。同一组内尽量不重复（连打两遍同一个词太枯燥）。 */
 export function makeWords(cat: WordCategory, bandIndex: number, zh: string, n: number): Word[] {
   const out: Word[] = [];
-  for (let i = 0; i < n; i++) out.push(makeWord(cat, bandIndex, zh));
+  const used = new Set<string>();
+  for (let i = 0; i < n; i++) {
+    let w = makeWord(cat, bandIndex, zh);
+    // 撞了就再抽几次
+    for (let tries = 0; tries < 8 && used.has(w.text); tries++) w = makeWord(cat, bandIndex, zh);
+    // 仍撞（词库/学习状态把范围压到极少几个词）→ 从同档候选里挑一个没用过的
+    if (used.has(w.text)) {
+      const pool = candidates(cat, BANDS[Math.max(0, Math.min(BANDS.length - 1, bandIndex))])
+        .filter((e) => !used.has(e.en));
+      if (pool.length > 0) {
+        const e = pool[Math.floor(Math.random() * pool.length)];
+        w = { text: e.en, zh: e.zh || WORD_ZH[e.en] || zh, diff: difficulty(e.en) };
+      }
+    }
+    used.add(w.text);
+    out.push(w);
+  }
   return out;
 }
 

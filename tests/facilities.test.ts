@@ -51,3 +51,26 @@ test('四种设施定义齐全', () => {
   eq(FACILITY_ORDER.length, 4, '4 种设施');
   for (const k of FACILITY_ORDER) ok(!!FACILITY_DEFS[k].zh && !!FACILITY_DEFS[k].en, `${k} 有中英名`);
 });
+
+// 2026-12-03 复核：B13 的"147 合法 / 6 断图"是 D1 早期农场的口径。
+// 当前图（含温室、北山口、道具位移）实测候选 212 / 合法 152 / 拒绝 60。
+// 这条测试盯住"拒绝数"而不是固定坐标：地图再变，只要判定逻辑没坏，
+// 拒绝数应该仍然是"2×2 会切断连通或门前被占"的那些点。
+test('B13 复核：当前农场 2×2 候选 212，合法 152，拒绝 60', () => {
+  buildScene('farm');
+  const { w, h } = sceneSize('farm');
+  let cand = 0, legal = 0;
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    let allGrass = true;
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+      const t = tileAt(x + dx, y + dy);
+      if (t !== T.GRASS && t !== T.FLOWER) allGrass = false;
+    }
+    if (!allGrass) continue;
+    cand++;
+    if (canPlaceFacility(x, y)) legal++;
+  }
+  eq(cand, 212, '2×2 全草地候选');
+  eq(legal, 152, '合法放置点');
+  eq(cand - legal, 60, '被拒绝（切断连通 / 门前被占）');
+});

@@ -582,7 +582,7 @@ function drawBuilding(
   };
   if (form.storeys === 2) {
     // 二层楼：上层 2 扇，下层 1 扇（避开门的开间），保持楼层感又不堆窗
-    if (b.ch !== 'I') {
+    if (b.ch !== 'I' && b.ch !== 'V') {
       drawWindowRow(wallTop + Math.round(wallH * 0.12), false);
       drawWindowRow(wallTop + Math.round(wallH * 0.56), true);
     }
@@ -1410,25 +1410,87 @@ function drawBuildingFeature(
       break;
     }
     case 'V': {
-      // 村长家：石柱门廊 + 阳台栏杆
-      for (const side of [-1, 1]) {
-        const px = g.doorX + (side < 0 ? -16 : g.doorW + 8);
-        c.fillStyle = OUT;
-        c.fillRect(px - 1, g.wallTop + 8, 12, g.wallBot - g.wallTop - 8);
-        c.fillStyle = '#d8d2c4';
-        c.fillRect(px, g.wallTop + 9, 10, g.wallBot - g.wallTop - 10);
-        c.fillStyle = '#f2efe8';
-        c.fillRect(px, g.wallTop + 9, 3, g.wallBot - g.wallTop - 10);
-        c.fillStyle = OUT;
-        c.fillRect(px - 2, g.wallTop + 5, 14, 5);
-        c.fillStyle = '#e8e2d4';
-        c.fillRect(px - 1, g.wallTop + 6, 12, 3);
+      // 村长家：5×4 二层小楼。墙高只有 90px，石柱不能通到顶（像脚手架）。
+      // 特征 = 角石 + 只到门楣高的门廊石柱 + 三角山花门罩 + 上层双窗
+      const wallL = x + g.sideW, wallR = x + w - g.sideW;
+      const doorH2 = Math.min(Math.round(g.wallH * 0.56), 46);
+
+      // ① 角石（quoins）：墙两端交错凸出的石块，宅子的"厚实感"来自这里
+      for (const sideX of [wallL, wallR - 9]) {
+        for (let i = 0; i * 11 < g.wallH - 6; i++) {
+          const qy = g.wallTop + 4 + i * 11;
+          const qw = i % 2 ? 9 : 6;
+          c.fillStyle = OUT;
+          c.fillRect(sideX - 1, qy - 1, qw + 2, 9);
+          c.fillStyle = i % 2 ? '#e8e2d4' : '#d8d2c4';
+          c.fillRect(sideX, qy, qw, 7);
+          c.fillStyle = 'rgba(255,255,255,.35)';
+          c.fillRect(sideX, qy, qw, 1);
+        }
       }
+
+      // ② 门廊石柱：只到门楣高度（不通到屋檐），柱头柱础分明
+      const colH = doorH2 + 10;
+      const colY = g.wallBot - colH;
+      for (const side of [-1, 1]) {
+        const px = g.doorX + (side < 0 ? -17 : g.doorW + 7);
+        // 柱础
+        c.fillStyle = OUT;
+        c.fillRect(px - 1, g.wallBot - 7, 14, 7);
+        c.fillStyle = '#d8d2c4';
+        c.fillRect(px, g.wallBot - 6, 12, 5);
+        // 柱身
+        c.fillStyle = OUT;
+        c.fillRect(px - 1, colY, 14, colH);
+        c.fillStyle = '#e8e2d4';
+        c.fillRect(px, colY + 1, 12, colH - 2);
+        c.fillStyle = '#f6f3ea';
+        c.fillRect(px + 1, colY + 1, 4, colH - 2);
+        c.fillStyle = 'rgba(0,0,0,.12)';
+        c.fillRect(px + 10, colY + 1, 2, colH - 2);
+        // 柱头
+        c.fillStyle = OUT;
+        c.fillRect(px - 2, colY - 5, 16, 6);
+        c.fillStyle = '#e8e2d4';
+        c.fillRect(px - 1, colY - 4, 14, 4);
+      }
+
+      // ③ 门罩三角山花：架在两根柱头之间（古典门廊的标志）
+      // 上窄下宽：i=0 是最上面那条（最窄），i 越大越宽。
+      const pedW = g.doorW + 30;
+      const pedX = g.doorX - 15;
+      const pedY = colY - 5;
+      const pedH = 7;                       // 7 条 × 2px = 14px
+      for (let i = 0; i < pedH; i++) {
+        const inset = (pedH - 1 - i) * 3;   // 顶部缩进最多，底部 0
+        const ww = pedW - inset * 2;
+        if (ww <= 0) continue;
+        const ry = pedY - pedH * 2 + i * 2;
+        c.fillStyle = i < 2 ? '#f6f3ea' : '#e8e2d4';
+        c.fillRect(pedX + inset, ry, ww, 2);
+      }
+      // 三角的左右斜边（硬边轮廓）
+      for (let i = 0; i < pedH; i++) {
+        const inset = (pedH - 1 - i) * 3;
+        const ry = pedY - pedH * 2 + i * 2;
+        c.fillStyle = OUT;
+        c.fillRect(pedX + inset - 1, ry, 1, 2);
+        c.fillRect(pedX + pedW - inset, ry, 1, 2);
+      }
+      // 山花横梁
       c.fillStyle = OUT;
-      c.fillRect(x + g.sideW + 6, g.winY + g.winH + 6, w - g.sideW * 2 - 12, 2);
-      c.fillStyle = '#e8e2d4';
-      for (let i = 0; i < 8; i++) {
-        c.fillRect(x + g.sideW + 10 + i * Math.round((w - g.sideW * 2 - 20) / 8), g.winY + g.winH + 8, 2, 6);
+      c.fillRect(pedX - 1, pedY - 1, pedW + 2, 4);
+      c.fillStyle = '#d8d2c4';
+      c.fillRect(pedX, pedY, pedW, 2);
+
+      // ④ 上层双窗：村长家的二层要看得出来（通用窗已让位，自己排）
+      const winW3 = 26, winH3 = 24;
+      const winY3 = g.wallTop + 10;
+      for (const wx of [
+        wallL + 12,
+        wallR - 12 - winW3
+      ]) {
+        drawPeriodWindow(c, wx, winY3, winW3, winH3);
       }
       break;
     }

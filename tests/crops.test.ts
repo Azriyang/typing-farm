@@ -52,3 +52,17 @@ test('canPlantAt：冬季露天禁播 + 温室专属', () => {
     eq(canPlantAt(warm, s, 'greenhouse'), true, `温室专属 ${s} 温室可种`);
   }
 });
+
+// 2026-12-03 定案：温室专属作物是 **4 种**（菠菜/胡萝卜/芜菁/西兰花）。
+// 山茶是普通冬季花卉——冬季社交筹码，设成专属会让第 1 年秋季前拿不到花。
+// 注意：冬季露天本来禁播（canPlantAt 的 season 规则），所以山茶也只能在温室种，
+// 但这跟"温室专属"是两个不同的字段。
+test('温室专属作物 = 4 种，山茶不在其中', () => {
+  const only = (Object.keys(CROPS) as Array<keyof typeof CROPS>).filter((id) => CROPS[id].greenhouseOnly);
+  eq(only.length, 4, `温室专属 ${only.length} 种：${only.join('/')}`);
+  eq(only.sort().join(','), 'broccoli,carrot,radish,spinach', '四种温室专属');
+  ok(!CROPS.camellia.greenhouseOnly, '山茶不是温室专属');
+  // 秋季露天可种（证明它不是"spot 限定"），冬季受季节规则限制
+  eq(canPlantAt(CROPS.camellia, 'autumn', 'farm'), true, '山茶秋季露天可种');
+  eq(canPlantAt(CROPS.camellia, 'winter', 'greenhouse'), true, '山茶冬季温室可种');
+});

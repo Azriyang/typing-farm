@@ -5043,6 +5043,15 @@ export function boot(): void {
     save,
     newState,
     debugCamera,
-    debugSampleBase
+    debugSampleBase,
+    /** 调试：按钓位抽 N 次鱼，用于验证鱼池权重（不消耗体力） */
+    debugPickFish(spot: string, n = 20) {
+      const out: Record<string, number> = {};
+      for (let i = 0; i < n; i++) {
+        const f = pickFish(1, { season: seasonOfDay(state.day), spot: spot as never, hour: Math.floor(state.time / 60), weather: state.weather });
+        out[f.id] = (out[f.id] ?? 0) + 1;
+      }
+      return out;
+    }
   };
 }

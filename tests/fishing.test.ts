@@ -48,3 +48,29 @@ test('新增 5 种鱼全部存在，价格符合设计', () => {
     eq(f!.price, price, `${id} 价格`);
   }
 });
+
+// 2026-12-03：冰钓/地下湖是专属鱼池，不吃 spots:['any'] 的鲤鱼。
+// 修之前鲤鱼（权重 30 / 价格 30）会混进来，把期望从 119/148 腰斩到 64.5/78.8。
+test('专属鱼池不出鲤鱼；冰钓 119G / 地下湖 148G', () => {
+  const ctx = (spot: 'ice' | 'lake'): FishCtx => ({ season: 'winter', spot, hour: 12, weather: 'sunny' });
+  for (let i = 0; i < 200; i++) {
+    ok(pickFish(1, ctx('ice')).id !== 'carp', '冰钓池不出鲤鱼');
+    ok(pickFish(1, ctx('lake')).id !== 'carp', '地下湖池不出鲤鱼');
+  }
+  // 期望收益（按 weight 加权）
+  const exp = (spot: 'ice' | 'lake') => {
+    const pool = FISH.filter((f) => f.spots?.includes(spot));
+    const w = pool.reduce((s, f) => s + f.weight, 0);
+    return pool.reduce((s, f) => s + f.price * f.weight, 0) / w;
+  };
+  ok(Math.abs(exp('ice') - 119) < 0.5, `冰钓期望 ${exp('ice').toFixed(1)} ≈ 119`);
+  ok(Math.abs(exp('lake') - 148) < 0.5, `地下湖期望 ${exp('lake').toFixed(1)} ≈ 148`);
+});
+
+// 池塘（非专属池）仍应该能出鲤鱼——这是"日常口袋钱"的保底
+test('普通钓位仍然出鲤鱼', () => {
+  const ctx: FishCtx = { season: 'spring', spot: 'north', hour: 12, weather: 'sunny' };
+  let carp = 0;
+  for (let i = 0; i < 200; i++) if (pickFish(1, ctx).id === 'carp') carp++;
+  ok(carp > 0, `春·北岸仍出鲤鱼（200 次中 ${carp} 次）`);
+});

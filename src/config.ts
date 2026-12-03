@@ -130,6 +130,9 @@ export const CROPS: Record<CropId, CropDef> = {
     season: 'spring'
   },
   camellia: {
+    // 山茶**不是**温室专属：它是冬季社交筹码（45G、8 天、送礼加好感）。
+    // 设成 greenhouseOnly 会让玩家在第 1 年秋季前完全拿不到花，送礼链断档。
+    // 施工单 B8 写"5 种温室专属"含山茶，2026-12-03 定为 4 种（见 build-log）。
     id: 'camellia', zh: '山茶', en: 'camellia',
     days: 8, price: 45, seed: 70,
     leaf: '#4a7a44', fruit: '#d94a4a', shape: 'flower', emoji: '🌺',

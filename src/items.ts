@@ -67,14 +67,14 @@ export const FISH: FishDef[] = [
   { id: 'catfish', zh: '鲶鱼', en: 'catfish', price: 130, weight: 8, icon: '🐡', seasons: ['summer'], spots: ['south'], hourFrom: 18 },
   { id: 'salmon', zh: '鲑鱼', en: 'salmon', price: 180, weight: 5, icon: '🍣', seasons: ['autumn'], spots: ['west'], hourTo: 18 },
   { id: 'eel', zh: '鳗鱼', en: 'eel', price: 230, weight: 3, icon: '🐍', seasons: ['summer'], spots: ['south'], hourFrom: 18 },
-  { id: 'sturgeon', zh: '鲟鱼', en: 'sturgeon', price: 330, weight: 2, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
+  { id: 'sturgeon', zh: '鲟鱼', en: 'sturgeon', price: 330, weight: 1, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
   { id: 'koi', zh: '锦鲤', en: 'koi', price: 520, weight: 1, icon: '🎏', spots: ['south'], hourTo: 18, weather: ['sunny'] },
   // B12：新增 5 种（全部 fish 类）
   { id: 'icefish', zh: '冰鱼', en: 'icefish', price: 90, weight: 8, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
-  { id: 'whitefish', zh: '白鱼', en: 'whitefish', price: 140, weight: 4, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
-  { id: 'cavebass', zh: '洞穴鲈', en: 'cavebass', price: 120, weight: 10, icon: '🐠', spots: ['lake'] },
-  { id: 'blindfish', zh: '盲鱼', en: 'blindfish', price: 180, weight: 5, icon: '🐟', spots: ['lake'] },
-  { id: 'crystalﬁsh', zh: '水晶鱼', en: 'crystalﬁsh', price: 260, weight: 3, icon: '🐟', spots: ['lake'] }
+  { id: 'whitefish', zh: '白鱼', en: 'whitefish', price: 140, weight: 1, icon: '🐟', seasons: ['winter'], spots: ['ice'] },
+  { id: 'cavebass', zh: '洞穴鲈', en: 'cavebass', price: 120, weight: 12, icon: '🐠', spots: ['lake'] },
+  { id: 'blindfish', zh: '盲鱼', en: 'blindfish', price: 180, weight: 7, icon: '🐟', spots: ['lake'] },
+  { id: 'crystalﬁsh', zh: '水晶鱼', en: 'crystalﬁsh', price: 260, weight: 1, icon: '🐟', spots: ['lake'] }
 ];
 
 for (const f of FISH) {
@@ -93,7 +93,13 @@ for (const f of FISH) {
 export interface FishCtx { season: Season; spot: FishSpot; hour: number; weather: Weather }
 /** B12：按 季节×钓位×时段×天气 过滤后再加权；不匹配直接不出现 */
 export function pickFish(tier: number, ctx?: FishCtx): FishDef {
+  // 2026-12-03：冰钓/地下湖是"专属鱼池"，只该出专属鱼。
+  // 鲤鱼带 spots:['any']、权重 30（全鱼最高）、价格 30，混进来会把期望腰斩：
+  // 冰钓 119 → 64.5、地下湖 148 → 78.8。专属池排除 any，设计值才成立。
+  const SPECIAL_SPOTS: FishSpot[] = ['ice', 'lake'];
+  const exclusive = !!ctx && SPECIAL_SPOTS.includes(ctx.spot);
   const pool = ctx ? FISH.filter((f) => {
+    if (exclusive && f.spots?.includes('any')) return false;
     if (f.spots && !f.spots.includes('any') && !f.spots.includes(ctx.spot)) return false;
     if (f.seasons && !f.seasons.includes(ctx.season)) return false;
     if (f.hourFrom != null && ctx.hour < f.hourFrom) return false;

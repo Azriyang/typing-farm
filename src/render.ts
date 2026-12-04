@@ -73,10 +73,17 @@ export function floatText(x: number, y: number, text: string, color = '#fff6d8',
 
 /* ---------------- 颜色工具 ---------------- */
 
+/**
+ * 确定性 2D 哈希，返回 [0,1)。
+ * 注意：JS 位运算是 32 位有符号的，`h * 1274126177` 会溢出成 double 精度再被 `|0` 截断，
+ * 早先这里用 `(h ^ (h >> 16)) >>> 0` 只得到 0~0.5（高位被符号位吃掉），
+ * 导致所有"随机"位置都挤在格子左上角。改用 Math.imul + 无符号右移修正。
+ */
 function hash(x: number, y: number): number {
-  let h = x * 374761393 + y * 668265263;
-  h = (h ^ (h >> 13)) * 1274126177;
-  return ((h ^ (h >> 16)) >>> 0) / 4294967295;
+  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
 }
 
 /* ---------------- 初始化 ---------------- */
@@ -4808,77 +4815,101 @@ function drawPlot(c: Ctx, plot: Plot, x: number, y: number, nowMs: number) {
 
   if (plot.tilled) {
     const sh = plot.watered ? MAT.soilWet : MAT.soil;
+    const ix = Math.round(x), iy = Math.round(y);
     // 外沿（略深，形成田埂）
     c.fillStyle = sh.line;
-    c.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+    c.fillRect(ix + 1, iy + 1, TILE - 2, TILE - 2);
     // 土面
     c.fillStyle = sh.base;
-    c.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
-    // 上缘受光
-    c.fillStyle = sh.hi;
-    c.fillRect(x + 3, y + 3, TILE - 6, 1);
-    // 垄沟：暗槽 + 上沿高光
-    for (let i = 0; i < 3; i++) {
-      const gy = y + 11 + i * 12;
+    c.fillRect(ix + 3, iy + 3, TILE - 6, TILE - 6);
+    // 细碎土粒：让耕地也有"土"的质感，而不是一块纯色板
+    for (let k = 0; k < 14; k++) {
+      const r1 = hash(ix * 5 + k * 11, iy * 7 + k * 13);
+      const r2 = hash(iy * 11 + k * 17, ix * 13 + k * 19);
+      c.fillStyle = r1 > 0.5 ? sh.hi : sh.dark;
+      c.fillRect(ix + 4 + Math.floor(r1 * (TILE - 10)), iy + 4 + Math.floor(r2 * (TILE - 10)), 2, 2);
+    }
+    // 垄沟：4 条（间距 8px），暗槽 2px + 上沿 1px 高光，沟更深才看得出是"翻过的地"
+    for (let i = 0; i < 4; i++) {
+      const gy = iy + 9 + i * 8;
       c.fillStyle = sh.dark;
-      c.fillRect(x + 7, gy, TILE - 14, 4);
+      c.fillRect(ix + 5, gy, TILE - 10, 2);
       c.fillStyle = sh.hi;
-      c.fillRect(x + 7, gy - 1, TILE - 14, 1);
+      c.fillRect(ix + 5, gy - 1, TILE - 10, 1);
     }
     if (plot.watered) {
-      // 湿润反光
-      c.fillStyle = 'rgba(140,210,240,.16)';
-      c.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+      // 湿润：整体压暗一档 + 冷色反光（湿土比干土明显更深）
+      c.fillStyle = 'rgba(30,45,70,.16)';
+      c.fillRect(ix + 3, iy + 3, TILE - 6, TILE - 6);
+      c.fillStyle = 'rgba(140,210,240,.10)';
+      c.fillRect(ix + 3, iy + 3, TILE - 6, TILE - 6);
     }
   } else {
-    // 未开垦的荒地：干硬土块 + 零星枯草（不是"发霉的方砖"）
-    // 用 stacked fillRect 做起伏：底土 → 高低不一的土块 → 干裂纹
+    // 未开垦的荒地：细碎土粒 + 小石子 + 稀疏枯草
+    // 关键：**不画大色块**——大块浅色矩形看起来像贴了便签纸，不是土。
+    // 土靠"密而碎的 2~4px 颗粒"读出来。
     const ix = Math.round(x), iy = Math.round(y);
     const D = {
-      // 荒地是干硬土：比耕地更亮更灰，土块明暗拉开一档，才看得出"高低起伏"
-      base: '#b09a70', hi: '#cdb98a', lo: '#8f7a52', dark: '#6a5734', crack: '#7d6742'
+      base: '#8f7550',   // 干土褐（比水泥灰更黄更暖）
+      grain: '#a3875c',  // 亮颗粒
+      grain2: '#7a6240', // 暗颗粒
+      stone: '#a9a094',  // 小石子
+      stoneLo: '#857d72',
+      crack: '#6b5738',
+      edge: '#5c4a30'
     };
     // 底土
     c.fillStyle = D.base;
     c.fillRect(ix + 1, iy + 1, TILE - 2, TILE - 2);
-    // 土块：3~4 个大色块，高低错落（确定性哈希，不用 Math.random）
-    for (let k = 0; k < 4; k++) {
-      const rw = 8 + Math.floor(hash(ix + k * 7, iy + k * 3) * 8);
-      const rh = 5 + Math.floor(hash(iy + k * 5, ix + k * 11) * 5);
-      const rx = ix + 3 + Math.floor(hash(ix + k * 13, iy + k * 17) * (TILE - rw - 6));
-      const ry = iy + 3 + Math.floor(hash(iy + k * 19, ix + k * 23) * (TILE - rh - 6));
-      c.fillStyle = k % 2 ? D.hi : D.lo;
-      c.fillRect(rx, ry, rw, rh);
-      // 块顶受光 + 块底暗边（1px 硬边）
-      c.fillStyle = 'rgba(255,250,225,.20)';
-      c.fillRect(rx, ry, rw, 1);
-      c.fillStyle = 'rgba(60,45,26,.22)';
-      c.fillRect(rx, ry + rh - 1, rw, 1);
+    // 碎土粒：每格 ~26 颗 2~3px 的硬边颗粒，两种明暗交替（确定性哈希）
+    for (let k = 0; k < 26; k++) {
+      const r1 = hash(ix * 3 + k * 7, iy * 5 + k * 11);
+      const r2 = hash(iy * 7 + k * 13, ix * 11 + k * 17);
+      const r3 = hash(ix + k * 23, iy + k * 29);
+      const gx = ix + 2 + Math.floor(r1 * (TILE - 5));
+      const gy = iy + 2 + Math.floor(r2 * (TILE - 5));
+      const sz = r3 > 0.72 ? 3 : 2;
+      c.fillStyle = r3 > 0.5 ? D.grain : D.grain2;
+      c.fillRect(gx, gy, sz, sz);
     }
-    // 干裂纹：两三条短折线（整数坐标单像素）
-    for (let k = 0; k < 3; k++) {
-      const r = hash(ix + k * 29, iy + k * 31);
-      const sx2 = ix + 5 + Math.floor(r * (TILE - 14));
-      const sy2 = iy + 6 + Math.floor(hash(iy + k * 7, ix + k * 3) * (TILE - 14));
-      const len = 4 + Math.floor(r * 5);
+    // 小石子：0~2 颗，带受光顶边
+    for (let k = 0; k < 2; k++) {
+      const r = hash(ix * 13 + k * 31, iy * 17 + k * 37);
+      if (r < 0.55) continue;
+      const sx3 = ix + 4 + Math.floor(r * (TILE - 12));
+      const sy3 = iy + 4 + Math.floor(hash(iy + k * 41, ix + k * 43) * (TILE - 12));
+      const w3 = 3 + (k % 2);
+      c.fillStyle = D.stoneLo;
+      c.fillRect(sx3, sy3 + 1, w3, 2);
+      c.fillStyle = D.stone;
+      c.fillRect(sx3, sy3, w3, 2);
+      c.fillStyle = '#c4bcb0';
+      c.fillRect(sx3, sy3, w3, 1);
+    }
+    // 干裂纹：一两条细短折线（单像素）
+    for (let k = 0; k < 2; k++) {
+      const r = hash(ix * 19 + k * 47, iy * 23 + k * 53);
+      if (r < 0.5) continue;
+      const sx2 = ix + 5 + Math.floor(r * (TILE - 16));
+      const sy2 = iy + 8 + Math.floor(hash(iy + k * 59, ix + k * 61) * (TILE - 16));
+      const len = 4 + Math.floor(r * 4);
       c.fillStyle = D.crack;
       for (let i = 0; i < len; i++) c.fillRect(sx2 + i, sy2 + (i % 3 === 0 ? 1 : 0), 1, 1);
     }
-    // 零星枯草：几根细茎（不是满地的亮绿棍）
-    for (let k = 0; k < 3; k++) {
-      const r = hash(ix + k * 37, iy + k * 41);
-      if (r < 0.45) continue;
-      const gx2 = ix + 6 + Math.floor(r * (TILE - 16));
-      const gy2 = iy + 10 + Math.floor(hash(iy + k * 43, ix + k * 47) * (TILE - 18));
-      const hgt = 3 + (k % 2) * 2;
-      c.fillStyle = '#7d8a52';
-      c.fillRect(gx2, gy2, 1, hgt);
-      c.fillStyle = '#8f9c60';
+    // 稀疏枯草：0~1 根，颜色偏干黄
+    const gr = hash(ix * 71, iy * 73);
+    if (gr > 0.7) {
+      const gx2 = ix + 8 + Math.floor(gr * (TILE - 18));
+      const gy2 = iy + 12 + Math.floor(hash(iy * 79, ix * 83) * (TILE - 20));
+      c.fillStyle = '#8a8a52';
+      c.fillRect(gx2, gy2, 1, 4);
+      c.fillStyle = '#a09b62';
       c.fillRect(gx2, gy2, 1, 1);
-      c.fillRect(gx2 + 1, gy2 + 1, 1, 1);
+      c.fillRect(gx2 - 1, gy2 + 1, 1, 1);
+      c.fillRect(gx2 + 1, gy2 + 2, 1, 1);
     }
-    // 田埂外框（比开垦后的深一点，荒地边界才清楚）
-    c.fillStyle = D.dark;
+    // 田埂外框
+    c.fillStyle = D.edge;
     c.fillRect(ix, iy, TILE, 1);
     c.fillRect(ix, iy + TILE - 1, TILE, 1);
     c.fillRect(ix, iy, 1, TILE);

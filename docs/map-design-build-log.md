@@ -924,3 +924,56 @@ blast/water、blast/bundle、blast/bundle、blast/shade、blast/water、blast/bu
 | 播种 | 题目 `husk` → `crop: turnip`，种子 6→5，体力 100→97 |
 | 浇水 | 自动换水壶 → 题目 `weed` → `watered: true`，体力 97→95 |
 | 收获（2 词） | `blast`+`water` → `crop: null`，背包 +`crop.turnip×1`，体力 92→87 |
+
+---
+
+## 作物贴图 + 荒地地块重做（2026-12-04）
+
+用户："植物贴图呢？而且荒地地块的贴图也太奇怪了调整一下"
+
+### 根因：作物贴图根本违反像素风硬规则
+
+`drawCrop` / `fruitBall` / `leafBlob` 全部用了
+`arc` / `ellipse` / `quadraticCurveTo` / `stroke` / 浮点坐标——
+这直接违反 AGENTS §3.4「禁止抗锯齿渐变、arc/贝塞尔曲线描边、浮点坐标」。
+实际画面里作物就是一团白绿糊斑，根本看不出是什么。
+
+荒地则是 `#8a7550` 平铺方块 + 4 根亮绿竖棍，看起来像"发霉的方砖"。
+
+### 做法
+
+**荒地**：底土 → 3~4 个高低错落的土块（确定性哈希定尺寸/位置，每块带上沿受光 + 下沿暗边）
+→ 2~3 条单像素干裂纹 → 0~3 根稀疏枯草（`#7d8a52`，不是亮绿）→ 深色田埂外框。
+色板拉开一档：base `#b09a70` / hi `#cdb98a` / lo `#8f7a52` / dark `#6a5734`。
+
+**作物**：整段重写为纯 `fillRect`，四个新辅助函数：
+
+| 函数 | 做法 |
+| --- | --- |
+| `pxFruit` | 逐行 `sqrt` 求半宽填硬边圆；先铺"左右各外扩 1px"的暗底，再盖主体，只留外圈 1px 暗边 |
+| `pxLeaf` | 泪滴形（根部窄 → 1/3 处最宽 → 尖端 1px），暗色打底 + 内部亮面 + 1px 叶脉 |
+| `pxStem` | 5px 宽（暗边/主体/暗边）+ 左侧高光 + 每 5px 一道节 |
+| `drawCrop` | 按 `shape` 分 7 种形态：root / round / long / berry / gourd / leafy / flower |
+
+成熟标记改成**固定在格子右上角**的黄色十字小星（原先跟着 `fy` 飘，root/gourd 会浮在半空）。
+
+### 验收（tsc 全绿；87/87；构建 364KB）
+
+**数值验证**（作物代码块内，`arc`/`ellipse`/`stroke`/`strokeRect`/
+`quadraticCurveTo`/`bezierCurveTo`/`lineTo`/`strokeStyle` 各 **0 次**，`fillRect` **57 次**）。
+
+**视觉验收**（`shot-crops-final.png`，4 倍放大 6×5 格）：
+
+| 格位 | 内容 | 结果 |
+| --- | --- | --- |
+| 第 1 行 | 荒地 / 开垦 / 浇水 / 刚播 / 生长中 | 荒地土块有起伏、裂纹、稀疏枯草；耕地垄沟清晰 |
+| 第 2 行 | 成熟 root / round / long / gourd / berry / leafy / flower | 七种形态可区分，圆果是干净硬边圆（无黑环） |
+
+### 修过的问题（本轮内迭代了 4 次）
+
+1. `pxFruit` 首版逐行 `hw+1` 外扩，`dy=±r` 时挤出孤立黑块，肩部内补的像素连成一整圈黑环
+   → 改成"先铺外扩暗底、再盖主体"。
+2. `pxLeaf` 首版上下各描 1px 边，叶高只有 3~5px 时眼睛只看到两条深绿夹一条浅绿（横条）
+   → 改成暗色打底 + 内部亮面，只留一侧暗边。
+3. 成熟星星跟着 `fy` 走，root/gourd 的果实贴地时会飘在半空 → 固定到格子右上角。
+4. `pxStem` 只有 2px 主体、看着像牙签 → 加宽到 5px 并加节。

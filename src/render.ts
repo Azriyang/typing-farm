@@ -4831,27 +4831,58 @@ function drawPlot(c: Ctx, plot: Plot, x: number, y: number, nowMs: number) {
       c.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
     }
   } else {
-    // 未开垦：土块 + 杂草
-    c.fillStyle = '#8a7550';
-    c.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-    c.fillStyle = '#9b855c';
-    c.fillRect(x + 2, y + 2, TILE - 4, 1);
-    // 土块
-    for (let i = 0; i < 5; i++) {
-      const r = hash(x + i * 3, y + i * 5);
-      c.fillStyle = i % 2 ? '#7d6944' : '#a08a60';
-      c.fillRect(Math.floor(x + 5 + r * 34), Math.floor(y + 6 + hash(y + i, x) * 32), 4, 3);
+    // 未开垦的荒地：干硬土块 + 零星枯草（不是"发霉的方砖"）
+    // 用 stacked fillRect 做起伏：底土 → 高低不一的土块 → 干裂纹
+    const ix = Math.round(x), iy = Math.round(y);
+    const D = {
+      // 荒地是干硬土：比耕地更亮更灰，土块明暗拉开一档，才看得出"高低起伏"
+      base: '#b09a70', hi: '#cdb98a', lo: '#8f7a52', dark: '#6a5734', crack: '#7d6742'
+    };
+    // 底土
+    c.fillStyle = D.base;
+    c.fillRect(ix + 1, iy + 1, TILE - 2, TILE - 2);
+    // 土块：3~4 个大色块，高低错落（确定性哈希，不用 Math.random）
+    for (let k = 0; k < 4; k++) {
+      const rw = 8 + Math.floor(hash(ix + k * 7, iy + k * 3) * 8);
+      const rh = 5 + Math.floor(hash(iy + k * 5, ix + k * 11) * 5);
+      const rx = ix + 3 + Math.floor(hash(ix + k * 13, iy + k * 17) * (TILE - rw - 6));
+      const ry = iy + 3 + Math.floor(hash(iy + k * 19, ix + k * 23) * (TILE - rh - 6));
+      c.fillStyle = k % 2 ? D.hi : D.lo;
+      c.fillRect(rx, ry, rw, rh);
+      // 块顶受光 + 块底暗边（1px 硬边）
+      c.fillStyle = 'rgba(255,250,225,.20)';
+      c.fillRect(rx, ry, rw, 1);
+      c.fillStyle = 'rgba(60,45,26,.22)';
+      c.fillRect(rx, ry + rh - 1, rw, 1);
     }
-    // 杂草
-    for (let i = 0; i < 4; i++) {
-      const r = hash(x + i, y + i * 3);
-      const px = Math.floor(x + 8 + r * 28);
-      const py = Math.floor(y + 12 + hash(y + i, x) * 24);
-      c.fillStyle = '#5f8a44';
-      c.fillRect(px, py, 2, 6);
-      c.fillStyle = '#7aa85c';
-      c.fillRect(px, py, 2, 2);
+    // 干裂纹：两三条短折线（整数坐标单像素）
+    for (let k = 0; k < 3; k++) {
+      const r = hash(ix + k * 29, iy + k * 31);
+      const sx2 = ix + 5 + Math.floor(r * (TILE - 14));
+      const sy2 = iy + 6 + Math.floor(hash(iy + k * 7, ix + k * 3) * (TILE - 14));
+      const len = 4 + Math.floor(r * 5);
+      c.fillStyle = D.crack;
+      for (let i = 0; i < len; i++) c.fillRect(sx2 + i, sy2 + (i % 3 === 0 ? 1 : 0), 1, 1);
     }
+    // 零星枯草：几根细茎（不是满地的亮绿棍）
+    for (let k = 0; k < 3; k++) {
+      const r = hash(ix + k * 37, iy + k * 41);
+      if (r < 0.45) continue;
+      const gx2 = ix + 6 + Math.floor(r * (TILE - 16));
+      const gy2 = iy + 10 + Math.floor(hash(iy + k * 43, ix + k * 47) * (TILE - 18));
+      const hgt = 3 + (k % 2) * 2;
+      c.fillStyle = '#7d8a52';
+      c.fillRect(gx2, gy2, 1, hgt);
+      c.fillStyle = '#8f9c60';
+      c.fillRect(gx2, gy2, 1, 1);
+      c.fillRect(gx2 + 1, gy2 + 1, 1, 1);
+    }
+    // 田埂外框（比开垦后的深一点，荒地边界才清楚）
+    c.fillStyle = D.dark;
+    c.fillRect(ix, iy, TILE, 1);
+    c.fillRect(ix, iy + TILE - 1, TILE, 1);
+    c.fillRect(ix, iy, 1, TILE);
+    c.fillRect(ix + TILE - 1, iy, 1, TILE);
   }
 
   if (plot.crop) {
@@ -4859,190 +4890,266 @@ function drawPlot(c: Ctx, plot: Plot, x: number, y: number, nowMs: number) {
   }
 }
 
-/** 圆润果实：描边 + 本体 + 左上高光，统一光照 */
-function fruitBall(c: Ctx, x: number, y: number, r: number, color: string) {
-  c.fillStyle = shift(color, -46);
-  c.beginPath(); c.arc(x, y, r + 1, 0, Math.PI * 2); c.fill();
-  c.fillStyle = color;
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-  c.fillStyle = shift(color, 34);
-  c.beginPath();
-  c.ellipse(x - r * 0.3, y - r * 0.34, r * 0.4, r * 0.3, -0.5, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = 'rgba(255,255,255,.6)';
-  c.beginPath();
-  c.ellipse(x - r * 0.34, y - r * 0.38, r * 0.16, r * 0.12, -0.5, 0, Math.PI * 2);
-  c.fill();
+/* ---------------- 作物（像素风） ----------------
+ * 硬规则：只用整数坐标 fillRect，禁止 arc / ellipse / stroke / 浮点坐标。
+ * 每个阶段都要有 base/hi/lo 三档明暗与 1px 细节（叶脉、高光点）。
+ */
+
+/** 圆果：逐行填出一颗硬边圆（半径 r，整数像素），带暗边与左上高光 */
+function pxFruit(c: Ctx, cx: number, cy: number, r: number, color: string): void {
+  const dark = shift(color, -52);
+  // 1) 先铺 1px 暗底：每行把圆**左右各扩 1px**（dy=±r 时只扩 0，避免上下冒出孤立块）
+  for (let dy = -r; dy <= r; dy++) {
+    const hw = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+    if (hw <= 0) continue;
+    c.fillStyle = dark;
+    c.fillRect(cx - hw - 1, cy + dy, hw * 2 + 3, 1);
+  }
+  // 顶/底两行单独补 1px 宽的点，形成收口
+  for (const dy of [-r, r]) {
+    const hw = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+    if (hw > 0) continue;
+    c.fillStyle = dark;
+    c.fillRect(cx, cy + dy, 1, 1);
+  }
+  // 2) 再盖上主体（比暗底小 1px，于是只剩外圈 1px 是暗色）
+  for (let dy = -r; dy <= r; dy++) {
+    const hw = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+    c.fillStyle = color;
+    c.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+  }
+  // 左上高光（实心小色块，不用半透明椭圆）
+  c.fillStyle = shift(color, 40);
+  c.fillRect(cx - Math.floor(r * 0.55), cy - Math.floor(r * 0.65), Math.max(2, Math.floor(r * 0.5)), 2);
+  // 最亮点 1px
+  c.fillStyle = '#fffdf0';
+  c.fillRect(cx - Math.floor(r * 0.5), cy - Math.floor(r * 0.6), 1, 1);
 }
 
-/** 叶片：描边 + 本体 + 叶脉高光 */
-function leafBlob(c: Ctx, x: number, y: number, rx: number, ry: number, rot: number, color: string) {
-  c.fillStyle = shift(color, -40);
-  c.beginPath(); c.ellipse(x, y, rx + 1, ry + 1, rot, 0, Math.PI * 2); c.fill();
-  c.fillStyle = color;
-  c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.fill();
-  c.fillStyle = shift(color, 22);
-  c.beginPath();
-  c.ellipse(x - rx * 0.2, y - ry * 0.25, rx * 0.5, ry * 0.34, rot, 0, Math.PI * 2);
-  c.fill();
+/** 叶片：一片斜向的硬边叶子（朝 dir 侧），叶脉一条 1px 亮线 */
+function pxLeaf(c: Ctx, x: number, y: number, len: number, dir: -1 | 1, color: string): void {
+  const w = Math.max(3, Math.round(len * 0.55));
+  const dark = shift(color, -34);
+  const hi = shift(color, 34);
+  for (let i = 0; i < len; i++) {
+    const t = i / Math.max(1, len - 1);
+    // 泪滴形：根部窄 → 1/3 处最宽 → 尖端收成 1px
+    const half = Math.max(0, Math.round(w * Math.pow(t, 0.6) * (1 - t * 0.8)));
+    const px = x + dir * i;
+    if (half === 0) {
+      c.fillStyle = color;
+      c.fillRect(px, y, 1, 1);
+      continue;
+    }
+    // 本体（暗色打底，整体比描边方案更实）
+    c.fillStyle = dark;
+    c.fillRect(px, y - half, 1, half * 2 + 1);
+    // 内部亮面：偏上，留出下方暗边
+    c.fillStyle = color;
+    c.fillRect(px, y - half + 1, 1, Math.max(1, half * 2 - 1));
+    // 顶部 1px 受光
+    if (i % 3 === 0) {
+      c.fillStyle = hi;
+      c.fillRect(px, y - half + 1, 1, 1);
+    }
+  }
+  // 叶脉：一条 1px 亮线从根部指向叶尖
+  c.fillStyle = hi;
+  for (let i = 1; i < len - 1; i++) {
+    c.fillRect(x + dir * i, y, 1, 1);
+  }
 }
 
-function drawCrop(c: Ctx, cx: number, baseY: number, plot: Plot, cropId: CropId, nowMs: number) {
+/** 茎：2px 宽的硬边竖线（可带轻微弯折，但端点都在整数像素上） */
+function pxStem(c: Ctx, x: number, yBottom: number, h: number, lean: number, color: string): void {
+  const steps = Math.max(1, h);
+  const dark = shift(color, -44);
+  const hi = shift(color, 30);
+  for (let i = 0; i < steps; i++) {
+    const off = Math.round((lean * i) / steps);
+    // 左侧暗边 1px + 主体 3px + 右缘暗边 1px，总共 5px，不再像牙签
+    c.fillStyle = dark;
+    c.fillRect(x + off - 2, yBottom - i, 5, 1);
+    c.fillStyle = color;
+    c.fillRect(x + off - 1, yBottom - i, 3, 1);
+    // 受光侧（左 1px）
+    c.fillStyle = hi;
+    c.fillRect(x + off - 1, yBottom - i, 1, 1);
+    // 节：每 5px 一道横向暗纹
+    if (i % 5 === 0) {
+      c.fillStyle = dark;
+      c.fillRect(x + off - 1, yBottom - i, 3, 1);
+    }
+  }
+}
+
+function drawCrop(c: Ctx, cx: number, baseY: number, plot: Plot, cropId: CropId, nowMs: number): void {
   const def = CROPS[cropId];
   const g = Math.min(1, plot.stage / def.days);
   const ready = plot.stage >= def.days;
+  // 摆动量取整，避免亚像素
+  const sway = Math.round(Math.sin(nowMs / 700 + cx) * (ready ? 1 : 0.5));
+  const bx = Math.round(cx);
+  const by = Math.round(baseY);
 
-  // 刚播下：土堆 + 小芽
+  // ── 刚播下：土堆 + 两片小子叶 ──
   if (plot.stage === 0) {
     c.fillStyle = '#5a3f27';
-    c.beginPath();
-    c.ellipse(cx, baseY - 2, 9, 4, 0, 0, Math.PI * 2);
-    c.fill();
+    c.fillRect(bx - 8, by - 5, 16, 4);
     c.fillStyle = '#6e4f31';
-    c.beginPath();
-    c.ellipse(cx - 1, baseY - 3, 7, 3, 0, 0, Math.PI * 2);
-    c.fill();
+    c.fillRect(bx - 6, by - 6, 12, 3);
+    c.fillStyle = '#7d5c3a';
+    c.fillRect(bx - 4, by - 7, 8, 2);
     // 小芽
-    c.fillStyle = shift(def.leaf, -42);
-    c.fillRect(cx - 2, baseY - 11, 4, 9);
+    c.fillStyle = shift(def.leaf, -44);
+    c.fillRect(bx - 1, by - 13, 3, 7);
     c.fillStyle = def.leaf;
-    c.fillRect(cx - 2, baseY - 11, 3, 8);
-    c.fillStyle = shift(def.leaf, 26);
-    c.fillRect(cx - 2, baseY - 11, 1, 6);
+    c.fillRect(bx - 1, by - 13, 2, 6);
+    // 两片子叶
+    c.fillStyle = shift(def.leaf, 20);
+    c.fillRect(bx - 5, by - 15, 4, 3);
+    c.fillRect(bx + 1, by - 15, 4, 3);
+    c.fillStyle = shift(def.leaf, -20);
+    c.fillRect(bx - 5, by - 13, 4, 1);
+    c.fillRect(bx + 1, by - 13, 4, 1);
     return;
   }
 
-  const stemH = 8 + 26 * g;
-  const sway = Math.sin(nowMs / 700 + cx) * (ready ? 1.2 : 0.6);
+  // ── 生长中 / 成熟：高度按进度 ──
+  const stemH = Math.round(8 + 26 * g);
+  pxStem(c, bx + sway, by, stemH, sway * 2, def.leaf);
 
-  // 茎：深色描边 + 本色 + 受光侧
-  c.strokeStyle = shift(def.leaf, -44);
-  c.lineWidth = 4;
-  c.beginPath();
-  c.moveTo(cx, baseY);
-  c.quadraticCurveTo(cx + sway, baseY - stemH * 0.6, cx + sway * 1.4, baseY - stemH);
-  c.stroke();
-  c.strokeStyle = def.leaf;
-  c.lineWidth = 2.5;
-  c.beginPath();
-  c.moveTo(cx, baseY);
-  c.quadraticCurveTo(cx + sway, baseY - stemH * 0.6, cx + sway * 1.4, baseY - stemH);
-  c.stroke();
-  c.strokeStyle = shift(def.leaf, 30);
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(cx - 0.6, baseY);
-  c.quadraticCurveTo(cx + sway - 0.6, baseY - stemH * 0.6, cx + sway * 1.4 - 0.6, baseY - stemH);
-  c.stroke();
-
-  // 叶：左右两片 + 顶叶
-  const leafY = baseY - stemH * 0.75;
-  for (const s of [-1, 1]) {
-    leafBlob(c, cx + sway * 0.6 + s * 8 * g + s * 3, leafY - s * 3, 9 * g + 3, 5 * g + 2, s * 0.5, def.leaf);
-  }
-  leafBlob(c, cx + sway * 1.2, baseY - stemH - 2, 6 * g + 2, 4 * g + 2, 0, shift(def.leaf, 16));
+  // 叶片：左右各一（生长中更多、更小）
+  const leafLen = Math.round(4 + 6 * g);
+  const leafY = by - Math.round(stemH * 0.62);
+  pxLeaf(c, bx + sway - 1, leafY, leafLen, -1, def.leaf);
+  pxLeaf(c, bx + sway + 2, leafY - 3, leafLen, 1, shift(def.leaf, 10));
 
   if (!ready) return;
 
-  // 成熟果实
-  const fy = baseY - stemH * 0.55;
+  // ── 成熟：按 crop.shape 画果实（全部整数坐标） ──
+  const fy = by - Math.round(stemH * 0.5);
   switch (def.shape) {
     case 'root': {
-      c.fillStyle = shift(def.fruit, -46);
-      c.beginPath(); c.ellipse(cx, baseY - 4, 11, 9, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = def.fruit;
-      c.beginPath(); c.ellipse(cx, baseY - 4, 10, 8, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = shift(def.fruit, 26);
-      c.beginPath(); c.ellipse(cx - 3, baseY - 7, 4.5, 3.2, -0.3, 0, Math.PI * 2); c.fill();
+      // 根菜（萝卜/土豆/洋葱/胡萝卜）：果实露在土面，圆胖 + 顶部叶丛
+      pxFruit(c, bx, by - 5, 9, def.fruit);
+      c.fillStyle = shift(def.fruit, -60);
+      c.fillRect(bx - 9, by - 6, 1, 3);   // 左侧压暗
+      // 顶叶
+      c.fillStyle = '#4a7a3a';
+      c.fillRect(bx - 1, by - 16, 2, 4);
+      c.fillStyle = '#5f9a4a';
+      c.fillRect(bx - 5, by - 18, 4, 3);
+      c.fillRect(bx + 2, by - 18, 4, 3);
+      // 土面切口
+      c.fillStyle = '#4e3a22';
+      c.fillRect(bx - 6, by - 1, 12, 2);
       break;
     }
     case 'round': {
-      fruitBall(c, cx - 6, fy, 7, def.fruit);
-      fruitBall(c, cx + 7, fy + 4, 6.5, shift(def.fruit, 18));
+      // 圆果（卷心菜/番茄）：一颗主果 + 一颗侧果
+      pxFruit(c, bx - 4, fy, 8, def.fruit);
+      pxFruit(c, bx + 7, fy + 5, 5, shift(def.fruit, 16));
       break;
     }
     case 'long': {
+      // 长果（玉米/辣椒/茄子/小麦）：竖直硬边圆柱 + 纵向高光
+      const h = 20, w = 7;
+      const top = fy - 8;
       c.fillStyle = shift(def.fruit, -46);
-      c.beginPath(); c.ellipse(cx + 4, fy - 2, 6, 12, 0.18, 0, Math.PI * 2); c.fill();
+      c.fillRect(bx + 1, top - 1, w + 2, h + 2);
       c.fillStyle = def.fruit;
-      c.beginPath(); c.ellipse(cx + 4, fy - 2, 5, 11, 0.18, 0, Math.PI * 2); c.fill();
-      c.fillStyle = shift(def.fruit, 30);
-      c.fillRect(cx + 2, fy - 10, 2, 12);
-      // 玉米须
+      c.fillRect(bx + 2, top, w, h);
+      // 纵向高光
+      c.fillStyle = shift(def.fruit, 38);
+      c.fillRect(bx + 3, top + 1, 2, h - 2);
+      // 横纹（玉米粒感）
+      c.fillStyle = shift(def.fruit, -26);
+      for (let i = 0; i < 5; i++) c.fillRect(bx + 2, top + 3 + i * 4, w, 1);
+      // 顶部须
       c.fillStyle = '#c9d96a';
-      c.fillRect(cx + 7, fy - 13, 1, 4);
+      c.fillRect(bx + 4, top - 5, 1, 5);
+      c.fillRect(bx + 6, top - 4, 1, 4);
       break;
     }
     case 'berry': {
-      for (const [dx, dy] of [[-6, 0], [4, -3], [-1, 6], [8, 5]]) {
-        fruitBall(c, cx + dx, fy + dy, 4.5, def.fruit);
-      }
+      // 浆果（草莓）：三四颗小圆果聚在下部
+      pxFruit(c, bx - 5, fy + 4, 5, def.fruit);
+      pxFruit(c, bx + 4, fy + 2, 5, shift(def.fruit, 12));
+      pxFruit(c, bx - 1, fy + 8, 4, shift(def.fruit, -12));
+      // 籽：白色 1px 点
+      c.fillStyle = '#fff6d8';
+      c.fillRect(bx - 7, fy + 1, 1, 1);
+      c.fillRect(bx - 3, fy + 5, 1, 1);
+      c.fillRect(bx + 3, fy + 0, 1, 1);
+      c.fillRect(bx + 5, fy + 4, 1, 1);
       break;
     }
     case 'gourd': {
-      c.fillStyle = shift(def.fruit, -46);
-      c.beginPath(); c.ellipse(cx, baseY - 8, 14, 11, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = def.fruit;
-      c.beginPath(); c.ellipse(cx, baseY - 8, 13, 10, 0, 0, Math.PI * 2); c.fill();
-      // 瓜棱
-      c.fillStyle = shift(def.fruit, -22);
-      c.fillRect(cx - 5, baseY - 16, 2, 16);
-      c.fillRect(cx + 4, baseY - 16, 2, 16);
-      c.fillStyle = shift(def.fruit, 30);
-      c.beginPath(); c.ellipse(cx - 5, baseY - 12, 3.5, 2.6, -0.3, 0, Math.PI * 2); c.fill();
+      // 瓜类（南瓜/甜瓜）：大硬边圆 + 纵向瓜棱 + 瓜蒂
+      pxFruit(c, bx, by - 9, 13, def.fruit);
+      // 瓜棱（两条暗竖线）
+      c.fillStyle = shift(def.fruit, -26);
+      c.fillRect(bx - 5, by - 20, 2, 20);
+      c.fillRect(bx + 4, by - 20, 2, 20);
       // 瓜蒂
+      c.fillStyle = '#4a6a32';
+      c.fillRect(bx - 2, by - 24, 4, 5);
       c.fillStyle = '#5f8a44';
-      c.fillRect(cx - 2, baseY - 20, 4, 5);
+      c.fillRect(bx - 1, by - 24, 2, 3);
       break;
     }
     case 'leafy': {
-      for (const [dx, dy, rot] of [[-7, -2, -0.5], [0, -5, 0], [7, -2, 0.5], [-3, 1, -0.2], [4, 1, 0.2]]) {
-        leafBlob(c, cx + dx, baseY + dy - 4, 5, 8, rot, dy < -3 ? shift(def.fruit, 18) : def.fruit);
+      // 叶菜（菠菜/西兰花）：一丛向外张开的硬边叶片
+      for (const [dx, dy, len, dir] of [[-2, 0, 12, -1], [2, -2, 13, 1], [-1, -6, 10, -1], [3, -7, 9, 1]] as Array<[number, number, number, -1 | 1]>) {
+        pxLeaf(c, bx + dx, by + dy - 8, len, dir, dy < -4 ? shift(def.fruit, 16) : def.fruit);
       }
+      // 中心小结球（西兰花）
+      c.fillStyle = shift(def.fruit, 28);
+      c.fillRect(bx - 3, by - 20, 6, 4);
       break;
     }
     case 'flower': {
-      // 花卉：细直茎 + 两侧叶 + 顶部花瓣环绕花心
-      const fy = baseY - 30;
-      c.strokeStyle = shift(def.leaf, -30);
-      c.lineWidth = 3;
-      c.beginPath(); c.moveTo(cx, baseY); c.lineTo(cx + sway * 0.5, fy); c.stroke();
-      c.strokeStyle = def.leaf;
-      c.lineWidth = 1.6;
-      c.beginPath(); c.moveTo(cx, baseY); c.lineTo(cx + sway * 0.5, fy); c.stroke();
-
-      // 两片叶
-      leafBlob(c, cx - 6, baseY - 12, 7, 3.4, -0.5, def.leaf);
-      leafBlob(c, cx + 6, baseY - 19, 6, 3.0, 0.5, def.leaf);
-
-      // 花瓣：五片围一圈
-      const pr = 4.6;
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 - Math.PI / 2 + sway * 0.05;
-        const px = cx + Math.cos(a) * pr;
-        const py = fy + Math.sin(a) * pr;
-        c.fillStyle = shift(def.fruit, -40);
-        c.beginPath(); c.ellipse(px, py, 4.4, 4.0, a, 0, Math.PI * 2); c.fill();
-        c.fillStyle = def.fruit;
-        c.beginPath(); c.ellipse(px, py, 3.6, 3.2, a, 0, Math.PI * 2); c.fill();
-        c.fillStyle = shift(def.fruit, 26);
-        c.beginPath(); c.ellipse(px, py - 0.8, 1.8, 1.5, a, 0, Math.PI * 2); c.fill();
-      }
+      // 花卉（郁金香/百合/雏菊）：直立茎 + 两片叶 + 顶部硬边花冠
+      const topY = by - 30;
+      // 花冠：花瓣用 1px 逐行堆出的十字/星形
+      const petal = def.fruit;
+      c.fillStyle = shift(petal, -42);
+      c.fillRect(bx - 6, topY - 2, 13, 9);          // 外轮廓（略大）
+      c.fillStyle = petal;
+      c.fillRect(bx - 5, topY - 1, 11, 7);
+      // 上下各突出两瓣
+      c.fillStyle = shift(petal, -42);
+      c.fillRect(bx - 2, topY - 5, 5, 4);
+      c.fillRect(bx - 8, topY + 1, 4, 4);
+      c.fillRect(bx + 5, topY + 1, 4, 4);
+      c.fillStyle = petal;
+      c.fillRect(bx - 1, topY - 4, 3, 3);
+      c.fillRect(bx - 7, topY + 2, 3, 2);
+      c.fillRect(bx + 5, topY + 2, 3, 2);
+      // 花瓣高光
+      c.fillStyle = shift(petal, 34);
+      c.fillRect(bx - 4, topY - 1, 3, 1);
       // 花心
       c.fillStyle = '#e8b23a';
-      c.beginPath(); c.arc(cx, fy, 3.2, 0, Math.PI * 2); c.fill();
+      c.fillRect(bx - 1, topY + 1, 3, 3);
       c.fillStyle = '#f5d06a';
-      c.beginPath(); c.arc(cx - 0.8, fy - 0.8, 1.6, 0, Math.PI * 2); c.fill();
+      c.fillRect(bx - 1, topY + 1, 1, 1);
       break;
     }
   }
 
-  // 成熟微光
-  const tw = (Math.sin(nowMs / 300 + cx) + 1) / 2;
-  c.fillStyle = `rgba(255,246,190,${0.2 + tw * 0.28})`;
-  c.beginPath();
-  c.arc(cx + 9, fy - 10, 2.6, 0, Math.PI * 2);
-  c.fill();
+  // 成熟标记：地块右上角一颗黄色小星星（硬边十字，不用 arc）
+  // 固定在格子右上角，不跟着各形状的果实高度飘（否则 root/gourd 会浮在半空）
+  const tw = Math.sin(nowMs / 380 + cx);
+  if (tw > 0.2) {
+    const sx2 = bx + 13, sy2 = by - 26;
+    c.fillStyle = '#ffe45c';
+    c.fillRect(sx2 - 1, sy2, 3, 1);
+    c.fillRect(sx2, sy2 - 1, 1, 3);
+    c.fillStyle = '#fffbe0';
+    c.fillRect(sx2, sy2, 1, 1);
+  }
 }
 
 /* ---------------- 水波 ---------------- */

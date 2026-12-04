@@ -17,14 +17,14 @@ import {
   getChineseSets, upsertChinese, removeChinese, toggleChinese, normalizeChineseSentences
 } from './chinese';
 import type { ChineseCat, ChineseTier, ChineseSet } from './chinese';
-import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera, rebuildSceneBase } from './render';
+import { initRenderer, render, burst, floatText, debugCamera, debugSampleBase, applySeason, getCamera, rebuildSceneBase, setPastureGateOpen } from './render';
 import * as UI from './ui';
 import {
   seasonOfDay, rollWeather, weatherWaters, growthMultiplier, isInSeason, canPlantAt,
   seasonLabel, SEASON_ICON, festivalOfDay, festivalTomorrow, festivalEffects
 } from './seasons';
 import {
-  buildScene, facingTile, plotTileOf, canStand, setNodeBlock, TILE, PLOT_COUNT, GREENHOUSE_PLOT_COUNT, GREENHOUSE_SLOTS,
+  buildScene, facingTile, plotTileOf, canStand, setNodeBlock, setSceneBlock, TILE, PLOT_COUNT, GREENHOUSE_PLOT_COUNT, GREENHOUSE_SLOTS,
   isOpenGround, MAP_W, MAP_H, plotIndexOf, inAnimalArea, inTownArea,
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
@@ -1291,9 +1291,9 @@ function useDoor(tx: number, ty: number): void {
     exitToFarm();
     return;
   }
-  // 草场小棚门：目前是空壳（设计稿 P3c 再接牧场工具）
+  // 草场小棚：目前是空壳（D5 §2 设计里就写明 P3c 再接牧场工具）
   if (s === 'pasture' && tx === 16 && ty === 6) {
-    UI.toast('小棚还空着，等以后放牧工具', 'bad');
+    UI.toast('小棚还空着——以后这里放剪毛/挤奶的工具台', 'bad');
     return;
   }
   // 场景出口格（farm/town/forest 的 > / ^）：用【玩家所站格】判定（不是面前格）
@@ -1313,6 +1313,8 @@ function enterWorldScene(id: 'farm' | 'town' | 'forest' | 'pasture', spot: { tx:
   // D5：进草场 = 放牧，成年动物当晚产出 +1、好感 +1
   if (id === 'pasture') for (const a of state.animals) if (a.adult) a.grazed = true;
   if (id === 'farm') syncBlockers(state);
+  // 草场闸门：关着时 (7,9) 必须阻挡，否则围栏形同虚设
+  if (id === 'pasture') syncPastureGate();
   applySeason(seasonOfDay(state.day));
   rebuildSceneBase();
   UI.fadeScene();
@@ -1322,6 +1324,37 @@ function enterWorldScene(id: 'farm' | 'town' | 'forest' | 'pasture', spot: { tx:
   state.player.moving = false;
   Sound.play('click');
   UI.resetHotbarCache();
+  save();
+}
+
+/** 草场放牧区闸门位置（D5 §2：围栏下沿唯一的缺口） */
+const PASTURE_GATE = { tx: 7, ty: 9 };
+
+/** 把闸门开关状态同步成碰撞阻挡（关=阻挡，开=可通行） */
+function syncPastureGate(): void {
+  const open = !!state.pastureGateOpen;
+  // 显式指定 'pasture'：这个函数可能在模块 scene 还没切到草场时被调用，
+  // 用 setNodeBlock 会把阻挡写到别的场景的 key 上（踩过）。
+  setSceneBlock('pasture', PASTURE_GATE.tx, PASTURE_GATE.ty, !open);
+  setPastureGateOpen(open);
+}
+
+/** 开关放牧区闸门 */
+function togglePastureGate(): void {
+  // 玩家站在闸门格上时不许关，否则会被卡在围栏里
+  if (state.pastureGateOpen) {
+    const px = Math.floor(state.player.x / TILE);
+    const py = Math.floor((state.player.y - 6) / TILE);
+    if (px === PASTURE_GATE.tx && py === PASTURE_GATE.ty) {
+      UI.toast('你正站在闸门下，先走开再关', 'bad');
+      return;
+    }
+  }
+  state.pastureGateOpen = !state.pastureGateOpen;
+  syncPastureGate();
+  rebuildSceneBase();
+  UI.toast(state.pastureGateOpen ? '打开了放牧区闸门' : '关上了放牧区闸门', 'good');
+  Sound.play('click');
   save();
 }
 
@@ -2770,6 +2803,8 @@ function tryInteract(): void {
     gatherSpot('mushroom', tgt.tx, tgt.ty); return;
   }
   if (tgt?.kind === 'object' && tgt.object?.kind === 'trough') { UI.toast('水槽，动物喝水的地方', 'good'); return; }
+  // 放牧区闸门：按一次开、再按一次关
+  if (tgt?.kind === 'object' && tgt.object?.kind === 'gate') { togglePastureGate(); return; }
 
   // 优先：面朝的村民（只在农场有村民）
   if (!isIndoor(state.scene)) {

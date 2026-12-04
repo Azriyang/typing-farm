@@ -348,7 +348,7 @@ export function inAnimalArea(tx: number, ty: number): boolean {
 }
 
 export type ObjectKind = 'bin' | 'order' | 'store' | 'board' | 'well' | 'mailbox'
-  | 'hayRack' | 'flowerSpot' | 'mushroomSpot' | 'trough';
+  | 'hayRack' | 'flowerSpot' | 'mushroomSpot' | 'trough' | 'gate';
 
 export interface WorldObject {
   kind: ObjectKind;
@@ -370,7 +370,10 @@ export const PASTURE_PROPS: WorldObject[] = [
   { kind: 'mushroomSpot', tx: 15, ty: 14, label: '蘑菇' },
   { kind: 'mushroomSpot', tx: 19, ty: 15, label: '蘑菇' },
   { kind: 'trough', tx: 5, ty: 4, label: '水槽' },
-  { kind: 'trough', tx: 6, ty: 4, label: '水槽' }
+  { kind: 'trough', tx: 6, ty: 4, label: '水槽' },
+  // 放牧区闸门：围栏下沿 x=7 的那个缺口（D5 设计稿 §2）。
+  // 关着时阻挡（动物与玩家都出不去），按一次打开、再按一次关上。
+  { kind: 'gate', tx: 7, ty: 9, label: '放牧区闸门' }
 ];
 
 export const OBJECTS: WorldObject[] = [
@@ -924,6 +927,16 @@ const BLOCKED: Record<number, boolean> = {
 
 export function setNodeBlock(tx: number, ty: number, blocked: boolean): void {
   const key = blockKey(scene, tx, ty);
+  if (blocked) dynamicBlocked.add(key);
+  else dynamicBlocked.delete(key);
+}
+
+/**
+ * 指定场景的动态阻挡（不依赖模块内部的 `scene`）。
+ * 用于"状态存在 GameState、但写入时机可能早于 buildScene"的情况，比如草场闸门。
+ */
+export function setSceneBlock(id: SceneId, tx: number, ty: number, blocked: boolean): void {
+  const key = blockKey(id, tx, ty);
   if (blocked) dynamicBlocked.add(key);
   else dynamicBlocked.delete(key);
 }

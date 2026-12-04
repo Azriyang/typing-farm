@@ -328,6 +328,8 @@ export interface GameState {
   greenhouseBuild?: number;
   /** 育苗台：种子 → 2 天 → 苗（最多 3 株，不占种植槽） */
   seedlings?: Array<{ seed: string; doneAt: number }>;
+  /** 草场放牧区闸门是否打开（关着时 (7,9) 阻挡，防止动物跑出/玩家乱入） */
+  pastureGateOpen?: boolean;
   /** 当前可接的委托 */
   requests?: Request[];
   /** 已经看过的爷爷遗物 id */

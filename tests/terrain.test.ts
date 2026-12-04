@@ -1,7 +1,8 @@
 import { test, ok, eq } from './harness';
 import {
-  buildScene, tileAt, isBlockedTile, T, FARM_DOORS, sceneSize
+  buildScene, tileAt, isBlockedTile, T, FARM_DOORS, sceneSize, PASTURE_PROPS, setSceneBlock
 } from '../src/world';
+import { charAt } from '../src/maps';
 
 // B3：新地图的每扇门都站得住，门前一格可走
 test('新地图门与门前格可站', () => {
@@ -53,4 +54,25 @@ test('场景连通：farm/town/forest/pasture 可走=可达、孤立 0', () => {
     }
     eq(seen.size, walkable, `${id} 可达=可走`);
   }
+});
+
+// D5 §2：草场放牧区闸门——围栏下沿唯一缺口 (7,9) 必须是一个可交互的道具，
+// 且关着时该格阻挡（否则围栏形同虚设，动物和玩家都能随意进出）。
+test('草场闸门：位置在围栏缺口上，且可被阻挡', () => {
+  buildScene('pasture');
+  const gate = PASTURE_PROPS.find((o) => o.kind === 'gate');
+  ok(!!gate, '闸门道具存在');
+  eq(gate!.tx, 7, '闸门 tx');
+  eq(gate!.ty, 9, '闸门 ty');
+
+  // 左右必须是围栏（说明它真的嵌在围栏里，不是空地中央）
+  const isFence = (x: number, y: number) => charAt('pasture', x, y) === '+';
+  ok(isFence(6, 9) && isFence(8, 9), '闸门左右是围栏');
+
+  // 默认开着 → 可走；关掉 → 阻挡
+  ok(!isBlockedTile(7, 9), '默认可走');
+  setSceneBlock('pasture', 7, 9, true);
+  ok(isBlockedTile(7, 9), '关闸门后阻挡');
+  setSceneBlock('pasture', 7, 9, false);
+  ok(!isBlockedTile(7, 9), '开闸门后可走');
 });

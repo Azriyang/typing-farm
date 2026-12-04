@@ -36,6 +36,12 @@ let pal: Palette = PALETTES.spring;
 /** 当前季节（用于季节装饰层：积雪/落叶/花） */
 let curSeason: Season = 'spring';
 
+/** 草场放牧区闸门是否打开（由 game.ts 同步；drawObject 拿不到 GameState） */
+let pastureGateOpen = false;
+export function setPastureGateOpen(open: boolean): void {
+  pastureGateOpen = open;
+}
+
 /* ---------------- 粒子 ---------------- */
 
 interface Particle {
@@ -5381,6 +5387,60 @@ function drawObject(c: Ctx, kind: ObjectKind, x: number, y: number, nowMs: numbe
     c.fillStyle = '#8a8a8a';
     c.fillRect(x + 11, y + 11, 2, 2);
     c.fillRect(x + 24, y + 11, 2, 2);
+  } else if (kind === 'gate') {
+    // 放牧区闸门（草场围栏唯一的缺口，x=7,y=9）
+    // 关：一道横向木栅门，两侧有门柱；开：两扇门扇转到左右，中间留出通道
+    const OUT = '#42301f';
+    const WOOD = '#9a6a3a', WOOD_HI = '#c08b52', WOOD_LO = '#6b4a2e';
+    const open = pastureGateOpen;
+    // 两根固定门柱（无论开关都在）
+    for (const px of [x + 3, x + TILE - 9]) {
+      c.fillStyle = OUT;
+      c.fillRect(px - 1, y + 8, 8, TILE - 10);
+      c.fillStyle = WOOD;
+      c.fillRect(px, y + 9, 6, TILE - 12);
+      c.fillStyle = WOOD_HI;
+      c.fillRect(px, y + 9, 2, TILE - 12);
+      // 柱顶帽
+      c.fillStyle = OUT;
+      c.fillRect(px - 2, y + 6, 10, 4);
+      c.fillStyle = '#a9743f';
+      c.fillRect(px - 1, y + 7, 8, 2);
+    }
+    if (!open) {
+      // 关闭：两扇门扇合在中间，两道横梁 + 斜撑
+      c.fillStyle = OUT;
+      c.fillRect(x + 7, y + 16, TILE - 14, 20);
+      c.fillStyle = WOOD;
+      c.fillRect(x + 8, y + 17, TILE - 16, 18);
+      // 横梁
+      c.fillStyle = WOOD_LO;
+      c.fillRect(x + 9, y + 20, TILE - 18, 3);
+      c.fillRect(x + 9, y + 29, TILE - 18, 3);
+      c.fillStyle = WOOD_HI;
+      c.fillRect(x + 9, y + 20, TILE - 18, 1);
+      c.fillRect(x + 9, y + 29, TILE - 18, 1);
+      // 中缝
+      c.fillStyle = OUT;
+      c.fillRect(x + Math.round(TILE / 2) - 1, y + 17, 2, 18);
+      // 插销
+      c.fillStyle = '#8a8a8a';
+      c.fillRect(x + Math.round(TILE / 2) - 4, y + 24, 8, 3);
+    } else {
+      // 打开：两扇门扇各自转到门柱旁（窄条），中间空出
+      for (const side of [0, 1]) {
+        const bx = side === 0 ? x + 9 : x + TILE - 15;
+        c.fillStyle = OUT;
+        c.fillRect(bx - 1, y + 14, 7, 22);
+        c.fillStyle = WOOD;
+        c.fillRect(bx, y + 15, 5, 20);
+        c.fillStyle = WOOD_HI;
+        c.fillRect(bx, y + 15, 1, 20);
+        c.fillStyle = WOOD_LO;
+        c.fillRect(bx, y + 19, 5, 2);
+        c.fillRect(bx, y + 28, 5, 2);
+      }
+    }
   } else {
     // 杂货店门口：货摊 + 遮阳棚
     c.fillStyle = '#a9743f';
@@ -5397,8 +5457,6 @@ function drawObject(c: Ctx, kind: ObjectKind, x: number, y: number, nowMs: numbe
     c.fillRect(x + 2, y + 9 + wave * 0.3, TILE - 4, 3);
   }
 }
-
-/* ---------------- 角色 ---------------- */
 
 
 /* ============================================================

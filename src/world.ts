@@ -167,7 +167,21 @@ export const FURNITURE: Furniture[] = [
     { kind: 'stove' as const, tx: 19, ty: 2, w: 3, h: 2, scene: s },
     { kind: 'table' as const, tx: 14, ty: 8, w: 3, h: 2, scene: s },
     { kind: 'chest' as const, tx: 19, ty: 11, w: 2, h: 1, scene: s }
-  ])
+  ]),
+
+  // 温室：24 个槽只占 x3..17 / y6..10，右侧与上下原本全是空白地板，
+  // 整间房看起来"又大又空"。这里沿墙补一排温室该有的东西：
+  // 右侧种植台+花盆、上方水桶架、左下工具台、右下肥料堆。
+  // 全部贴墙或不挡通道（主通道 x18..24 与 x1..2 保持通行）。
+  { kind: 'table', tx: 19, ty: 4, w: 5, h: 1, scene: 'greenhouse' },   // 右侧长种植台
+  { kind: 'barrel', tx: 19, ty: 6, w: 2, h: 2, scene: 'greenhouse' },  // 水桶
+  { kind: 'barrel', tx: 22, ty: 6, w: 2, h: 2, scene: 'greenhouse' },  // 水桶
+  { kind: 'table', tx: 19, ty: 9, w: 5, h: 1, scene: 'greenhouse' },   // 第二条种植台
+  { kind: 'chest', tx: 19, ty: 11, w: 3, h: 1, scene: 'greenhouse' },  // 种子箱
+  { kind: 'shelf', tx: 2, ty: 2, w: 4, h: 1, scene: 'greenhouse' },    // 上方靠墙工具架
+  { kind: 'shelf', tx: 19, ty: 2, w: 3, h: 1, scene: 'greenhouse' },   // 上方靠墙工具架
+  { kind: 'table', tx: 2, ty: 11, w: 3, h: 1, scene: 'greenhouse' },   // 左下工作台
+  { kind: 'barrel', tx: 6, ty: 11, w: 2, h: 2, scene: 'greenhouse' }   // 左下堆料桶
 ];
 
 export function furnitureAt(scene: SceneId, tx: number, ty: number): Furniture | null {
@@ -473,6 +487,10 @@ export function isShopScene(id: string): boolean {
  * B5：12 间室内 + 温室/风车，统一 25×15：
  * 后墙 y=0..1 / 地板 y=2..13 / 前墙 y=14 / 侧墙 x=0..1、x=23..24；
  * 门 (12,14)，进门落点 (12,13)，朝向 up。
+ *
+ * 注意：房间铺满整张地图。墙上装饰（立面、侧墙、门框）是靠"画到地图外被裁掉"
+ * 之外的**画布裁剪区域**处理的——见 render.ts 的 drawIndoorWalls，
+ * 相机固定居中，所以地图外的部分本来就不该看见。
  */
 function room(floor: TileId): Room {
   return { x0: 0, y0: 0, x1: 24, y1: 14, floor, door: { tx: 12, ty: 14 }, spawn: { tx: 12, ty: 13, dir: 'up' } };

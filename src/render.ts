@@ -148,8 +148,26 @@ function drawBaseTerrain(c: Ctx) {
     }
   }
   // B14：温室 24 个种植位画成泥土格（静态层）
+  // 2026-12-04：木地板与土色太接近，槽位几乎看不见。给每格加一圈木框+内阴影，
+  // 让它们读起来是"抬高的种植箱"，而不是地板上的一块土斑。
   if (scene === 'greenhouse') {
-    for (const slot of GREENHOUSE_SLOTS) drawTile(c, slot.tx, slot.ty, T.SOIL);
+    for (const slot of GREENHOUSE_SLOTS) {
+      const sx = slot.tx * TILE, sy = slot.ty * TILE;
+      drawTile(c, slot.tx, slot.ty, T.SOIL);
+      // 木框（外暗内亮，1px 硬边）
+      c.fillStyle = '#5a4230';
+      c.fillRect(sx, sy, TILE, 3);
+      c.fillRect(sx, sy + TILE - 3, TILE, 3);
+      c.fillRect(sx, sy, 3, TILE);
+      c.fillRect(sx + TILE - 3, sy, 3, TILE);
+      c.fillStyle = '#8a6a48';
+      c.fillRect(sx + 1, sy + 1, TILE - 2, 1);
+      c.fillRect(sx + 1, sy + 1, 1, TILE - 2);
+      // 内阴影：土面比框低一档
+      c.fillStyle = 'rgba(30,20,12,.22)';
+      c.fillRect(sx + 3, sy + 3, TILE - 6, 2);
+      c.fillRect(sx + 3, sy + 3, 2, TILE - 6);
+    }
   }
   // B3：farm/town/forest 的建筑从 ASCII 地图矩形统一绘制（像素风，不用缩放）
   if (!isIndoor(scene)) {
@@ -2322,36 +2340,53 @@ function drawIndoorWalls(c: Ctx, scene: string) {
   c.fillRect(R + 7, T0, 3, B - T0);
 
   // 5) 下墙：整一格高，门的位置留洞——门是「墙上的门」，不是「地板上的洞」
+  //
+  // 2026-12-04 修：原先下墙画在 B = (y1+1)*TILE，而房间铺满地图（y1=14），
+  // B = 15*38 正好落在画面之外——整道下墙和门框被裁掉，只剩门板孤零零挂在最底行，
+  // 看起来像"一块木板贴在画面下方"。把下墙基准上移一格（画在 y1 那一行）即可，
+  // 门格本身仍然保留可通行，墙只画在门两侧与门楣。
+  const wallY = B - TILE;
   const doorX = r.door.tx * TILE;
   const leftW = doorX - (L - 10);
   const rightX = doorX + TILE;
   const rightW = (R + 10) - rightX;
 
   c.fillStyle = '#3a2a1e';
-  if (leftW > 0) c.fillRect(L - 10, B, leftW, TILE);
-  if (rightW > 0) c.fillRect(rightX, B, rightW, TILE);
+  if (leftW > 0) c.fillRect(L - 10, wallY, leftW, TILE);
+  if (rightW > 0) c.fillRect(rightX, wallY, rightW, TILE);
   // 墙顶高光 + 底部投影
   c.fillStyle = '#5a4230';
-  if (leftW > 0) c.fillRect(L - 10, B, leftW, 3);
-  if (rightW > 0) c.fillRect(rightX, B, rightW, 3);
+  if (leftW > 0) c.fillRect(L - 10, wallY, leftW, 3);
+  if (rightW > 0) c.fillRect(rightX, wallY, rightW, 3);
   c.fillStyle = 'rgba(0,0,0,.28)';
-  if (leftW > 0) c.fillRect(L - 10, B + TILE - 4, leftW, 4);
-  if (rightW > 0) c.fillRect(rightX, B + TILE - 4, rightW, 4);
+  if (leftW > 0) c.fillRect(L - 10, wallY + TILE - 4, leftW, 4);
+  if (rightW > 0) c.fillRect(rightX, wallY + TILE - 4, rightW, 4);
 
   // 门框：把门嵌进墙里
   c.fillStyle = '#241a14';
-  c.fillRect(doorX - 3, B - 2, TILE + 6, 4);          // 门楣
+  c.fillRect(doorX - 3, wallY - 2, TILE + 6, 4);       // 门楣
   c.fillStyle = '#2e211a';
-  c.fillRect(doorX - 3, B, 3, TILE);                   // 左门框
-  c.fillRect(doorX + TILE, B, 3, TILE);                // 右门框
+  c.fillRect(doorX - 3, wallY, 3, TILE);                // 左门框
+  c.fillRect(doorX + TILE, wallY, 3, TILE);             // 右门框
   c.fillStyle = '#4a3527';
-  c.fillRect(doorX - 3, B - 2, TILE + 6, 1);
+  c.fillRect(doorX - 3, wallY - 2, TILE + 6, 1);
 
   // 门槛：一小条浅色石阶，表示「从这里出去」
   c.fillStyle = '#8a7a68';
-  c.fillRect(doorX + 1, B + TILE - 5, TILE - 2, 5);
+  c.fillRect(doorX + 1, wallY + TILE - 5, TILE - 2, 5);
   c.fillStyle = 'rgba(255,240,210,.22)';
-  c.fillRect(doorX + 1, B + TILE - 5, TILE - 2, 1);
+  c.fillRect(doorX + 1, wallY + TILE - 5, TILE - 2, 1);
+
+  // 门板：下墙画在门格同一行，会把先前 drawTile 画的门盖住，所以这里补画一次，
+  // 让它叠在墙上（门是嵌在墙里的，必须在上层）
+  c.fillStyle = '#3d2f24';
+  c.fillRect(doorX, wallY, TILE, TILE);
+  c.fillStyle = '#7a5334';
+  c.fillRect(doorX + 4, wallY + 2, TILE - 8, TILE - 2);
+  c.fillStyle = '#9b7350';
+  c.fillRect(doorX + 7, wallY + 5, TILE - 14, TILE - 8);
+  c.fillStyle = '#e8c86a';
+  c.fillRect(doorX + TILE - 16, wallY + TILE / 2, 4, 4);
 }
 
 /** 室内的窗户天光：颜色随时间和天气变 */

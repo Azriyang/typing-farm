@@ -17,3 +17,9 @@ char-check-4dir.png
 preview/
 __pycache__/
 *.pyc
+
+# 验收截图（build-log 里引用即可，不进仓库）
+shot-*.png
+_Gnow.png
+_w1.png
+_w2.png

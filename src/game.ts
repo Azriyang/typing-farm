@@ -29,7 +29,8 @@ import {
   areaUnlocked, plotAreaOf, isBlockedTile, VIEW_W, VIEW_H,
   ROOMS, FARM_DOORS, farmExitSpot, isIndoor, getScene, targetAt, isShopScene,
   MINE_ROOM, MINE_FLOORS, mineOrePlan, getMineFloor, setMineFloor, setMineDay, currentMineFloor,
-  exitDirAt, exitTarget, fishSpotAt, tileAt, T, OBJECTS
+  exitDirAt, exitTarget, fishSpotAt, tileAt, T, OBJECTS,
+  NURSERY_CAPACITY, NURSERY_DAYS, canAddSeedling, seedlingDoneAt, readySeedlings, seedlingStageHeadStart
 } from './world';
 import type { IndoorScene } from './world';
 import {
@@ -776,7 +777,7 @@ function applyAction(p: Pending, perfect: boolean): void {
       const usedSeedling = si >= 0;
       plot.crop = cropId;
       const def0 = CROPS[cropId];
-      plot.stage = usedSeedling ? Math.min(1, def0.days - 1) : 0;
+      plot.stage = usedSeedling ? seedlingStageHeadStart(def0.days) : 0;
       plot.growth = 0;
       plot.watered = false;
       plot.quality = 1;
@@ -1212,8 +1213,9 @@ function startAction(info: ActionInfo): void {
     }
   }
 
+  // 播种的作物来源：手里的种子 → 没有种子时用育苗台育好的苗
   const crop = info.kind === 'plant'
-    ? cropIdFromSeed(heldSeedId(state))
+    ? (cropIdFromSeed(heldSeedId(state)) ?? cropIdFromSeed(readySeedlingSeed()))
     : info.plotIndex >= 0 ? state.plots[info.plotIndex].crop : null;
 
   if (info.kind === 'plant' && !crop) return;
@@ -2069,20 +2071,54 @@ function applySpot(action: string, perfect: boolean): void {
       state.stats.chats++;
       break;
     case 'nursery': {
-      // 未做项补全：育苗台——种子 2 天→苗，最多 3 株
+      // 温室育苗台：种子 → 2 天 → 苗。苗不占种植槽，种到田里生长 −1 天（最短 1 天）。
+      // 一次最多 3 株。这里只负责"放种子/看进度"，取苗是播种时自动消耗。
       const seedlings = state.seedlings ?? [];
-      const finished = seedlings.filter((sd) => absoluteMinutes(state.day, state.time) >= sd.doneAt);
-      if (finished.length) {
-        UI.toast('有育好的苗，可以直接种到田里（田里生长 −1 天）', 'good');
-        return;
+      const nowAbs = absoluteMinutes(state.day, state.time);
+      const ready = readySeedlings(seedlings, nowAbs);
+      const growing = seedlings.filter((sd) => nowAbs < sd.doneAt);
+
+      const lines: string[] = [];
+      if (ready.length) {
+        const names = ready.map((sd) => getDef(sd.seed)?.name ?? sd.seed).join('、');
+        lines.push(`<p>已育好：<b>${names}</b>（${ready.length} 株）</p>
+          <p class="dim">直接走到田边按空格就能把它种下去，生长周期 −1 天。</p>`);
       }
-      if (seedlings.length >= 3) { UI.toast('育苗台满了（最多 3 株）', 'bad'); return; }
+      for (const sd of growing) {
+        const left = Math.max(1, Math.ceil((sd.doneAt - nowAbs) / 1440));
+        const name = getDef(sd.seed)?.name ?? sd.seed;
+        lines.push(`<p class="dim">${name} 育苗中，还需 <b>${left}</b> 天</p>`);
+      }
+      if (!seedlings.length) lines.push('<p class="dim">育苗台空着。</p>');
+
+      const canAdd = canAddSeedling(seedlings);
       const seedRef = state.hotbar[state.equipSlot];
-      if (!seedRef || seedRef.type !== 'seed') { UI.toast('手拿种子再点育苗台', 'bad'); return; }
-      const seedId = seedRef.id;
-      Bag.removeFromBag(state.bag, seedId, 1);
-      state.seedlings = [...seedlings, { seed: seedId, doneAt: absoluteMinutes(state.day, state.time) + 2 * 1440 }];
-      UI.toast('开始育苗，2 天后可取苗', 'good');
+      const holdingSeed = !!seedRef && seedRef.type === 'seed' && Bag.countInBag(state.bag, seedRef.id) > 0;
+      const seedName = holdingSeed ? (getDef(seedRef.id)?.name ?? seedRef.id) : '';
+
+      const actions: Array<{ label: string; cls?: string; onClick: () => void }> = [];
+      if (canAdd && holdingSeed) {
+        actions.push({
+          label: `育苗：${seedName}（${NURSERY_DAYS} 天）`, cls: 'green', onClick: () => {
+            Bag.removeFromBag(state.bag, seedRef.id, 1);
+            state.seedlings = [...(state.seedlings ?? []), {
+              seed: seedRef.id,
+              doneAt: seedlingDoneAt(absoluteMinutes(state.day, state.time))
+            }];
+            UI.hideModal();
+            UI.toast(`开始育${seedName}苗，${NURSERY_DAYS} 天后可取`, 'good');
+            save();
+          }
+        });
+      }
+      actions.push({ label: '离开', cls: 'ghost', onClick: () => UI.hideModal() });
+
+      UI.showModal('🌱 育苗台',
+        `<p class="dim">种子放进育苗台，2 天后变成苗。苗不占种植槽，种下去生长周期 −1 天（最短 1 天）。</p>
+         <p class="dim">容量：${seedlings.length} / ${NURSERY_CAPACITY} 株</p>
+         ${lines.join('')}
+         ${canAdd && !holdingSeed ? '<p class="dim">想育苗的话，先把种子拿在手上再来。</p>' : ''}`,
+        actions);
       return;
     }
     case 'millLoad': {
@@ -2773,6 +2809,7 @@ function tryInteract(): void {
     // 2026-12-03：只有'刚自动从背包取出种子'这一种情况要中断——
     // 那时手里本来是别的工具，不该把这次按键算成一次完整的播种劳作
     // （以前会出现"扣了体力但什么都没种"）。切到快捷栏里已有的种子则直接播种。
+    // 2026-12-04：没有种子但有育好的苗时返回 'seedling'，直接按苗播种。
     const seedState = ensureSeedInHand();
     if (seedState === null) return;
     if (seedState === 'fetched') return;
@@ -2808,7 +2845,24 @@ function tryInteract(): void {
  *                让玩家再按一次空格播种（避免"扣了体力却没种下去"）
  *   null      —— 没有种子
  */
-function ensureSeedInHand(): 'ready' | 'switched' | 'fetched' | null {
+/** 温室育苗台里已经育好、可以用的苗（返回第一株的种子 id） */
+function readySeedlingSeed(): string | null {
+  const nowAbs = absoluteMinutes(state.day, state.time);
+  const sd = (state.seedlings ?? []).find((s) => nowAbs >= s.doneAt);
+  return sd ? sd.seed : null;
+}
+
+/**
+ * 保证手上有"能种下去的东西"。
+ * 返回：
+ *   'ready'   —— 手里已经是种子，可以直接播种
+ *   'switched'—— 快捷栏里有别的种子，已切过去，可以直接播种
+ *   'fetched' —— 刚从背包取出一份放进快捷栏：**这次不算劳作**，
+ *                让玩家再按一次空格播种（避免"扣了体力却没种下去"）
+ *   'seedling'—— 没有种子但育苗台有育好的苗：直接按苗播种，不占快捷栏
+ *   null      —— 既没种子也没苗
+ */
+function ensureSeedInHand(): 'ready' | 'switched' | 'fetched' | 'seedling' | null {
   const ref = state.hotbar[state.equipSlot];
   if (ref && ref.type === 'seed' && Bag.countInBag(state.bag, ref.id) > 0) return 'ready';
 
@@ -2822,23 +2876,27 @@ function ensureSeedInHand(): 'ready' | 'switched' | 'fetched' | null {
     }
   }
 
-  // 从背包里拿一份种子放进快捷栏
+  // 背包里还有种子 → 拿一份放到手上（这一次不算劳作）
   const seed = state.bag.find((s) => s && s.kind === 'seed');
-  if (!seed) {
-    UI.toast('没有种子了，去订购箱买一些', 'bad');
-    return null;
+  if (seed) {
+    const slot = state.hotbar.findIndex((r) => r === null);
+    const refNew: HotbarRef = { type: 'seed', id: seed.id };
+    if (slot >= 0) {
+      state.hotbar[slot] = refNew;
+      state.equipSlot = slot;
+    } else {
+      state.hotbar[state.equipSlot] = refNew;
+    }
+    UI.resetHotbarCache();
+    UI.toast(`把${getDef(seed.id)?.name ?? '种子'}放到手上，再按一次空格播种`);
+    return 'fetched';
   }
-  const slot = state.hotbar.findIndex((r) => r === null);
-  const refNew: HotbarRef = { type: 'seed', id: seed.id };
-  if (slot >= 0) {
-    state.hotbar[slot] = refNew;
-    state.equipSlot = slot;
-  } else {
-    state.hotbar[state.equipSlot] = refNew;
-  }
-  UI.resetHotbarCache();
-  UI.toast(`把${getDef(seed.id)?.name ?? '种子'}放到手上，再按一次空格播种`);
-  return 'fetched';
+
+  // 没有种子但育苗台有现成的苗 —— 直接种苗（不占种植槽、生长 −1 天）
+  if (readySeedlingSeed()) return 'seedling';
+
+  UI.toast('没有种子了，去订购箱买一些，或去温室育苗', 'bad');
+  return null;
 }
 
 /* ---------------- 动物照料 ---------------- */
@@ -5066,6 +5124,20 @@ export function boot(): void {
         out[f.id] = (out[f.id] ?? 0) + 1;
       }
       return out;
+    },
+    /** 调试：查看当前朝向格解析出来的动作（排查"按空格没反应"） */
+    debugTarget() {
+      const { tx, ty } = facingTile(state.player);
+      return {
+        scene: state.scene,
+        player: { tx: Math.floor(state.player.x / TILE), ty: Math.floor((state.player.y - 6) / TILE), dir: state.player.dir },
+        facing: { tx, ty },
+        resolved: resolveTarget(state, tx, ty),
+        running,
+        modalOpen: UI.isModalOpen(),
+        sessionActive: session.active,
+        seedlings: state.seedlings ?? []
+      };
     }
   };
 }

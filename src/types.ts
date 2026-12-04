@@ -326,7 +326,7 @@ export interface GameState {
   greenhousePlots?: Plot[];
   /** 未做项：温室建造进度（0=未开工，1..3=施工天数，4=完工） */
   greenhouseBuild?: number;
-  /** 未做项：育苗台 [seedId, 完成日]（最多 3 株，2 天成熟） */
+  /** 育苗台：种子 → 2 天 → 苗（最多 3 株，不占种植槽） */
   seedlings?: Array<{ seed: string; doneAt: number }>;
   /** 当前可接的委托 */
   requests?: Request[];

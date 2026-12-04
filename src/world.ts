@@ -565,6 +565,44 @@ export function greenhousePlotIndexOf(tx: number, ty: number): number {
   return GREENHOUSE_SLOTS.findIndex((s) => s.tx === tx && s.ty === ty);
 }
 
+/* ---------------- 育苗台（D8 §3） ---------------- */
+
+/** 育苗台一次最多育几株 */
+export const NURSERY_CAPACITY = 3;
+/** 育苗需要几天（游戏日） */
+export const NURSERY_DAYS = 2;
+
+/** 一条育苗记录 */
+export interface Seedling {
+  /** 种子物品 id（如 seed.turnip） */
+  seed: string;
+  /** 成熟时刻 = day*1440 + time */
+  doneAt: number;
+}
+
+/** 能否再放一株（容量判断） */
+export function canAddSeedling(list: Seedling[] | undefined): boolean {
+  return (list?.length ?? 0) < NURSERY_CAPACITY;
+}
+
+/** 育苗完成时刻 */
+export function seedlingDoneAt(nowAbs: number): number {
+  return nowAbs + NURSERY_DAYS * 1440;
+}
+
+/** 已育好、可以直接拿去种的苗 */
+export function readySeedlings(list: Seedling[] | undefined, nowAbs: number): Seedling[] {
+  return (list ?? []).filter((s) => nowAbs >= s.doneAt);
+}
+
+/**
+ * 播种时该作物有多少天的生长期要跳过（苗 = 1 天，但最短保留 1 天）。
+ * 用于 `plot.stage`：用苗则 stage 从 (days-1) 起算，而不是 0。
+ */
+export function seedlingStageHeadStart(days: number): number {
+  return Math.min(1, Math.max(0, days - 1));
+}
+
 /** B12：固定钓位（站格 + 朝向目标水面 + 钓位 id） */
 export interface FishSpotDef {
   tx: number;

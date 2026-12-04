@@ -1036,3 +1036,73 @@ return h / 4294967296;
 
 **注意**：修 `hash()` 会改变所有依赖它的绘制（土粒、裂纹、路面、树冠细节、草地噪点），
 本轮已整体看过多张截图确认没有变差。
+
+---
+
+## 未做项补全：温室育苗（2026-12-04）
+
+之前报"育苗未做"其实只对了三分之一。核对后实际情况：
+
+| D8 §3 的要求 | 改之前 | 状态 |
+| --- | --- | --- |
+| 种子放进育苗台，2 天后成苗 | `state.seedlings` + `doneAt` | ✅ 有 |
+| 一次最多 3 株 | 散落的魔法数字 `>= 3` | ✅ 有（但难测） |
+| 苗不占种植槽 | 独立数组 | ✅ 有 |
+| 苗种到田里生长 −1 天 | `plot.stage = Math.min(1, days-1)` | ✅ 有 |
+| 最短不能为 0 | `Math.min(1, ...)` | ✅ 有 |
+| **没有种子时能用苗** | **做不到**（`ensureSeedInHand` 强制要种子） | ❌ 缺 |
+| 育苗台交互面板 | 只有两句 toast，看不到进度/容量 | ❌ 缺 |
+
+所以真正缺的是两个"体验闭环"：
+**① 种子用完之后苗就废了（无法播种）；② 育苗台没有面板。**
+
+### 做法
+
+1. **`world.ts` 新增育苗常量与纯函数**（原本是散落在 `game.ts` 里的魔法数字，没法测）：
+
+```ts
+export const NURSERY_CAPACITY = 3;
+export const NURSERY_DAYS = 2;
+export function canAddSeedling(list): boolean;
+export function seedlingDoneAt(nowAbs): number;
+export function readySeedlings(list, nowAbs): Seedling[];
+export function seedlingStageHeadStart(days): number;   // min(1, max(0, days-1))
+```
+
+2. **`ensureSeedInHand()` 增加 `'seedling'` 返回态**：快捷栏没种子、背包也没种子，
+但育苗台有熟苗时，直接按苗播种（不占快捷栏、不消耗种子）。
+
+3. **`startAction` 的作物来源**从 `heldSeedId` 扩展为
+`cropIdFromSeed(heldSeedId) ?? cropIdFromSeed(readySeedlingSeed())`。
+
+4. **育苗台改成完整面板**：显示容量（n/3）、每株还需几天、已熟苗名单，
+   手持种子时给出「育苗：XX种子（2 天）」按钮。
+
+### 验收（tsc 全绿；89/89；构建 366KB）
+
+新增 2 条测试锁死规则：
+
+| 测试 | 断言 |
+| --- | --- |
+| 育苗台：2 天成熟、最多 3 株 | `NURSERY_DAYS=2`；`doneAt-now=2880`；放 1/2 株可加、第 3 株后拒绝；`readySeedlings` 按时间正确过滤 |
+| 苗让生长 −1 天但保底 1 天 | `seedlingStageHeadStart(6/9/24)=1`；`(1)=0`；`(0)=0`（不出现负数） |
+
+**浏览器实测全流程**（真实走门进入温室，不是直接改 scene）：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 农场 (14,20)↑ 温室门 | → `greenhouse (12,13)` ✅ |
+| 手持萝卜种子 → 育苗台（打完 `ripen`） | 面板弹出「🌱 育苗台」，容量 0/3，按钮「育苗：萝卜种子（2 天）」 |
+| 点育苗按钮 | 种子 9→8，`seedlings` +1，toast「开始育萝卜种子苗，2 天后可取」 |
+| 推进 2 天 + **清空所有种子** + 走到槽位 (3,6) 前 | `debugTarget` 解析出 `kind: "plant", plotIndex: 90` |
+| 打完 `item` | 地块 `crop: turnip, **stage: 1**`；苗 1→0；种子仍是 0 |
+
+`stage: 1` 而不是 0，同时种子数为 0，两条一起证明：
+**苗让生长周期减了 1 天，而且没有种子也能种。**
+
+### 调试接口
+
+新增 `__farm.debugTarget()`，返回当前朝向格解析出的动作 + `running/modalOpen/sessionActive`。
+排查"按空格没反应"时能一眼看出是解析失败还是被前置条件挡住
+（本轮就靠它发现：只改 `state.scene` 而不 `buildScene()` 时，模块内部的 scene 没同步，
+`targetAt` 会按旧场景解析 → 返回 null）。

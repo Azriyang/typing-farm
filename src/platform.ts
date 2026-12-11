@@ -5,8 +5,8 @@
    所有持久化都从这里走，以后套壳只需替换 StorageAdapter 的实现，
    不必再翻 game.ts / words.ts 里散落的 localStorage。
 
-   现阶段（浏览器）：LocalStorageAdapter。
-   桌面阶段（未实现）：DesktopFileAdapter —— 真实存档文件，供 Steam 云同步。
+   现阶段：浏览器走 LocalStorageAdapter；
+   桌面（Electron 壳已就位）走 DesktopFileAdapter —— 真实存档文件，供 Steam 云同步。
    ============================================================ */
 
 export type Runtime = 'browser' | 'electron';

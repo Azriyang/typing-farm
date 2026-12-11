@@ -124,9 +124,9 @@ export interface VillagerDef {
   birthdayLine: string;
   /** 生日当天聊天要打的英文 */
   birthdayPhrase: DialoguePhrase;
-  /** 说话风格（给 LLM 生成对话时的声纹描述） */
+  /** 说话风格（写预置台词时的声纹提示，运行时不再被代码读取） */
   voice: string;
-  /** 口头禅 */
+  /** 口头禅（同上，写作素材） */
   catchphrase?: string;
 }
 

@@ -4,7 +4,7 @@
    验证四件事：
      1. preload 是否把 __FARM_DESKTOP__ 注入到了渲染进程
      2. storage IPC 是否真的写到了文件（而不是内存兜底）
-     3. llm 接口是否暴露，且返回值里**不含 apiKey**
+     3. 桥里**只**有 storage 一组接口（没有 llm 等网络接口）
      4. 游戏页面能否在 Electron 里正常加载
 
    用法：electron scripts/electron-smoke.cjs
@@ -20,11 +20,10 @@ const TMP = path.join(app.getPath('temp'), 'typing-farm-smoke');
 
 app.whenReady().then(async () => {
   const saveDir = path.join(TMP, 'saves');
-  const configPath = path.join(TMP, 'llm.json');
   // 每次从干净状态开始
   fs.rmSync(TMP, { recursive: true, force: true });
 
-  registerIpc({ saveDir, configPath });
+  registerIpc({ saveDir });
 
   const win = new BrowserWindow({
     show: false,
@@ -46,7 +45,9 @@ app.whenReady().then(async () => {
       const r = {
         bridge: !!d,
         storage: !!(d && d.storage),
-        llm: !!(d && d.llm),
+        bridgeKeys: d ? Object.keys(d).sort() : [],
+        hasLlm: !!(d && d.llm),
+        aiButton: !!document.getElementById('btn-ai'),
         gameCanvas: !!document.getElementById('cv'),
         titleScreen: !!document.getElementById('title-screen')
       };
@@ -56,14 +57,6 @@ app.whenReady().then(async () => {
         r.removeOk = d.storage.remove('smoke');
         r.afterRemove = d.storage.get('smoke');
       }
-      if (d && d.llm) {
-        r.availableBefore = d.llm.available();
-        r.cfgBefore = await d.llm.getConfig();
-        await d.llm.setConfig({ enabled: true, apiKey: 'sk-test-123', model: 'test-model' });
-        r.availableAfter = d.llm.available();
-        r.cfgAfter = await d.llm.getConfig();
-        r.cfgLeaksKey = Object.prototype.hasOwnProperty.call(r.cfgAfter || {}, 'apiKey');
-      }
       return r;
     })()`);
 
@@ -71,9 +64,7 @@ app.whenReady().then(async () => {
 
     // 文件层面的证据
     result.steps.filesAfter = fs.existsSync(saveDir) ? fs.readdirSync(saveDir) : [];
-    result.steps.configOnDisk = fs.existsSync(configPath)
-      ? JSON.parse(fs.readFileSync(configPath, 'utf8'))
-      : null;
+    result.steps.strayConfig = fs.existsSync(path.join(TMP, 'llm.json'));
   } catch (err) {
     result.steps.error = String(err && err.stack || err);
   }
@@ -83,12 +74,13 @@ app.whenReady().then(async () => {
   // 判定
   const p = result.steps.probe || {};
   const ok =
-    p.bridge && p.storage && p.llm &&
+    p.bridge && p.storage &&
+    JSON.stringify(p.bridgeKeys) === '["storage"]' &&
+    p.hasLlm === false &&
+    p.aiButton === false &&
     p.readBack === 'value-ok' &&
     p.afterRemove === null &&
-    p.availableAfter === true &&
-    p.cfgLeaksKey === false &&
-    result.steps.configOnDisk?.apiKey === 'sk-test-123';
+    result.steps.strayConfig === false;
 
   console.log(ok ? 'SMOKE_PASS' : 'SMOKE_FAIL');
 

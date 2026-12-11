@@ -4,7 +4,7 @@
   "version": "0.3.3",
   "type": "module",
   "description": "牧场打字物语 — 打字 × 牧场经营",
-  "license": "AGPL-3.0-or-later",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "Azriyang",
   "packageManager": "pnpm@11.28.5",
   "repository": {

@@ -2,7 +2,7 @@
    electron/main.cjs — 桌面壳主进程
    ------------------------------------------------------------
    只负责：建窗口、加载 dist、调用 ipc.cjs 注册接口。
-   存档与 LLM 代理的实现都在 ipc.cjs（便于单独做冒烟测试）。
+   存档的实现都在 ipc.cjs（便于单独做冒烟测试）。
    ============================================================ */
 
 const { app, BrowserWindow, shell } = require('electron');
@@ -43,8 +43,7 @@ function createWindow() {
 app.whenReady().then(() => {
   const userDir = app.getPath('userData');
   registerIpc({
-    saveDir: path.join(userDir, 'saves'),
-    configPath: path.join(userDir, 'llm.json')
+    saveDir: path.join(userDir, 'saves')
   });
 
   createWindow();

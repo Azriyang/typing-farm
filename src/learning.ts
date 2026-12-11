@@ -167,8 +167,8 @@ export function priorityOf(word: string): number {
 
 /**
  * 取出「正在学、但还没掌握」的词，按该复习的紧急程度排序。
- * 用途：给 LLM 生成对话时做词汇约束——让她说的话就包含这些词，
- * 这样自由生成的台词仍然落在玩家的学习闭环里。
+ * 曾经用于 LLM 对话的词表约束；一期发行版移除 LLM 后暂无调用方，
+ * 保留是因为「按紧急度抽复习词」仍是学习系统的通用能力。
  */
 export function reviewCandidates(limit: number): string[] {
   const rows: Array<{ word: string; score: number }> = [];

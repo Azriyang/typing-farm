@@ -11,7 +11,7 @@
 
 export type Runtime = 'browser' | 'electron';
 
-/** 桌面壳通过 preload 注入的桥（现在还没有，留好位置） */
+/** 桌面壳通过 preload 注入的桥（当前只有 storage；以后 Steam 能力也走这里） */
 interface DesktopBridge {
   storage?: {
     get(key: string): string | null;
@@ -114,5 +114,6 @@ export const storage: StorageAdapter = isDesktop
 export const capabilities = {
   cloudSave: false,
   achievements: false,
-  fullscreenToggle: false
+  /** 桌面壳：F11 / Alt+Enter 全屏，Esc 退出全屏（electron/main.cjs） */
+  fullscreenToggle: isDesktop
 };

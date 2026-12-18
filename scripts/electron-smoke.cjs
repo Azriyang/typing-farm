@@ -57,6 +57,23 @@ app.whenReady().then(async () => {
         r.removeOk = d.storage.remove('smoke');
         r.afterRemove = d.storage.get('smoke');
       }
+      // 失焦暂停：开一局 -> 模拟 blur -> 幕布出现且 paused=true -> focus 后恢复
+      r.hasFarm = !!window.__farm;
+      r.pauseOverlay = !!document.getElementById('pause-overlay');
+      if (window.__farm) {
+        document.getElementById('btn-new')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        r.runningAfterNew = window.__farm.running;
+        r.pausedInitially = window.__farm.paused;
+        window.dispatchEvent(new Event('blur'));
+        r.pausedAfterBlur = window.__farm.paused;
+        r.overlayShownAfterBlur = !document.getElementById('pause-overlay')
+          ?.classList.contains('hidden');
+        window.dispatchEvent(new Event('focus'));
+        r.pausedAfterFocus = window.__farm.paused;
+        r.overlayHiddenAfterFocus = document.getElementById('pause-overlay')
+          ?.classList.contains('hidden');
+      }
       return r;
     })()`);
 
@@ -80,6 +97,14 @@ app.whenReady().then(async () => {
     p.aiButton === false &&
     p.readBack === 'value-ok' &&
     p.afterRemove === null &&
+    p.hasFarm === true &&
+    p.pauseOverlay === true &&
+    p.runningAfterNew === true &&
+    p.pausedInitially === false &&
+    p.pausedAfterBlur === true &&
+    p.overlayShownAfterBlur === true &&
+    p.pausedAfterFocus === false &&
+    p.overlayHiddenAfterFocus === true &&
     result.steps.strayConfig === false;
 
   console.log(ok ? 'SMOKE_PASS' : 'SMOKE_FAIL');

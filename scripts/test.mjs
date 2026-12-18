@@ -36,4 +36,7 @@ fs.writeFileSync(path.join(outDir, 'package.json'), JSON.stringify({ type: 'comm
 console.log('[test] 运行');
 run(node, [path.join(outDir, 'tests', 'all.js')]);
 
+console.log('[test] 窗口状态逻辑（Electron 壳）');
+run(node, [path.join(root, 'scripts', 'window-state-test.cjs')]);
+
 console.log('[test] 通过');

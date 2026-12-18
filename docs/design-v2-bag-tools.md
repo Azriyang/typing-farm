@@ -2996,3 +2996,63 @@ tsc 通过。截图见 preview/dir-{down,left,up,right}.png。
   HMR 后看到的还是旧 base（已踩过，差点误判无效）。
 - tsc 通过；测试 12/12；构建通过。截图见 preview/tree-{big,others}.png。
 
+
+## v4.26 桌面体验硬化：全屏、窗口记忆、单实例与失焦暂停
+
+### 问题
+
+发行前审阅发现桌面壳还停留在「能跑」：窗口固定 1280×800 打开、不能全屏、
+不记位置；点两次启动会开两只窗口；切到别的程序时打字/钓鱼计时继续走，
+回来时可能莫名其妙超时。Electron 33.2.1 也已过支持期。
+
+### 做法
+
+- **Electron 33.2.1 → 45.8.2**；升级后重新跑构建与冒烟。
+- 新增 `electron/window-state.cjs`（纯逻辑、可单测）：首次按 1280×800 在
+  primary workArea 居中；保存普通窗口 bounds + maximized + fullscreen；
+  对屏幕外 / 过大的旧位置做夹回，换显示器不丢窗。读写为原子写。
+- `electron/main.cjs`：启动恢复状态、`resize/move/maximize/...` 300ms
+  防抖落盘，close 时再同步落一次。F11 / Alt+Enter 走 `before-input-event`
+  调 `setFullScreen`；Esc 在全屏时退出但不 `preventDefault`，仍交给游戏
+  关闭弹窗 / 取消钓鱼。`requestSingleInstanceLock` + `second-instance`
+  唤起已有窗口（最小化则 restore）。新增 `TYPING_FARM_USER_DATA` 环境变量
+  仅供冒烟测试隔离 userData。
+- **失焦暂停**：新增 `src/clock.ts` 的 `PauseClock`，把游戏逻辑、钓鱼、
+  `TypingSession.remaining` 的 `performance.now()` 全部换成冻结时钟。
+  窗口 blur / 页面隐藏时冻结时钟、清按住的键、显示暂停幕布；focus 时从
+  冻结的同一毫秒继续，并屏蔽恢复后 300ms 内的画布点击，避免“点回来”
+  让角色多走一步。暂停/时钟逻辑不是把 rAF 停掉——兜底的 setTimeout 循环
+  继续跑，只是 dt 为 0、计时冻结。
+- 最小窗口高度 640 → 600（1024×600 下目视与 `scrollHeight === clientHeight`
+  验证，无溢出）；`scripts/package-win.mjs` 的复制清单补 `window-state.cjs`。
+- 设置面板写明全屏快捷键；`capabilities.fullscreenToggle` 在桌面壳置为 true。
+
+### 验证
+
+- `pnpm verify`：tsc 通过；单元测试 **93/93**（新增 `tests/clock.test.ts`
+  3 条：冻结/恢复无缝、重复 pause/resume 幂等、二次暂停）。
+- `scripts/window-state-test.cjs`（已接入 `pnpm verify`）：**8/8**（首启居中、
+  合法恢复、夹回超大/屏幕外、多屏负坐标、坏数据回退、原子读写）。
+- Electron 冒烟 `SMOKE_PASS`：`__farm.paused` false→blur true→focus false；
+  幕布 visible 同上；文件桥仍只有 storage 一组。
+- 真实 `electron .` + CDP 实机（devicePixelRatio **1.5**，屏幕 1707×1067）：
+  `window.resizeTo(1100,700) / moveTo(120,110)` 后 300ms 内
+  window-state.json 写入 `{x:120,y:110,width:1100,height:700}`；
+  真键 F11 → outerWidth×outerHeight **1707×1067 = screen.width×height**，
+  再按 F11 → 回 1100×700；真键 Alt+Enter → 全屏，Esc → 回窗口；
+  全屏时状态文件 `"fullscreen": true`，关窗重启后直接恢复全屏，
+  F11 退出后回到约 1100×700、位置 120,110。
+  再启动一个同 userData 的进程：10s 内 exit 0，界面只有一个 Typing Farm
+  主窗口，原窗口仍可响应（`__farm.running === true`）。
+- 失焦幕布截图已实际看过：中央「已暂停 · 计时已冻结，点回此窗口继续」；
+  pause 后 `__farm.paused=true`、`#pause-overlay` 显隐与预期一致。
+- 1024×600 下标题页与游戏内均截图看过；`#app` scrollWidth=clientWidth=1010、
+  scrollHeight=clientHeight=564，无横向/纵向溢出。
+
+### 未验证 / 已知限制
+
+- 只测了 150% DPI；100% / 200% 与多显示器真实拖窗未做实测
+  （多屏的纯逻辑由 window-state-test 覆盖）。
+- 应用内没有「全屏」按钮，只提供 F11 / Alt+Enter / Esc；切换无 toast 提示。
+- 失焦暂停不暂停 WebAudio BGM；暂停时的背景音乐仍可能继续响。
+- Steamworks 接入、商店素材、英文补全仍未做。

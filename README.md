@@ -1164,14 +1164,14 @@ __farm.interact() // 手动触发交互
 
 **为什么选 Electron 而非 Tauri**：单人开发、强项是 TS，Electron 让壳 / Steamworks / 游戏逻辑留在同一门语言；它就是 Chromium，浏览器里测的手感 = 玩家拿到的手感，零渲染输入风险。Steamworks 绑定可选 `steamworks-ffi-node`（Koffi FFI，不用装 Visual Studio 编译工具）或 `greenworks`。Tauri 安装包更小，但 Steamworks 要碰 Rust。
 
-**已就位**：`platform.ts` 接缝层（运行时探测 + `StorageAdapter`）、Electron 桌面壳、真实文件存档、Windows 便携打包。`capabilities` 三个开关（`cloudSave` / `achievements` / `fullscreenToggle`）留给 Steamworks 点亮。
+**已就位**：`platform.ts` 接缝层（运行时探测 + `StorageAdapter`）、Electron 45.8.2 桌面壳、真实文件存档、Windows 便携打包。桌面体验：首次启动 1280×800 居中；记住上次窗口位置/大小/最大化/全屏；**F11 或 Alt+Enter 切换全屏，全屏中 Esc 退出**；再次启动只激活已有窗口（单实例锁）；窗口失焦时冻结游戏时钟并显示暂停幕布，回来后无缝继续，打字/钓鱼计时不流失。`capabilities.fullscreenToggle` 已点亮，`cloudSave` / `achievements` 留给 Steamworks。
 
 **Steam 一期还差**：
 
-1. **Steamworks 接入**：初始化、成就、云存档、统计
-2. **桌面细节**：全屏 / Alt+Enter、窗口尺寸记忆、单实例锁、失焦暂停
-3. **构建**：便携 zip 转 SteamPipe depot；Electron 版本升级
-4. **商店素材**：胶囊图、截图、宣传片
+1. **Steamworks 接入**：初始化、成就、云存档、统计（不是上架硬门槛，可首发后补）
+2. **构建与验收**：便携 zip 转 SteamPipe depot；干净 Windows 机器完整试玩
+3. **商店素材**：胶囊图、截图、宣传片、商店页文案
+4. **语言范围**：英文仅部分覆盖（见上方对照表）；首发只标简体中文，或补完英文后再标双语
 
 > 原则：接缝现在留，壳和 Steamworks 等玩法做完再上，不挡当前开发。
 

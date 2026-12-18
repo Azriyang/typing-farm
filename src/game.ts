@@ -9,6 +9,7 @@ import { isWoodKind } from './types';
 import { facilityAt } from './facilities';
 import { spotAt } from './spots';
 import { storage } from './platform';
+import { gameClock } from './clock';
 import { Sound } from './audio';
 import { TypingSession } from './typing';
 import {
@@ -983,13 +984,13 @@ function startFishing(spot?: import('./world').FishSpotDef): void {
   UI.resetTypingCache();
   UI.resetFishingCache();
   const dp = typingParams(t.tolerance, t.time);
-  session.start([castWord], dp.tolerance, dp.timeMult, performance.now());
+  session.start([castWord], dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 function beginWaiting(): void {
   const [lo, hi] = BITE_DELAY;
   fishing.phase = 'wait';
-  fishing.biteAt = performance.now() + lo + Math.random() * (hi - lo);
+  fishing.biteAt = gameClock.now() + lo + Math.random() * (hi - lo);
   fishing.window = biteWindow(fishing.tier);
   currentLabel = `钓鱼 · ${['铜', '银', '金', '秘银'][fishing.tier - 1]}钓竿`;
   UI.resetFishingCache();
@@ -1040,7 +1041,7 @@ function onReelPress(now: number): void {
   // 收线词的难度跟着这条鱼的价值走：稀有的鱼要打更长的词
   const reelWord = makeWord('fish', bandForValue(fish.price), `收线 · ${fish.zh}`);
   const dp = typingParams(t.tolerance, t.time);
-  session.start([reelWord], dp.tolerance, dp.timeMult, performance.now());
+  session.start([reelWord], dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 function finishReel(perfect: boolean): void {
@@ -1245,7 +1246,7 @@ function startAction(info: ActionInfo): void {
 
   UI.resetTypingCache();
   const dp = typingParams(t.tolerance, t.time * timeScale);
-  startTyping(words, dp.tolerance, dp.timeMult, performance.now());
+  startTyping(words, dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 function cropIdFromSeed(seedItemId: string | null): CropId | null {
@@ -2205,7 +2206,7 @@ function useSpot(spot: import('./spots').Spot): void {
     return;
   }
   const label = spot.zh;
-  startTyping(makeWords('farm', bandFor(2), label, 1), 0.9, 1, performance.now());
+  startTyping(makeWords('farm', bandFor(2), label, 1), 0.9, 1, gameClock.now());
   currentLabel = label;
   pending = {
     kind: 'service', service: spot.action, tool: null, plots: [], nodeKey: null,
@@ -2429,7 +2430,7 @@ function beginRomanceTyping(v: Villager, mode: 'event' | 'confess'): void {
   UI.hideModal();
   UI.resetTypingCache();
   const dp = typingParams(0, 1);
-  startTyping([word], dp.tolerance, dp.timeMult, performance.now());
+  startTyping([word], dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 /** 打字完成后的收尾 */
@@ -2956,7 +2957,7 @@ function startBreed(a: Animal, partner: Animal): void {
   currentLabel = `配种 · ${animalTitle(a)} & ${animalTitle(partner)}`;
   UI.resetTypingCache();
   const dp = typingParams(0, 1);
-  startTyping(buildAnimalWords('breed'), dp.tolerance, dp.timeMult, performance.now());
+  startTyping(buildAnimalWords('breed'), dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 function startAnimalAction(a: Animal, action: AnimalAction): void {
@@ -2985,7 +2986,7 @@ function startAnimalAction(a: Animal, action: AnimalAction): void {
   currentLabel = `${label} · ${animalTitle(a)}`;
   UI.resetTypingCache();
   const dp = typingParams(0, 1);
-  startTyping(buildAnimalWords(action), dp.tolerance, dp.timeMult, performance.now());
+  startTyping(buildAnimalWords(action), dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 function applyAnimalAction(p: Pending, perfect: boolean): void {
@@ -3147,7 +3148,7 @@ function startChat(v: Villager): void {
   UI.resetTypingCache();
   const word: Word = { text: phrase.en, zh: phrase.zh, diff: difficulty(phrase.en) };
   const dp = typingParams(0, 1);
-  startTyping([word], dp.tolerance, dp.timeMult, performance.now());
+  startTyping([word], dp.tolerance, dp.timeMult, gameClock.now());
 }
 
 function applyChat(p: Pending, perfect: boolean): void {
@@ -4487,13 +4488,16 @@ function cycleSlot(dir: number): void {
 
 /* ---------------- 主循环 ---------------- */
 
-function frame(ts: number): void {
-  const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
-  lastTs = ts;
+function frame(): void {
+  // 时钟是经过失焦暂停校正的：暂停期间 now 不变，dt 自然为 0
+  const now = gameClock.now();
+  const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+  lastTs = now;
+  const active = running && !gameClock.isPaused;
 
-  if (running) {
-    tickFishing(ts);
-    if (session.active) session.update(ts);
+  if (active) {
+    tickFishing(now);
+    if (session.active) session.update(now);
     updatePlayer(dt);
     if (!session.active && !UI.isModalOpen() && fishing.phase === 'idle') {
       updateAnimals(state, dt);
@@ -4501,14 +4505,14 @@ function frame(ts: number): void {
     }
   }
 
-  render(state, dt, ts);
+  render(state, dt, now);
 
-  if (running) {
+  if (active) {
     UI.syncHud(state);
     if (fishing.phase === 'wait') {
       UI.syncFishing('wait', 1, currentLabel);
     } else if (fishing.phase === 'bite') {
-      UI.syncFishing('bite', (fishing.biteEnd - ts) / fishing.window, currentLabel);
+      UI.syncFishing('bite', (fishing.biteEnd - now) / fishing.window, currentLabel);
     } else {
       UI.syncTyping(session, currentLabel, state.combo);
     }
@@ -4530,16 +4534,16 @@ function frame(ts: number): void {
  */
 function scheduleNextFrame(): void {
   let fired = false;
-  const run = (ts: number) => {
+  const run = () => {
     if (fired) return;
     fired = true;
-    frame(ts);
+    frame();
   };
   requestAnimationFrame(run);
   // 40ms 内没有帧就跑一次兜底（正常浏览器 rAF 约 16ms，先到先得）
   setTimeout(() => {
     if (fired) return;
-    run(performance.now());
+    run();
   }, 40);
 }
 
@@ -4548,6 +4552,7 @@ function openSettingsPanel(): void {
   UI.showModal(
     '⚙️ 设置',
     `<p class="dim"><b>打字模式</b>：英文打单词 / 中文打句子（需用中文输入法），点下面绿色按钮切换。</p>
+     <p class="dim">${t('全屏：F11 或 Alt+Enter；全屏中按 Esc 退出。', 'Fullscreen: F11 or Alt+Enter; Esc exits fullscreen.')}</p>
      <p class="dim">词库、存档、玩法、语言、音效都在下面。</p>
      <div class="settings-grid" id="settings-grid"></div>`,
     [{ label: '关闭', cls: 'ghost', onClick: () => { restoreSettingsTools(); UI.hideModal(); } }]
@@ -4594,10 +4599,35 @@ function blurIme(): void {
   if (ime && document.activeElement === ime) ime.blur();
 }
 
+/* ---------------- 失焦暂停 ---------------- */
+
+let windowPaused = false;
+let suppressClickUntil = 0;
+
+/** 窗口失焦 / 最小化：冻结时钟、清掉按住的键、显示暂停幕布。 */
+function pauseForWindowBlur(): void {
+  if (!running || windowPaused) return;
+  windowPaused = true;
+  keys.clear();
+  gameClock.pause();
+  document.getElementById('pause-overlay')?.classList.remove('hidden');
+}
+
+/** 回到窗口：从冻结的那一毫秒继续（打字/钓鱼计时不会被切窗偷走）。 */
+function resumeFromWindowBlur(): void {
+  if (!windowPaused) return;
+  windowPaused = false;
+  gameClock.resume();
+  lastTs = gameClock.now();
+  // 点击未聚焦窗口的那一下只用来恢复焦点，不要顺带让角色走一步
+  suppressClickUntil = gameClock.now() + 300;
+  document.getElementById('pause-overlay')?.classList.add('hidden');
+}
+
 /* ---------------- 输入 ---------------- */
 
 function onKeyDown(e: KeyboardEvent): void {
-  if (!running) return;
+  if (!running || windowPaused) return;
 
   if (UI.isModalOpen()) {
     if (e.code === 'Escape') { restoreSettingsTools(); UI.hideModal(); }
@@ -4608,7 +4638,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (fishing.phase === 'bite') {
     if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
       e.preventDefault();
-      onReelPress(performance.now());
+      onReelPress(gameClock.now());
     }
     return;
   }
@@ -4625,7 +4655,7 @@ function onKeyDown(e: KeyboardEvent): void {
   }
 
   if (session.active) {
-    if (session.handleKey(e.key, performance.now())) e.preventDefault();
+    if (session.handleKey(e.key, gameClock.now())) e.preventDefault();
     return;
   }
 
@@ -4921,13 +4951,22 @@ export function boot(): void {
   // 点击画面自动走过去（打字游戏里，移动不该占用打字的手）
   cv.addEventListener('click', (e) => {
     if (!running || session.active || UI.isModalOpen() || fishing.phase !== 'idle') return;
+    if (gameClock.now() < suppressClickUntil) return;
     moveToPointer(e.clientX, e.clientY);
   });
   setupTitle();
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur', () => {
+    keys.clear();
+    pauseForWindowBlur();
+  });
+  window.addEventListener('focus', () => resumeFromWindowBlur());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseForWindowBlur();
+    else if (document.hasFocus()) resumeFromWindowBlur();
+  });
 
   /* ---------- 中文打字模式：IME 输入链路 ---------- */
   const ime = document.getElementById('ime-input') as HTMLInputElement | null;
@@ -4936,7 +4975,7 @@ export function boot(): void {
     ime.addEventListener('compositionend', (e) => {
       const text = (e as CompositionEvent).data ?? '';
       if (text && session.active && session.mode === 'zh') {
-        session.handleText(text, performance.now());
+        session.handleText(text, gameClock.now());
       }
       ime.value = '';
     });
@@ -4944,7 +4983,7 @@ export function boot(): void {
     ime.addEventListener('input', () => {
       const text = ime.value;
       if (text && session.active && session.mode === 'zh') {
-        session.handleText(text, performance.now());
+        session.handleText(text, gameClock.now());
       }
       ime.value = '';
     });
@@ -4978,7 +5017,7 @@ export function boot(): void {
     if (running) save();
   });
 
-  lastTs = performance.now();
+  lastTs = gameClock.now();
   scheduleNextFrame();
 
   (window as unknown as Record<string, unknown>).__farm = {
@@ -4987,6 +5026,8 @@ export function boot(): void {
     get fishing() { return fishing; },
     /** 调试：主循环是否在跑（false 时所有按键/交互都会被 onKeyDown / tryInteract 挡掉） */
     get running() { return running; },
+    /** 调试：是否因为窗口失焦而暂停 */
+    get paused() { return windowPaused; },
     session,
     interact: tryInteract,
     save,

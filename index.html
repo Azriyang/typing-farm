@@ -44,6 +44,13 @@
            autocapitalize="off" spellcheck="false" aria-label="中文打字输入" />
     <div class="toast" id="toast"></div>
     <div class="hint" id="hint" data-en="WASD / Arrows to move · Space to use tool · Tab for bag">WASD / 方向键 移动 · 空格 使用手持物 · Tab 背包</div>
+    <!-- 失焦暂停幕布：让玩家知道计时已冻结，而不是以为游戏还在扣时间 -->
+    <div class="pause-overlay hidden" id="pause-overlay" role="status" aria-live="polite">
+      <div class="pause-card">
+        <div class="pause-title" data-en="⏸ Paused">⏸ 已暂停</div>
+        <div class="pause-sub" data-en="Switched away — your timer is frozen. Click the window to continue.">你切到了其他窗口 · 计时已冻结，点回此窗口继续</div>
+      </div>
+    </div>
   </div>
 
   <!-- ===== 底栏 ===== -->

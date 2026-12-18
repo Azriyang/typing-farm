@@ -90,7 +90,7 @@ if (fs.existsSync(locales)) {
 console.log('→ 放入应用本体');
 const appDir = path.join(OUT_DIR, 'resources', 'app');
 fs.mkdirSync(path.join(appDir, 'electron'), { recursive: true });
-for (const f of ['main.cjs', 'ipc.cjs', 'preload.cjs']) {
+for (const f of ['main.cjs', 'ipc.cjs', 'preload.cjs', 'window-state.cjs']) {
   fs.copyFileSync(path.join(ROOT, 'electron', f), path.join(appDir, 'electron', f));
 }
 copyDir(path.join(ROOT, 'dist'), path.join(appDir, 'dist'));

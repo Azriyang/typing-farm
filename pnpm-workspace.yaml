@@ -2,6 +2,9 @@
 packages:
   - '.'
 
+minimumReleaseAgeExclude:
+  - electron@45.8.2
+
 # 跑脚本前不校验依赖（避免 dev 阶段反复提示）
 verifyDepsBeforeRun: false
 

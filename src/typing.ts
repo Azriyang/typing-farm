@@ -3,6 +3,7 @@
    ============================================================ */
 
 import { CFG } from './config';
+import { gameClock } from './clock';
 import type { Word } from './types';
 
 export interface TypingResult {
@@ -84,7 +85,7 @@ export class TypingSession {
   }
 
   get remaining(): number {
-    const elapsed = performance.now() - this.wordStart;
+    const elapsed = gameClock.now() - this.wordStart;
     return Math.max(0, this.limit - elapsed);
   }
 
